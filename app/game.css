@@ -573,7 +573,7 @@
 .lot { position: absolute; inset: -60px -40px -3px; overflow: hidden; }
 .tower { position: absolute; left: 40px; right: 40px; bottom: 0; height: calc(var(--tall) * var(--h)); background: #2b342f; border: 1px solid #0c110e; border-bottom: 0; transform-origin: 50% 100%; animation: erect .7s var(--out) calc(var(--n) * 60ms) backwards;
   background-image: repeating-linear-gradient(0deg, #0000 0 9px, #1b2320 9px 15px); }
-@keyframes erect { from { transform: translateY(102%); } }
+@keyframes erect { from { transform: translateY(26%); } }
 .side { position: absolute; top: 0; bottom: 0; right: -9px; width: 9px; background: #151b18; transform: skewY(-38deg); transform-origin: 0 0; }
 .roof { position: absolute; left: 0; right: 0; top: -8px; height: 8px; background: #46524b; transform: skewX(-50deg); transform-origin: 0 100%; }
 .sign { position: absolute; inset: 7px 5px auto; max-height: calc(100% - 12px); display: flex; align-items: center; justify-content: flex-start; padding: 7px 2px; writing-mode: vertical-rl; text-orientation: mixed; font-size: 15px; font-weight: 800; line-height: 1.15; letter-spacing: .02em; word-break: keep-all; overflow-wrap: anywhere; color: #17130a; background: #e9dcb4; border: 1px solid #0c110e; }
@@ -651,3 +651,5 @@
 .proof > p:not(.source) { margin: 4px 0 8px; font-size: 15px; }
 @media (min-width: 1000px) and (max-width: 1299px) { .sign { font-size: 13.5px; } .sign.long { font-size: 11.5px; } }
 @media (max-width: 599px) { .sign.tiny { inset-inline: 1px; padding: 2px 0; font-size: 8.5px; line-height: .95; } }
+/* 첫 화면은 숨은 상태에서 시작하지 않는다: 느린 기기와 미리보기에서도 바로 보인다 */
+.title :is(.wordmark, .hook > *, .orbit), .game .scene.title .menu button { animation: none; }

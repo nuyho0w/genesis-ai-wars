@@ -184,7 +184,7 @@ export default function Game({ map, found, quiz, choices, places, campaign, dail
       e.currentTarget.style.setProperty('--mx', (e.clientX / innerWidth - 0.5).toFixed(3));
       e.currentTarget.style.setProperty('--my', (e.clientY / innerHeight - 0.5).toFixed(3));
     }}>
-      <div key={screen.id || 'title'} className="screen">{view}<div className="wipe" aria-hidden="true" /></div>
+      <div key={screen.id || 'title'} className="screen">{view}{screen.id && <div className="wipe" aria-hidden="true" />}</div>
     </div>
   );
 }

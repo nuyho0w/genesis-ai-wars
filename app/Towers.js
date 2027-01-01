@@ -74,7 +74,7 @@ export default function Towers({ quiz, choices, zone, pending, onPick, onNext, n
           <p>{fell ? `무너진 ${fell}곳은 진료를 보지 않는 회사나 제품입니다.` : '이 질문의 답에는 회사나 제품이 섞이지 않았습니다.'}{unsure > 0 && ` ${unsure}곳은 설명으로 가릴 수 없어 세지 않았습니다.`}{before && ` 지난번(${before.week}) 확인 때는 ${before.left}곳이었습니다.`}</p>
           <div className="acts">
             <button className="go" onClick={onNext}>{nextLabel}</button>
-            <a className="btn" href="#call">전화하기 전 두 곳 비교</a>
+            <a className="btn" href="#call">두 곳 비교</a>
             <button onClick={share}>이 결과 보내기</button>
           </div>
           {note && <p role="status">{note}</p>}
@@ -89,7 +89,7 @@ export default function Towers({ quiz, choices, zone, pending, onPick, onNext, n
             <li key={v.slug}>
               <a href={`${SITE}/e/${encodeURIComponent(v.slug)}`} target="_blank" rel="noreferrer">{v.name}</a>
               <span>답 {v.trials}건 중 {v.mentions}건</span><b className={v.kind}>{KIND[v.kind]}</b>
-              <p>{v.text || 'GenRank에 설명이 없습니다.'}</p>
+              <p>{v.text || (v.read ? 'GenRank에 설명이 없습니다.' : '설명을 아직 읽지 못했습니다. 잠시 뒤 다시 열면 채워집니다.')}</p>
             </li>
           ))}
         </ul>
