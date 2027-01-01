@@ -10,28 +10,32 @@ const ASK = ['전체 비용이 어느 범위인지', '추가 비용이 생기는
 export default function Call({ places, seen = {}, week, title = '전화하기 전에 두 곳 비교', children }) {
   const [saved] = useShortlist();
   const [pair, setPair] = useState([0, Math.min(1, places.length - 1)]);
+  const [first, setFirst] = useState(places[0]?.slug);
   const [asks, setAsks] = useState([0, 3]);
   const [date, setDate] = useState('');
   const [note, setNote] = useState('');
   useEffect(() => { setDate(new Date(Date.now() + 864e5).toLocaleDateString('sv-SE')); }, []); // 내일
   if (!places.length) return null;
-  const two = [...new Set(pair)].map((i) => places[i]).filter(Boolean);
+  // 세 곳까지는 한눈에 놓고, 더 많으면 둘을 고른다. 먼저 걸 곳이 맨 앞이다
+  const many = places.length > 3, shown = many ? [...new Set(pair)].map((i) => places[i]).filter(Boolean) : places;
+  const two = [shown.find((p) => p.slug === first), ...shown.filter((p) => p.slug !== first)].filter(Boolean);
   const memo = () => `${two.map((p) => `${p.name}\n지도 ${mapUrl(p.name)}${p.site ? `\n공식 사이트 ${p.site}` : ''}\n근거 ${SITE}/e/${encodeURIComponent(p.slug)}`).join('\n\n')}\n\n전화로 물을 것\n${asks.map((i) => `- ${ASK[i]}`).join('\n')}\n\n출처: GenRank.com (측정 주 ${week})`;
   const send = async () => {
     try { if (navigator.share) await navigator.share({ text: memo() }); else { await navigator.clipboard.writeText(memo()); setNote('복사했습니다. 원하는 곳에 붙여 넣으세요.'); } }
     catch (e) { if (e.name !== 'AbortError') setNote(memo()); }
   };
   const save = () => {
-    keep({ name: '전화하기', date, title: `${two.map((p) => p.name).join(', ')}에 전화하기`, note: memo() });
+    keep({ name: '전화하기', date, title: `${two[0].name}에 전화하기`, note: memo() });
     setNote('일정 파일을 저장했습니다. 열면 달력에 들어갑니다.');
   };
   const then = (p) => saved.find((x) => x.slug === p.slug)?.in;
   const origin = (p) => ({ href: `${SITE}/e/${encodeURIComponent(p.slug)}`, target: '_blank', rel: 'noreferrer', title: `GenRank.com ${p.name} 원본` }); // 수치마다 그 수치가 나온 곳으로
-  const row = (label, cell) => <tr><th scope="row">{label}</th>{two.map((p) => <td key={p.slug}>{cell(p)}</td>)}</tr>;
+  const row = (label, cell) => <tr><th scope="row">{label}</th>{shown.map((p) => <td key={p.slug} className={p.slug === two[0].slug ? 'first' : ''}>{cell(p)}</td>)}</tr>;
   return (
     <section className="call" id="call">
       <h2>{title}</h2>
-      {places.length > 2 && <div className="pair">
+      <div className="leaf">
+      {many && <div className="pair">
         {pair.slice(0, places.length).map((v, i) => (
           <label key={i}><span>{i ? '둘째' : '첫째'}</span>
             <select value={v} onChange={(e) => setPair(pair.map((x, j) => (j === i ? +e.target.value : x)))}>{places.map((p, j) => <option key={p.slug} value={j} disabled={pair[1 - i] === j}>{p.name}</option>)}</select>
@@ -40,13 +44,15 @@ export default function Call({ places, seen = {}, week, title = '전화하기 �
       </div>}
       <table>
         <tbody>
-          {row('이름', (p) => <b>{p.name}</b>)}
+          {row('먼저 걸 곳', (p) => <button aria-pressed={p.slug === two[0].slug} onClick={() => setFirst(p.slug)}>{p.name}</button>)}
           {Object.keys(seen).length > 0 && row('나온 AI', (p) => (seen[p.slug] ? <a {...origin(p)}>{seen[p.slug].of}곳 중 {seen[p.slug].in}곳{then(p) != null && then(p) !== seen[p.slug].in && ` (지난번 ${then(p)}곳)`}</a> : '집계 밖'))}
           {row('나온 답', (p) => <a {...origin(p)}>{p.said}</a>)}
           {row('위치', (p) => <a href={mapUrl(p.name)} target="_blank" rel="noreferrer">지도에서 찾기</a>)}
           {row('공식 사이트', (p) => (p.site ? <a href={p.site} target="_blank" rel="noreferrer nofollow">열기</a> : '등록 없음'))}
         </tbody>
       </table>
+      </div>
+      <div className="leaf">
       <fieldset>
         <legend>전화로 물을 것</legend>
         {ASK.map((t, i) => <label key={t}><input type="checkbox" checked={asks.includes(i)} onChange={() => setAsks(asks.includes(i) ? asks.filter((x) => x !== i) : [...asks, i].sort())} />{t}</label>)}
@@ -59,6 +65,7 @@ export default function Call({ places, seen = {}, week, title = '전화하기 �
       {note && <p role="status" className="sent">{note}</p>}
       <p className="source">AI 답변에 나온 기록이며 품질·진료 평가가 아닙니다. 측정 주 {week} · 출처 GenRank.com</p>
       {children}
+      </div>
     </section>
   );
 }

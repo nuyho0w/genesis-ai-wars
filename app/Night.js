@@ -93,19 +93,15 @@ export default function Night({ map, notes, info, brief, news, start, pool, keep
   const won = up.map((id) => at[id]);
 
   return (
-    <div className={`ops${talk ? ' telling' : ''} w${pick ? 0 : watch(s)}${s.threat?.count === 1 && !s.done ? ' danger' : ''}${s.done && won.length ? ' dawn' : ''}`}>
+    <div className={`ops${talk ? ' telling' : ''} w${pick ? 0 : watch(s)}${s.threat?.count === 1 && !s.done ? ' danger' : ''}${s.done && won.length ? ' dawn' : ''}${s.done ? ' finished' : ''}`}>
       <header className="hud">
         <ol className="aims" aria-label="아침까지 지킬 곳">
-          {mine.map((id) => <li key={id} className={pick ? '' : !s.cells[id] ? 'down' : on.has(id) ? 'ok' : 'off'}><button onClick={() => setSel(id)}>{at[id].no}. {at[id].name}</button><Cells n={pick ? NIGHT.cell : s.cells[id]} of={room(s, id)} /></li>)}
+          {mine.map((id) => <li key={id} className={pick ? '' : !s.cells[id] ? 'down' : on.has(id) ? 'ok' : 'off'}><button onClick={() => setSel(id)}><i>{at[id].no}</i>{at[id].name}</button><Cells n={pick ? NIGHT.cell : s.cells[id]} of={room(s, id)} /></li>)}
         </ol>
         <div className="time" role="timer" aria-label={`지금 ${clock(s.turn)}, 아침까지 ${NIGHT.hours - s.turn}시간`}>
           <strong key={s.turn}>{clock(s.turn)}</strong>
           <span aria-hidden="true">{Array.from({ length: NIGHT.hours }, (_, i) => <i key={i} className={i < s.turn ? 'on' : ''} />)}</span>
         </div>
-        {!pick && <div className={`res${s.left < 2 ? ' low' : ''}`} role="meter" aria-label="퓨즈" aria-valuemin="0" aria-valuemax={NIGHT.cap} aria-valuenow={s.left}>
-          <span aria-hidden="true">{Array.from({ length: NIGHT.cap }, (_, i) => <b key={i} className={i < s.left ? 'on' : ''} />)}</span>
-          <strong key={s.left}>{s.left}</strong>
-        </div>}
         <Icon label={sound ? '소리 끄기' : '소리 켜기'} name={sound ? 'sound-on' : 'sound-off'} onClick={toggle} aria-pressed={sound} />
         <Icon label="일시정지" name="pause" onClick={() => setPaused(true)} />
       </header>
@@ -114,35 +110,38 @@ export default function Night({ map, notes, info, brief, news, start, pool, keep
         <div className="table3d" ref={board}>
           <Pan><Board nodes={nodes} edges={edges} fx={fx} focus={null} hint={tip?.point} onSelect={setSel} onAct={run} threat={s.threat} /></Pan>
         </div>
+        <div className="talks">
         {tip && (
-          <div className="coach" role="status">
+          <div className={`say ${tip.who || 'hq'} coach`} role="status">
             <Face who={tip.who || 'hq'} />
-            <div key={tip.text}><p>{tip.text}</p></div>
+            <div key={tip.text}><b>{tip.who ? 'AI' : '관제관'}</b><p>{tip.text}</p></div>
             {talk && <button className="ghost" autoFocus key={line} onClick={() => { beep('click'); line + 1 < brief.length ? setLine(line + 1) : setPhase('pick'); }}>다음</button>}
             {!pick && <button className="ghost" onClick={() => { setGuide(false); hush(); }}>안내 끄기</button>}
           </div>
         )}
-        {fx?.hit && !fx.hit.blocked && <div key={`f${fx.id}`} className="flash" />}
-        {fx?.banner && <p key={`b${fx.id}`} className={`banner ${fx.banner[0]}`} role="status">{fx.banner[1]}</p>}
-        <div className="slot">{s.threat && playing ? (
-          <div className="alert" role="alert">
-            <i className="siren" aria-hidden="true" />
-            <p><b>{s.threat.count}시간 뒤 끊깁니다</b>{pair(s.threat.k)}</p>
+        {s.threat && playing && (
+          <div className="say foe alert" role="alert">
+            <Face who="foe" />
+            <div><b>AI</b><p>{s.threat.count}시간 뒤에 이 줄을 끊을게요.<small>{pair(s.threat.k)}</small></p></div>
             <button className={`act${hint('guard')}`} title="단축키 D" disabled={s.left < price(s, 'guard')} onClick={() => run('guard')}>막기<Cost n={price(s, 'guard')} /></button>
           </div>
-        ) : null}</div>
+        )}
+        </div>
+        {fx?.hit && !fx.hit.blocked && <div key={`f${fx.id}`} className="flash" />}
+        {fx?.banner && <p key={`b${fx.id}`} className={`banner ${fx.banner[0]}`} role="status">{fx.banner[1]}</p>}
       </main>
 
       <aside className="panel">
+        <div className="note">
         <h3><span>{here.no}</span>{here.name}</h3>
         <div className={`moves${fx?.node === sel ? ' fresh' : ''}`} key={sel + (fx?.node === sel)}>
           {here.out ? <p className="fallen">진료를 보지 않는 회사, 제품, 시술, 앱 이름입니다. 무너져서 길을 놓을 수 없습니다.</p> : (
-            <dl className="memo">
-              <dt>나온 답</dt><dd>{info.name} 답 {here.answers}건{seen[here.slug] && `, AI ${seen[here.slug].of}곳 중 ${seen[here.slug].in}곳`}</dd>
-              {known && f.text && <><dt>설명</dt><dd>{f.text}</dd></>}
-              {known && f.cited?.length > 0 && <><dt>인용</dt><dd>{f.cited.slice(0, 3).join(', ')}{f.cited.length > 3 && ` 외 ${f.cited.length - 3}곳`}</dd></>}
-              <dt>원본</dt><dd><a href={`${SITE}/e/${encodeURIComponent(here.slug)}`} target="_blank" rel="noreferrer">GenRank</a>{known && f.site && <a href={f.site} target="_blank" rel="noreferrer nofollow">공식 사이트</a>}</dd>
-            </dl>
+            <div className="memo">
+              <p><b>{here.answers}</b>{info.name} 답에 나옴</p>{seen[here.slug] && <p><b>{seen[here.slug].in}/{seen[here.slug].of}</b>이 이름을 부른 AI</p>}
+              {known && f.text && <p className="full">{f.text}</p>}
+              {known && f.cited?.length > 0 && <p className="full">AI가 답하며 인용한 곳: {f.cited.slice(0, 3).join(', ')}{f.cited.length > 3 && ` 외 ${f.cited.length - 3}곳`}</p>}
+              <p className="full"><a href={`${SITE}/e/${encodeURIComponent(here.slug)}`} target="_blank" rel="noreferrer">GenRank 원본</a>{known && f.site && <a href={f.site} target="_blank" rel="noreferrer nofollow">공식 사이트</a>}</p>
+            </div>
           )}
           {!known && !here.out && <p className="blank">{pick ? '밤에 조사하면' : '조사하면'} 설명과 인용한 출처가 수첩에 적히고, 가려진 길이 보입니다.{mine.includes(sel) && ` 지키는 곳이라 전지도 ${NIGHT.known}칸 늘어납니다.`}</p>}
           {!known && !here.out && playing && <button className={`act big${hint('scan')}`} title="단축키 S" onClick={() => run('scan', sel)}>조사</button>}
@@ -159,12 +158,19 @@ export default function Night({ map, notes, info, brief, news, start, pool, keep
             })}
           </ul>}
         </div>
+        </div>
+        <div className="fusebox">
+        {!pick && <div className={`res${s.left < 2 ? ' low' : ''}`} role="meter" aria-label="퓨즈" aria-valuemin="0" aria-valuemax={NIGHT.cap} aria-valuenow={s.left}>
+          <span aria-hidden="true">{Array.from({ length: NIGHT.cap }, (_, i) => <b key={i} className={i < s.left ? 'on' : ''} />)}</span>
+          <strong key={s.left}>{s.left}</strong>
+        </div>}
         {pick ? (
           <>
             {pool.includes(sel) ? <button className="end" onClick={swap}>{keep.includes(sel) ? '지킬 곳에서 빼기' : '지킬 곳에 넣기'}</button> : <p className="blank">{here.out ? '' : sel === start ? '줄을 잇기 시작하는 건물입니다.' : '이을 길이 없는 건물입니다.'}</p>}
             <button className="end ready" disabled={keep.length !== 3} onClick={begin}>{keep.length === 3 ? '밤 시작' : `${3 - keep.length}곳 더 고르기`}</button>
           </>
-        ) : <button className={`end${hint('wait')}`} title="단축키 W" disabled={!playing} onClick={() => run('wait')}>한 시간 기다리기 (퓨즈 +{NIGHT.income})</button>}
+        ) : <button className={`end${hint('wait')}`} title="단축키 W" disabled={!playing} onClick={() => run('wait')}>한 시간 기다리기 <span className="nb">(퓨즈 +{NIGHT.income})</span></button>}
+        </div>
       </aside>
 
       <footer className="credit">
@@ -173,22 +179,22 @@ export default function Night({ map, notes, info, brief, news, start, pool, keep
 
       {s.done && (
         <div className="overlay late" role="dialog" aria-modal="true" aria-labelledby="result-title">
-          <div className={`card result ${won.length ? 'win' : 'lose'}`}>
-            <div className="report">
-              <div><h1 id="result-title" tabIndex={-1} ref={focusTop}>{won.length ? `아침까지 ${won.length}곳` : '모두 연락 끊김'}</h1><p className="ending">{DAWN[won.length].text}</p></div>
-              <Face who="hq" mood={won.length ? 'happy' : 'sad'} />
-            </div>
+          <div className={`result ${won.length ? 'win' : 'lose'}`}>
+            <h1 id="result-title" tabIndex={-1} ref={focusTop}>{won.length ? <>아침까지 <em>{won.length}곳</em></> : '모두 연락 끊김'}</h1>
+            <p className="ending">{DAWN[won.length].text}</p>
             <ul className="held">
               {mine.map((id) => {
-                const q = facts(id);
-                return <li key={id} className={s.cells[id] ? 'on' : ''}><b>{at[id].name}</b><Cells n={s.cells[id]} of={room(s, id)} />
-                  <p>{info.name} 답 {at[id].answers}건{seen[at[id].slug] && `, AI ${seen[at[id].slug].of}곳 중 ${seen[at[id].slug].in}곳`}{q.cited?.length > 0 && `, 인용한 곳 ${q.cited.length}곳`}</p>
+                const q = facts(id), a = seen[at[id].slug];
+                return <li key={id} className={s.cells[id] ? 'on' : ''}><em>{s.cells[id] ? '지킴' : '끊김'}</em><b>{at[id].name}</b><Cells n={s.cells[id]} of={room(s, id)} />
+                  <p>{a ? `AI ${a.of}곳 중 ${a.in}곳이 부른 이름` : `${info.name} 답 ${at[id].answers}건에 나옴`}{q.cited?.length > 0 && `, 인용한 곳 ${q.cited.length}곳`}</p>
                   <a href={`${SITE}/e/${encodeURIComponent(at[id].slug)}`} target="_blank" rel="noreferrer">GenRank 원본</a></li>;
               })}
             </ul>
-            {news && won.length > 0 && <p className="found"><b>밤사이 알아낸 것</b>{news.text} <a href={`${SITE}/c/${info.category}`} target="_blank" rel="noreferrer">GenRank 원본</a></p>}
-            {won.length ? <button className="end ready" onClick={() => onCall(won.map((v) => v.slug))}>아침이다, 전화 준비하기</button> : <button className="end ready" onClick={() => onAgain(hard)}>다시 지키기</button>}
-            {won.length > 0 && <button className="again" onClick={() => onAgain(won.length === 3)}>{won.length === 3 ? '적이 더 빠른 밤에 도전하기' : '세 곳 다 지킬 때까지 다시'}</button>}
+            {news && won.length > 0 && <div className="say hq"><Face who="hq" mood="happy" /><div><b>밤사이 알아낸 것</b><p>{news.text} <a href={`${SITE}/c/${info.category}`} target="_blank" rel="noreferrer">GenRank 원본</a></p></div></div>}
+            <div className="next-up">
+              {won.length ? <button className="end ready" onClick={() => onCall(won.map((v) => v.slug))}>전화 준비하기</button> : <button className="end ready" onClick={() => onAgain(hard)}>다시 지키기</button>}
+              {won.length > 0 && <button onClick={() => onAgain(won.length === 3)}>{won.length === 3 ? '더 빠른 적에게 도전' : '세 곳 다 지킬 때까지'}</button>}
+            </div>
             <p className="source">연락 끊김은 게임 속 결과이며 실제 병원과 관계가 없습니다.</p>
           </div>
         </div>

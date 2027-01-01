@@ -4,7 +4,9 @@ import { useRouter } from 'next/navigation';
 import { brief } from '../lib/lines.mjs';
 import { nextRun } from '../lib/facts.mjs';
 import { keep } from '../lib/ics.mjs';
+import { halves } from '../lib/skyline.mjs';
 import Call from './Call';
+import Face from './Face';
 import Icon from './Icon';
 import Logo from './Logo';
 import Night from './Night';
@@ -74,16 +76,15 @@ export default function Game({ map, notes, quiz, choices, places, plan, info, zo
   );
   if (screen.name === 'ask') view = (
     <section className="scene select">
-      <Town fill className="town" lit={Array.from({ length: 14 }, (_, i) => i).slice(0, 2 + done)} aria-hidden="true" />
+      <i className="street" aria-hidden="true" />
       <div className="picker">
-        <h1>AI에게 무엇을 물어볼까</h1>
-        <h2>{info.name}</h2>
-        <ul className="asks">{choices.map((c) => { const s = shaken[c.slug];
-          return <li key={c.slug}><button aria-current={c.slug === quiz?.slug} onClick={() => visit(info.category, c.slug)}><b>{c.text}</b><small className={s ? 'on' : ''}>{s ? `10곳 중 ${s.left}곳 남음` : '아직 안 흔듦'}</small></button></li>; })}</ul>
-        <h2>다른 진료</h2>
+        <div className="say foe"><Face who="foe" /><div><b>AI</b><h1>또 뭐가 궁금하세요?</h1></div></div>
+        <ul className="asks">{choices.map((c) => { const r = shaken[c.slug];
+          return <li key={c.slug}><button aria-current={c.slug === quiz?.slug} onClick={() => visit(info.category, c.slug)}>{c.text}{r ? <em aria-label={`10곳 중 ${r.left}곳 남음`}>{r.left}<small>곳 남음</small></em> : <em className="new"><small>안 흔듦</small></em>}</button></li>; })}</ul>
+        <h2>다른 간판 <small>이번 주에 불을 다 켠 간판 {done} / {zones.length}</small></h2>
         <ul className="zones">{zones.filter((z) => z.key !== info.category).map((z) => { const n = fresh(z.key);
-          return <li key={z.key}><button onClick={() => visit(z.key)}><b>{z.name_ko}</b><span className={n?.hard ? 'deep' : ''} role="img" aria-label={`이번 주 ${n?.kept.length || 0}곳 지킴`}>{[0, 1, 2].map((i) => <i key={i} className={i < (n?.kept.length || 0) ? 'on' : ''} />)}</span></button></li>; })}</ul>
-        <p className="week">이번 주 세 곳을 다 지킨 진료 {done} / {zones.length}. 일요일에 AI의 답을 새로 재면 처음부터 다시 지킵니다. <button onClick={remind}>일요일에 알림 받기</button></p>
+          return <li key={z.key}><button onClick={() => visit(z.key)} aria-label={`${z.name_ko}, 이번 주 ${n?.kept.length || 0}곳 지킴`}><span>{(z.name_ko.length > 6 ? halves(z.name_ko) : [z.name_ko]).map((t) => <b key={t}>{t}</b>)}</span><i className={n?.hard ? 'deep' : ''}>{[0, 1, 2].map((k) => <i key={k} className={k < (n?.kept.length || 0) ? 'on' : ''} />)}</i></button></li>; })}</ul>
+        <p className="week">일요일에 AI의 답을 새로 재면 간판 불이 모두 꺼집니다. <button onClick={remind}>일요일에 알림 받기</button></p>
         {note && <p role="status">{note}</p>}
         <button className="back" onClick={() => go('street', { done: screen.done })}>돌아가기</button>
       </div>
