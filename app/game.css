@@ -315,7 +315,7 @@ b.maker { color: #ff9a86; } b.place { color: #9ddc9f; } b.unknown { color: var(-
 .who small { display: block; font-size: 14px; font-weight: 500; color: var(--ink2); }
 .linked { min-width: 70px; text-align: center; font: 400 19px/1 var(--title); color: var(--green); }
 .game .panel .end { flex: none; width: 100%; min-height: 58px; font-size: 22px; } .game .panel .end:not(.ready) { min-height: 46px; background: none; font-size: 17px; color: var(--ink2); text-decoration: underline; text-underline-offset: 5px; }
-.credit.credit { position: absolute; z-index: 2; left: 20px; bottom: 6px; max-width: none; margin: 0; padding: 3px 8px; border: 0; font-size: 12px; color: #cfd6d6; background: #0c1115c7; } .credit.credit a { padding: 0; } .slot { margin-bottom: 42px; }
+.credit.credit { position: absolute; z-index: 2; left: 20px; bottom: 6px; max-width: none; margin: 0; padding: 3px 8px; border: 0; font-size: 12px; color: #cfd6d6; background: #0c1115c7; } .credit.credit a { display: inline; padding: 14px 0; } .slot { margin-bottom: 42px; }
 .game :is(.moves, .overlay, .manual, .scene) { scrollbar-width: thin; scrollbar-color: #a3966f #0000; }
 
 /* 결과: 길이 빛나는 것을 본 뒤에 뜬다 */
