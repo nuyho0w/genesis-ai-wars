@@ -426,8 +426,8 @@ b.maker { color: #ff9a86; } b.place { color: #9ddc9f; } b.unknown { color: var(-
 @keyframes manual-in { from { transform: translateX(100%); } }
 
 /* 목표판: 지도 위의 누름판과 글자가 섞이지 않게 바탕을 깐다 */
-@media (min-width: 1000px) { .aims { flex: 0 1 auto; margin-right: auto; padding: 2px 16px 6px 10px; background: #0c1115e0; box-shadow: inset 0 0 0 2px #39453f; } }
-@media (min-width: 1000px) and (max-width: 1299px) { .aims { flex-direction: column; } .table3d { margin-top: 64px; } }
+@media (min-width: 1000px) { .game .aims { flex: 0 1 auto; margin-right: auto; padding: 7px 16px 7px 10px; background: #0c1115e0; box-shadow: inset 0 0 0 2px #39453f; } }
+@media (min-width: 1000px) and (max-width: 1299px) { .aims { flex-direction: column; flex-wrap: nowrap; } .table3d { margin-top: 64px; } }
 
 /* ───── 좁은 화면 ───── */
 @media (max-width: 999px) {
