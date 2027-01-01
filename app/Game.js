@@ -2,45 +2,62 @@
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { CHAPTERS, EPILOGUE, PROLOGUE, stars } from '../lib/campaign.mjs';
-import Globe from './Globe';
 import Icon from './Icon';
 import Logo from './Logo';
 import Mission from './Mission';
 import Shortlist, { useShortlist } from './Shortlist';
 import Call from './Call';
 import Towers from './Towers';
-import Sky from './Sky';
+import Town from './Town';
 import Story from './Story';
 import { ambient, beep, setSound } from './sound';
 import { streak } from '../lib/facts.mjs';
 import './game.css';
-import './mission.css';
 
 const SAVE = 'genesis-progress';
 const SITE = 'https://www.genrank.com/ko-kr';
+const ALL = Array.from({ length: 14 }, (_, i) => i);
+// 이야기에 맞춰 동네의 불을 켠다: 평소, 끊긴 뒤, 적이 말할 때, 복구한 뒤
+const LIT = { calm: [0, 1, 2, 4, 5, 7, 8, 11, 13], broken: [3, 10], noise: [], restore: ALL };
 
 function Cutscene({ title, lines, sky, onDone, onSkip }) {
   const [line, setLine] = useState(0);
   return (
     <section className="scene cut">
-      <Sky mode={lines[line].sky || sky} />
+      <Town fill className={`town ${lines[line].sky || sky || 'calm'}`} lit={LIT[lines[line].sky || sky || 'calm']} aria-hidden="true" />
       <h1 className="chapter-title">{title}</h1>
       <Story lines={lines} line={line} setLine={setLine} tick={() => beep('tick')} onDone={onDone} onSkip={onSkip} />
     </section>
   );
 }
 
-// 첫 화면 한 칸: 게임을 하지 않아도 바로 읽는 결과와 근거
-function Today({ news, info }) {
+// 게임을 하지 않아도 바로 읽는 결과와 근거, 다른 구역으로 가는 길
+function Today({ news, info, zones, travel }) {
   return (
     <div className="today">
-      {news && <><h2>오늘의 발견</h2><p>{news.text}</p><div className="refs">{news.refs.map((r) => <span key={r.slug} className="both"><a href={`/b/${encodeURIComponent(r.slug)}`}>{r.name}</a><a className="src" href={`${SITE}/e/${encodeURIComponent(r.slug)}`}>GenRank 원본</a></span>)}</div></>}
-      <p className="source">측정 {info.from} ~ {info.to} · <a href={`/c/${encodeURIComponent(info.category)}`}>{info.name} 기록 전체</a> · <a href={`${SITE}/c/${info.category}`}>GenRank.com {info.name} 원본</a></p>
+      {news && (
+        <section>
+          <h2>오늘의 발견</h2>
+          <p className="fact">{news.text}</p>
+          {news.refs.length > 0 && <ul>{news.refs.map((r) => <li key={r.slug}><a href={`/b/${encodeURIComponent(r.slug)}`}>{r.name}</a> <a className="src" href={`${SITE}/e/${encodeURIComponent(r.slug)}`}>GenRank 원본</a></li>)}</ul>}
+        </section>
+      )}
+      <section>
+        <h2>기록</h2>
+        <p>측정 {info.from} ~ {info.to}</p>
+        <ul><li><a href={`/c/${encodeURIComponent(info.category)}`}>{info.name} 기록 전체</a> <a className="src" href={`${SITE}/c/${info.category}`}>GenRank.com {info.name} 원본</a></li></ul>
+      </section>
+      {zones.length > 1 && (
+        <section>
+          <h2>다른 구역</h2>
+          <ul className="zones">{zones.filter((z) => z.key !== info.category).map((z) => <li key={z.key}><a href={`/?c=${encodeURIComponent(z.key)}`} onClick={(e) => { e.preventDefault(); travel(z.key); }}>{z.name_ko}</a></li>)}</ul>
+        </section>
+      )}
     </div>
   );
 }
 
-export default function Game({ map, found, quiz, choices, places, campaign, daily, info, zones, demo, news, net, seen }) {
+export default function Game({ map, found, quiz, choices, places, campaign, daily, info, zones, demo, news, seen }) {
   const [saved, keep] = useShortlist();
   const [list, setList] = useState(false);
   const [screen, setScreen] = useState({ name: demo ? 'demo' : 'title' });
@@ -81,7 +98,6 @@ export default function Game({ map, found, quiz, choices, places, campaign, dail
     if (saved.length) menu.push([`담은 후보 ${saved.length}곳`, () => setList(true)]);
     view = (
       <section className="scene title">
-        <Sky mode="calm" bare />
         <Icon className="mute" label={sound ? '소리 끄기' : '소리 켜기'} name={sound ? 'sound-on' : 'sound-off'} onClick={toggle} aria-pressed={sound} />
         <div className="front">
           <div className="logo">
@@ -98,13 +114,9 @@ export default function Game({ map, found, quiz, choices, places, campaign, dail
             ))}
           </nav>
           <Call places={places} seen={seen} week={info.to} saved={saved} toggle={keep} />
-          <Today news={news} info={info} />
+          <Today news={news} info={info} zones={zones} travel={(key) => { beep('start'); travel(() => router.push(`/?c=${key}`)); }} />
         </div>
-        {zones.length > 1 && (
-          <Globe zones={zones} net={net} info={info} pending={pending}
-            onDeploy={(key) => { beep('start'); travel(() => router.push(`/?c=${key}`, { scroll: false })); }} />
-        )}
-        {pending && <div className="transit" role="status"><i /><b>작전 구역 이동 중</b></div>}
+        {pending && <p className="transit" role="status">구역을 옮기는 중</p>}
         {list && (
           <div className="overlay" role="dialog" aria-modal="true" aria-label="담은 후보">
             <div className="card">
@@ -124,19 +136,22 @@ export default function Game({ map, found, quiz, choices, places, campaign, dail
     onSkip={() => { write({ ...save, seen: true }); save[1] || !campaign[0] ? go('select') : go('play', { n: 1 }); }} />;
   if (screen.name === 'select') view = (
     <section className="scene select">
-      <Sky mode={total >= 10 ? 'restore' : 'broken'} />
-      <header><h1>작전실</h1><p>확보한 별 {total} / 15</p><button onClick={() => go('title')}>처음 화면</button></header>
-      <ol className="chapters">
-        {CHAPTERS.map((c) => (
-          <li key={c.n}>
-            <button disabled={!open(c.n) || !campaign[c.n - 1]} autoFocus={c.n === next} className={c.n === next ? 'next' : ''} onClick={() => go('intro', { n: c.n })}>
-              <small>{c.n}장</small><b>{c.title}</b><span>{!campaign[c.n - 1] ? '오늘 데이터로는 만들 수 없음' : open(c.n) ? c.goal : '이전 장을 깨면 열립니다'}</span>
-              <em aria-label={`별 ${save[c.n] || 0}개`}>{'★'.repeat(save[c.n] || 0)}{'☆'.repeat(3 - (save[c.n] || 0))}</em>
-            </button>
-          </li>
-        ))}
-      </ol>
-      {save[5] > 0 && <button className="wide" onClick={() => go('epilogue')}>엔딩 다시 보기</button>}
+      <Town fill className="town" lit={ALL.slice(0, total)} aria-hidden="true" />
+      <div className="sheet log">
+        <h1>작업 일지</h1>
+        <p>별 {total} / 15. 별을 얻을 때마다 동네에 불이 켜집니다.</p>
+        <ol className="chapters">
+          {CHAPTERS.map((c) => (
+            <li key={c.n}>
+              <button disabled={!open(c.n) || !campaign[c.n - 1]} autoFocus={c.n === next} className={c.n === next ? 'next' : ''} onClick={() => go('intro', { n: c.n })}>
+                <small>{c.n}</small><b>{c.title}</b><span>{!campaign[c.n - 1] ? '오늘 데이터로는 만들 수 없음' : open(c.n) ? c.goal : '앞 장을 깨면 열립니다'}</span>
+                <em aria-label={`별 ${save[c.n] || 0}개`}>{'★'.repeat(save[c.n] || 0)}{'☆'.repeat(3 - (save[c.n] || 0))}</em>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <div className="more">{save[5] > 0 && <button onClick={() => go('epilogue')}>엔딩 다시 보기</button>}<button onClick={() => go('title')}>처음 화면</button></div>
+      </div>
     </section>
   );
   if (screen.name === 'intro') view = <Cutscene title={`${chapter.n}장 · ${chapter.title}`} lines={chapter.intro} sky={chapter.n > 3 ? 'noise' : 'broken'} onDone={() => go('play', { n: chapter.n })} />;
@@ -144,7 +159,7 @@ export default function Game({ map, found, quiz, choices, places, campaign, dail
   if (screen.name === 'epilogue') view = <Cutscene title="에필로그" lines={EPILOGUE} onDone={() => go('credits')} />;
   if (screen.name === 'credits') view = (
     <section className="scene credits">
-      <Sky mode="restore" />
+      <Town fill className="town" lit={ALL} aria-hidden="true" />
       <div className="roll">
         <h1>답변망 복구 완료</h1>
         <p>확보한 별 {total} / 15</p>
@@ -175,11 +190,7 @@ export default function Game({ map, found, quiz, choices, places, campaign, dail
   }
 
   return (
-    <div className="game" onPointerMove={(e) => {
-      // 마우스를 따라 화면 요소가 살짝 기운다
-      e.currentTarget.style.setProperty('--mx', (e.clientX / innerWidth - 0.5).toFixed(3));
-      e.currentTarget.style.setProperty('--my', (e.clientY / innerHeight - 0.5).toFixed(3));
-    }}>
+    <div className="game">
       <div key={screen.id || 'title'} className="screen">{view}{screen.id && <div className="wipe" aria-hidden="true" />}</div>
     </div>
   );

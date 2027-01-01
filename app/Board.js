@@ -1,10 +1,8 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
-import { place, project } from '../lib/view.mjs';
+import { useRef } from 'react';
+import { place } from '../lib/view.mjs';
 import Spark from './Spark';
-
-const PITCH = 0.66;
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+import Town, { LOTS } from './Town';
 
 // 긴 이름은 자르지 않고 여러 줄로 나눈다.
 const wrap = (name, max = 9) => name.split(' ').reduce((lines, word) => {
@@ -13,168 +11,73 @@ const wrap = (name, max = 9) => name.split(' ').reduce((lines, word) => {
   else for (let i = 0; i < word.length; i += max) lines.push(word.slice(i, i + max));
   return lines;
 }, []);
+const width = (t) => [...t].reduce((w, c) => w + (c.charCodeAt(0) > 255 ? 15 : 9), 6);
+const pt = ([x, y]) => ({ x, y });
+// 옥상 기둥에서 기둥으로 늘어지는 전화선
+const cable = (a, b) => {
+  const p = pt(a.lot.mast), r = pt(b.lot.mast), q = { x: (p.x + r.x) / 2, y: (p.y + r.y) / 2 + 26 + Math.hypot(p.x - r.x, p.y - r.y) * 0.2 };
+  return { p: [p, q, r], d: `M${p.x} ${p.y}Q${q.x} ${q.y} ${r.x} ${r.y}`, on: (t) => ({ x: (1 - t) ** 2 * p.x + 2 * t * (1 - t) * q.x + t * t * r.x, y: (1 - t) ** 2 * p.y + 2 * t * (1 - t) * q.y + t * t * r.y }) };
+};
+const OWNED = ['route', 'open', 'risk'];
 
-export default function Board({ nodes, edges, threat, fx, live, focus, hint, onSelect }) {
-  const [cam, setCam] = useState({ yaw: 0, pitch: PITCH });
-  const [ready, setReady] = useState(false); // 좌표는 브라우저에서만 계산해 서버 렌더와 어긋나지 않게 한다
-  const drag = useRef(null), geo = useRef(null);
-  useEffect(() => setReady(true), []);
-
-  useEffect(() => { // 작전 개시: 위에서 내려다보다 테이블로 내려앉는다
-    if (!live || still()) return;
-    let id, from;
-    const step = (now) => {
-      from ??= now;
-      const t = Math.min(1, (now - from) / 1600), e = 1 - (1 - t) ** 3;
-      setCam({ yaw: -1.4 * (1 - e), pitch: 1.45 - (1.45 - PITCH) * e });
-      if (t < 1) id = requestAnimationFrame(step);
-    };
-    id = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(id);
-  }, [live]);
-
-  useEffect(() => { // 브리핑 중에는 말하는 거점이 앞에 오도록 테이블을 돌린다
-    const i = nodes.findIndex((v) => v.id === focus);
-    if (i < 0) return;
-    const target = Math.PI / 2 - ((i / nodes.length) * 2 * Math.PI - Math.PI / 2);
-    let id, from, begin;
-    const step = (now) => {
-      from ??= now;
-      const t = still() ? 1 : Math.min(1, (now - from) / 900), e = 1 - (1 - t) ** 3;
-      setCam((c) => {
-        begin ??= c.yaw;
-        const d = Math.atan2(Math.sin(target - begin), Math.cos(target - begin)); // 가까운 방향으로
-        return { pitch: PITCH, yaw: begin + d * e };
-      });
-      if (t < 1) id = requestAnimationFrame(step);
-    };
-    id = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(id);
-  }, [focus]);
-
-  const turn = (d) => setCam((c) => ({ ...c, yaw: c.yaw + d }));
-  const pt = (x, y, z) => project(x, y, z, cam.yaw, cam.pitch);
-  const xy = (p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-  const circle = (r, y = 0, cx = 0, cz = 0, sides = 48) => Array.from({ length: sides }, (_, i) => {
-    const a = (i / sides) * 2 * Math.PI;
-    return xy(pt(cx + r * Math.cos(a), y, cz + r * Math.sin(a)));
-  }).join(' ');
-
-  const n = nodes.length;
-  const width = (t) => [...t].reduce((w, c) => w + (c.charCodeAt(0) > 255 ? 14 : 8.5), 6);
-  const at = Object.fromEntries(nodes.map((v, i) => {
-    const t = (i / n) * 2 * Math.PI - Math.PI / 2;
-    return [v.id, { ...v, x: Math.cos(t), z: Math.sin(t), h: v.out ? 0.02 : v.role === 'goal' || v.role === 'start' ? 0.16 : 0.08 }];
-  }));
-  const arc = (a, b, lift) => {
-    const p = at[a], q = at[b];
-    const from = pt(p.x, p.h, p.z), to = pt(q.x, q.h, q.z), mid = pt((p.x + q.x) / 2, lift, (p.z + q.z) / 2);
-    return { p: [from, mid, to], d: `M${xy(from)} Q${xy(mid)} ${xy(to)}`, x: (from.x + 2 * mid.x + to.x) / 4, y: (from.y + 2 * mid.y + to.y) / 4 };
+export default function Board({ nodes, edges, threat, fx, focus, hint, onSelect }) {
+  const geo = useRef(null);
+  // 답에 많이 나온 순서대로 자리를 준다. 앞 번호일수록 높은 건물이다.
+  const list = nodes.slice(0, LOTS.length).map((v, i) => ({ ...v, i, lot: LOTS[i] }));
+  const at = Object.fromEntries(list.map((v) => [v.id, v]));
+  const wire = (k) => cable(...k.split('|').map((id) => at[id]));
+  geo.current = {
+    arc: (k) => wire(k).p, node: (id) => ({ x: at[id].lot.foot[0], y: at[id].lot.foot[1] - at[id].lot.w * 0.2, s: at[id].lot.w / 62 }),
+    ways: (id) => edges.filter((e) => e.a === id || e.b === id).map((e) => e.k),
   };
-  const mid = (k) => arc(...k.split('|'), 0.3);
-  const above = (k) => arc(...k.split('|'), 0.6); // 조준 표시는 거점을 가리지 않게 띄운다
-  geo.current = { arc: (k) => mid(k).p, node: (id) => pt(at[id].x, 0, at[id].z), ways: (id) => edges.filter((e) => e.a === id || e.b === id).map((e) => e.k) };
   const thick = Math.max(1, ...edges.map((e) => e.answers)); // 함께 나온 답이 많을수록 굵은 길
+  const lines = edges.map((e) => ({ ...e, owned: OWNED.includes(e.kind), ...wire(e.k) })).sort((a, b) => a.owned - b.owned);
+  // 답의 수는 번호판이나 다른 수를 가리지 않는 자리를 찾아 선 위에 적는다
+  const taken = list.map((v) => ({ x: v.lot.foot[0] - 17, y: v.lot.foot[1] - 20, w: 34, h: 32 }));
+  const counted = lines.filter((e) => e.answers && (e.hot || e.aim || e.owned)).map((e) => {
+    const spots = [0.5, 0.4, 0.6, 0.3, 0.7].map(e.on);
+    const p = spots.find((s) => !taken.some((b) => s.x + 15 > b.x && s.x - 15 < b.x + b.w && s.y + 12 > b.y && s.y - 12 < b.y + b.h)) || spots[0];
+    taken.push({ x: p.x - 15, y: p.y - 12, w: 30, h: 24 });
+    return { ...e, ...p };
+  });
 
-  const R = 0.082;
-  const most = Math.max(...nodes.map((v) => v.answers || 1));
-  // 거점마다 답에 나온 수만큼 높은 건물을 세운다. 그림 폭은 268, 아래는 잘라 쓴다 (scripts/city.py)
-  const house = (v, top) => { const w = R * 370 * top.s * 1.34, tall = 268 * (1.35 + 1.5 * Math.sqrt((v.answers || 0) / most)); return { w, tall, h: (w * tall) / 268, x: top.x - w * 0.42, y: top.y - R * 60 * top.s }; };
+  // 이름표는 번호판, 깃발, 답의 수와 겹치지 않는 자리에만 둔다
   const near = new Set(edges.filter((e) => e.hot).flatMap((e) => [e.a, e.b]));
   const rank = (v) => (v.sel ? 0 : v.id === hint || v.id === focus ? 1 : v.role === 'start' || v.role === 'goal' ? 2 : v.role ? 3 : near.has(v.id) ? 4 : 5);
-  const caps = [], wanted = [];
-  for (const v of Object.values(at).sort((a, b) => rank(a) - rank(b))) {
-    const top = pt(v.x, v.h, v.z), base = pt(v.x, 0, v.z), r = R * 370 * top.s;
-    const roof = v.out ? top.y - r : house(v, top).y - house(v, top).h;
-    caps.push({ x: top.x - r, y: roof, w: 2 * r, h: base.y - roof + r * 0.6 });
-    if (v.tag) caps.push({ x: top.x - 26, y: roof - 20, w: 52, h: 18 });
-    const lines = wrap(v.name);
-    wanted.push({ id: v.id, x: base.x, below: base.y + 17 * base.s, above: roof - (v.tag ? 22 : 2), side: r + 4, w: Math.max(...lines.map(width)), h: lines.length * 16 + 2, lines });
-  }
-  const counted = edges.filter((e) => e.answers && (e.hot || e.aim || (e.kind !== 'found' && e.kind !== 'detour'))).map((e) => ({ ...e, p: arc(e.a, e.b, 0.3) }));
-  for (const { p } of counted) caps.push({ x: p.x - 15, y: p.y - 12, w: 30, h: 24 });
-  const names = place(wanted, caps);
-  const lines = Object.fromEntries(wanted.map((w) => [w.id, w.lines]));
+  const names = place([...list].sort((a, b) => rank(a) - rank(b)).map((v) => {
+    const text = wrap(v.name), [x, y] = v.lot.foot;
+    return { id: v.id, x, below: y + 14, above: y - 22, side: v.lot.w * 0.5 + 6, w: Math.max(...text.map(width)), h: text.length * 17 + 2 };
+  }), taken);
 
-  if (!ready) return <svg viewBox="0 0 1000 700" />;
-  return (<>
-    <svg viewBox="0 0 1000 700" aria-label="작전 지도. 끌거나 화살표 키로 돌릴 수 있습니다." tabIndex={0}
-      onKeyDown={(e) => { if (e.key === 'ArrowLeft') turn(-0.2); if (e.key === 'ArrowRight') turn(0.2); }}
-      onPointerDown={(e) => { drag.current = { x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch, moved: false }; }}
-      onPointerMove={(e) => {
-        const g = drag.current;
-        if (!g || !e.buttons) return;
-        const dx = e.clientX - g.x, dy = e.clientY - g.y;
-        if (!g.moved && Math.abs(dx) < 6) return;
-        if (!g.moved) { g.moved = true; e.currentTarget.setPointerCapture(e.pointerId); }
-        setCam({ yaw: g.yaw + dx * 0.006, pitch: Math.min(1.25, Math.max(0.45, g.pitch + dy * 0.004)) });
-      }}
-      onClickCapture={(e) => { if (drag.current?.moved) e.stopPropagation(); drag.current = null; }}>
-      <defs>
-        <radialGradient id="floor"><stop offset="0" stopColor="#24382f" /><stop offset="1" stopColor="#101813" /></radialGradient>
-        {[['beam-start', '#7fbf6a'], ['beam-goal', '#e8692c']].map(([id, color]) => <linearGradient key={id} id={id} x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor={color} stopOpacity=".6" /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient>)}
-      </defs>
-      <polygon className="side" points={circle(1.2, -0.09)} />
-      <polygon className="table" points={circle(1.2)} />
-      <g className="ticks">{Array.from({ length: 56 }, (_, i) => { const a = i / 56 * 2 * Math.PI, r = i % 4 ? 1.155 : 1.12; return <path key={i} d={`M${xy(pt(r * Math.cos(a), 0, r * Math.sin(a)))}L${xy(pt(1.185 * Math.cos(a), 0, 1.185 * Math.sin(a)))}`} />; })}</g>
-      <g className="rings">{[0.35, 0.68, 1].map((r) => <polygon key={r} points={circle(r)} />)}</g>
-
-      {edges.map((e) => {
-        const g = arc(e.a, e.b, 0.3), owned = e.kind !== 'found' && e.kind !== 'detour';
-        return (
-          <g key={e.k} className={`link ${e.kind}${e.hot ? ' hot' : ''}${e.aim ? ' aim' : ''}${e.safe ? ' safe' : ''}`} style={{ '--t': (1.5 + (owned ? 7 : 4.5) * Math.sqrt(e.answers / thick)).toFixed(1) }}>
-            {owned && <path className="shadow" d={arc(e.a, e.b, 0).d} />}
-            {owned && <path className="halo" d={g.d} />}
-            <path className="edge" d={g.d} />
-            {owned && <path className="flow" d={g.d} pathLength="100" />}
+  return (
+    <div className="view" style={focus && at[focus] ? { transform: 'scale(1.7)', transformOrigin: `${(at[focus].lot.foot[0] - 10) / 9.8}% ${(at[focus].lot.foot[1] + 50) / 7.8}%` } : undefined}>
+      <Town lit={list.filter((v) => v.lit && !v.out).map((v) => v.i)} ruins={list.filter((v) => v.out).map((v) => v.i)} role="group" aria-label="작전 지도">
+        {lines.map((e) => (
+          <g key={e.k} className={`link ${e.kind}${e.hot ? ' hot' : ''}${e.aim ? ' aim' : ''}${e.safe ? ' safe' : ''}`} style={{ '--t': (1.4 + (e.owned ? 4.6 : 2.6) * Math.sqrt(e.answers / thick)).toFixed(1) }}>
+            {e.owned && <path className="shade" d={e.d} />}
+            <path className="edge" d={e.d} />
+            {e.owned && <path className="flow" d={e.d} pathLength="100" />}
           </g>
-        );
-      })}
-
-      {Object.values(at).sort((a, b) => pt(a.x, 0, a.z).depth - pt(b.x, 0, b.z).depth).map((v) => {
-        const r = R, base = pt(v.x, 0, v.z), top = pt(v.x, v.h, v.z), b = house(v, top), roof = v.out ? top.y - r * 370 * top.s : b.y - b.h;
-        const corner = (i, y) => pt(v.x + r * Math.cos(i * Math.PI / 3 - cam.yaw), y, v.z + r * Math.sin(i * Math.PI / 3 - cam.yaw));
-        const cls = ['node', v.role, v.out && 'out', v.sel && 'sel', v.scanned && 'scanned', v.lit && 'lit'].filter(Boolean).join(' ');
-        return (
-          <g key={v.id} className={cls} role="button" tabIndex={0} aria-pressed={v.sel} aria-label={`${v.no}번 ${v.name} ${v.tag || ''}`}
-            onClick={() => onSelect(v.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(v.id); } }}>
-            <polygon className="drop" points={circle(r * 1.5, 0, v.x, v.z, 16)} />
-            {(v.id === focus || v.id === hint) && <polygon className="focus" points={circle(r * 2.2, 0, v.x, v.z, 24)} />}
-            {(v.role === 'goal' || v.role === 'start') && <rect className="beam" x={top.x - 17 * top.s} y={top.y - 120 * top.s} width={34 * top.s} height={120 * top.s} fill={`url(#beam-${v.role})`} />}
-            {/* 보는 쪽을 향한 옆면만 그린다 (화면 기준 0,1,2번 면) */}
-            {[0, 1, 2].map((i) => <polygon key={i} className={`wall w${i}`} points={[corner(i, v.h), corner(i + 1, v.h), corner(i + 1, 0), corner(i, 0)].map(xy).join(' ')} />)}
-            <polygon className="cap" points={[0, 1, 2, 3, 4, 5].map((i) => xy(corner(i, v.h))).join(' ')} />
-            {v.out ? <image className="ruins" href={`/city/r${v.no % 2}.webp`} x={top.x - b.w * 0.95} y={top.y - b.w * 0.62} width={b.w * 1.9} height={b.w * 0.8} />
-              : <g className="house"><svg x={b.x} y={roof} width={b.w} height={b.h} viewBox={`0 0 268 ${b.tall}`} preserveAspectRatio="xMidYMin slice"><image href={`/city/b${(v.no * 3) % 5}.webp`} width="268" height="1480" /></svg></g>}
-            <text className="no" x={top.x} y={top.y + r * 370 * top.s * 0.52}>{v.no}</text>
-            {v.tag && <text className="tag" x={top.x} y={roof - 8}>{v.tag}</text>}
-          </g>
-        );
-      })}
-
-      {/* 이름표는 거점 위에 한 번에 그려 서로 가리지 않게 한다 */}
-      <g className="names">{Object.entries(names).map(([id, p]) => (
-        <text key={id} className={`name ${at[id].role}`} onClick={() => onSelect(id)}>{lines[id].map((line, i) => <tspan key={i} x={p.x} y={p.y + 13 + i * 16}>{line}</tspan>)}</text>
-      ))}</g>
-
-      {threat && (() => {
-        const p = above(threat.k), foot = mid(threat.k);
-        return (
-          <g className={"reticle"}>
-            <path className="tether" d={`M${p.x} ${p.y}L${foot.x} ${foot.y}`} />
-            <g transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`}>
-            <g className="spin"><circle r="18" /><path d="M-26 0H-13M13 0H26M0 -26V-13M0 13V26" /></g>
-            <text y="6">{threat.count}</text>
+        ))}
+        {[...list].sort((a, b) => a.lot.foot[1] - b.lot.foot[1]).map((v) => {
+          const [x, y] = v.lot.foot, w = v.lot.w, top = v.out ? y - w * 1.1 : v.lot.roof[1];
+          return (
+            <g key={v.id} className={['node', v.role, v.out && 'out', v.sel && 'sel', v.scanned && 'scanned', v.lit && 'lit'].filter(Boolean).join(' ')} role="button" tabIndex={0} aria-pressed={v.sel} aria-label={`${v.no}번 ${v.name} ${v.tag || ''}`}
+              onClick={() => onSelect(v.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(v.id); } }}>
+              <rect className="hit" x={Math.min(x, v.lot.roof[0]) - w * 0.6} y={top - 12} width={w * 1.2 + Math.abs(x - v.lot.roof[0])} height={y - top + 30} />
+              {(v.id === focus || v.id === hint) && <ellipse className="focus" cx={x} cy={y - w * 0.2} rx={w} ry={w * 0.55} />}
+              {/* 건물 번호판 */}
+              <path className="plate" d={`M${x - 14} ${y + 9}v-18l14 -9l14 9v18z`} />
+              <text className="no" x={x} y={y + 5}>{v.no}</text>
+              {v.tag && !v.out && <g className="flag" transform={`translate(${v.out ? x : v.lot.roof[0]} ${top - 20})`}><rect x="-21" y="-13" width="42" height="21" /><path d="M-4 8h8l-4 6z" /><text y="3">{v.tag}</text></g>}
             </g>
-          </g>
-        );
-      })()}
-
-      {/* 선택한 곳과 이은 길에는 함께 나온 답의 수를 적는다 */}
-      <g className="counts">{counted.map(({ k, aim, answers, p }) => (
-        <g key={k} className={aim ? 'aim' : ''} transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`}><rect x="-13" y="-10" width="26" height="20" rx="4" /><text y="5">{answers}</text></g>
-      ))}</g>
-    </svg>
-    <Spark fx={fx} geo={geo} />
-  </>);
+          );
+        })}
+        <g className="names">{Object.entries(names).map(([id, p]) => <text key={id} className={`name ${at[id].role}${at[id].out ? ' out' : ''}`} onClick={() => onSelect(id)}>{wrap(at[id].name).map((line, i) => <tspan key={i} x={p.x} y={p.y + 14 + i * 17}>{line}</tspan>)}</text>)}</g>
+        <g className="counts">{counted.map(({ k, aim, answers, x, y }) => <g key={k} className={aim ? 'aim' : ''} transform={`translate(${x} ${y})`}><rect x="-13" y="-10" width="26" height="20" /><text y="5">{answers}</text></g>)}</g>
+        {threat && (() => { const p = wire(threat.k).on(0.5); return <g className="warn" transform={`translate(${p.x} ${p.y - 30})`}><path d="M0 -22L21 15H-21Z" /><text y="9">{threat.count}</text></g>; })()}
+      </Town>
+      <Spark fx={fx} geo={geo} />
+    </div>
+  );
 }

@@ -40,7 +40,7 @@ export default function Towers({ quiz, choices, zone, pending, onPick, onNext, n
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
     setState('sweep');
     let n = names.length;
-    const lots = [...world.current.querySelectorAll('.near > li')], r = world.current.querySelector('.ground').offsetWidth;
+    const lots = [...world.current.querySelectorAll('.near > li')], r = parseFloat(getComputedStyle(lots[0]).transformOrigin.split(' ')[1]) - lots[0].offsetHeight;
     const angle = (el) => { const m = new DOMMatrix(getComputedStyle(el).transform); return Math.atan2(m.b, m.a); };
     const place = (el) => ({ a: angle(el), cx: el.offsetLeft + el.offsetWidth / 2, cy: el.offsetTop + el.offsetHeight + r, r, w: el.offsetWidth });
     const [first, last] = [lots[0], lots[lots.length - 1]].map(place), gap = (last.a - first.a) / (lots.length - 1);
@@ -75,7 +75,7 @@ export default function Towers({ quiz, choices, zone, pending, onPick, onNext, n
           {standing.map((v, i) => (
             <li key={v.slug} className={`${v.kind}${i <= at ? ' hit' : ''}`} style={{ '--i': i - (names.length - 1) / 2, '--n': i, '--h': (0.64 + 0.36 * (v.mentions / top)).toFixed(3) }}>
               <i className="rubble" style={{ backgroundImage: `url(/city/r${i % 2}.webp)` }} />
-              <div className="tower"><i className="body" style={{ backgroundImage: `url(${ART[LOOK[i % 10]]})` }} /><span className={`sign${long(v.name) ? ' long' : ''}${v.name.length > 24 ? ' tiny' : ''}`}>{v.name}</span></div>
+              <div className="tower"><i className="mirror" style={{ backgroundImage: `url(${ART[LOOK[i % 10]]})` }} /><i className="body" style={{ backgroundImage: `url(${ART[LOOK[i % 10]]})` }} /><span className={`sign${long(v.name) ? ' long' : ''}${v.name.length > 24 ? ' tiny' : ''}`}>{v.name}</span></div>
             </li>
           ))}
         </ol>

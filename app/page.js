@@ -1,5 +1,5 @@
 import { CATEGORY, graph, matrix, profiles, questions, soon, zones } from '../lib/genrank';
-import { facts, network, reach, splits } from '../lib/facts.mjs';
+import { facts, reach, splits } from '../lib/facts.mjs';
 import { roster, wreck } from '../lib/kind.mjs';
 import { ask, choices } from '../lib/tower';
 import { buildMap, mission } from '../lib/recovery.mjs';
@@ -58,5 +58,5 @@ export default async function Page({ searchParams }) {
   // 비교할 곳: 이 질문에서 살아남은 곳이 먼저, 모자라면 구역에서 자주 나온 곳
   const places = [...(quiz?.names || []).filter((v) => v.kind === 'place').map((v) => ({ slug: v.slug, name: v.name, said: `이 질문의 답 ${v.trials}건 중 ${v.mentions}건` })), ...map.nodes.filter((v) => !v.out).map(({ slug, name, answers }) => ({ slug, name, said: `${info.name} 답 ${answers}건` }))]
     .filter((v, i, all) => all.findIndex((x) => x.slug === v.slug) === i).slice(0, 10).map((v) => ({ ...v, site: about[v.slug]?.site || '' }));
-  return <Game key={`${category}/${quiz?.slug}`} net={network(full)} news={news} seen={reach(m)} map={map} found={facts(full)} quiz={quiz} choices={open} places={places} info={info} daily={daily} campaign={campaign} zones={list.map((z) => ({ key: z.key, name_ko: z.name_ko }))} demo={!!demo} />;
+  return <Game key={`${category}/${quiz?.slug}`} news={news} seen={reach(m)} map={map} found={facts(full)} quiz={quiz} choices={open} places={places} info={info} daily={daily} campaign={campaign} zones={list.map((z) => ({ key: z.key, name_ko: z.name_ko }))} demo={!!demo} />;
 }

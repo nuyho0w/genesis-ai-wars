@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { FRAME } from './Town';
 
-// 작전판 연출. 좌표는 작전판 SVG(1000×700)와 같고, 지도를 돌려도 따라가도록 매 프레임 geo에서 읽는다.
+// 작전판 연출. 좌표는 작전판 SVG(Town의 FRAME)와 같다.
 const rand = (a, b) => a + Math.random() * (b - a);
 const out = (t) => 1 - (1 - t) ** 3;
 const clamp = (t) => Math.min(1, Math.max(0, t));
@@ -67,7 +68,7 @@ export default function Spark({ fx, geo }) {
       const k = fx.hit.k, at = 160, bolt = Array.from({ length: 9 }, (_, i) => (i === 8 ? 0 : rand(-34, 34)));
       add(at, 420, (g, t) => {
         const p = on(G().arc(k), 0.5);
-        for (const [w, c] of [[14, `rgba(${RED},${0.4 * (1 - t)})`], [4, `rgba(${WHITE},${1 - t})`]]) { g.beginPath(); bolt.forEach((d, i) => g[i ? 'lineTo' : 'moveTo'](p.x + 70 * (1 - i / 8) + d, p.y * i / 8 - 10 * (1 - i / 8))); g.lineWidth = w; g.strokeStyle = c; g.stroke(); }
+        for (const [w, c] of [[14, `rgba(${RED},${0.4 * (1 - t)})`], [4, `rgba(${WHITE},${1 - t})`]]) { g.beginPath(); bolt.forEach((d, i) => g[i ? 'lineTo' : 'moveTo'](p.x + 70 * (1 - i / 8) + d, p.y * i / 8 - 320 * (1 - i / 8))); g.lineWidth = w; g.strokeStyle = c; g.stroke(); }
         glow(g, p.x, p.y, 190 * (1 - t * 0.4), RED, 1 - t);
       });
       const snap = once(() => burst(on(G().arc(k), 0.5), 54, RED, 360, 90));
@@ -95,8 +96,8 @@ export default function Spark({ fx, geo }) {
       const w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
       if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
-      const s = Math.min(w / 1000, h / 700) * dpr;
-      g.setTransform(s, 0, 0, s, (c.width - 1000 * s) / 2, (c.height - 700 * s) / 2);
+      const [fx0, fy0, fw, fh] = FRAME, s = Math.min(w / fw, h / fh) * dpr;
+      g.setTransform(s, 0, 0, s, (c.width - fw * s) / 2 - fx0 * s, (c.height - fh * s) / 2 - fy0 * s);
       g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round';
       me.acts = me.acts.filter((a) => now < a.at + a.len);
       for (const a of me.acts) if (now >= a.at) a.draw(g, (now - a.at) / a.len);

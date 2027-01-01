@@ -1,7 +1,7 @@
 import './globals.css';
 import { BASE_URL } from '../lib/site';
 
-export const viewport = { themeColor: '#070b09', colorScheme: 'dark' };
+export const viewport = { themeColor: '#0c1115', colorScheme: 'light' };
 
 export const metadata = {
   metadataBase: new URL(BASE_URL),
@@ -14,7 +14,7 @@ export default function Layout({ children }) {
     <html lang="ko">
       <head><link rel="preload" href="/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossOrigin="" /></head>
       <body>
-        <header><a href="/"><img src="/logo/genesis.webp" width="120" height="55" alt="GENESIS: AI WARS" /></a><a href="/rules">규칙</a></header>
+        <header><a href="/">GENESIS: AI WARS</a><a href="/rules">규칙</a></header>
         <main>{children}</main>
         <footer>출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> (<a href="https://www.genrank.com/methodology">계산 방법</a>). AI 답변에 나온 기록이며 품질·진료 평가가 아닙니다. 작전 판정은 이 게임의 규칙이고 GenRank의 평가가 아닙니다.</footer>
       </body>

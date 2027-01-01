@@ -1,104 +1,43 @@
 @font-face { font-family: "Pretendard"; src: url(/fonts/PretendardVariable.woff2) format("woff2-variations"); font-weight: 45 920; font-display: swap; }
-@font-face { font-family: "Black Han Sans"; src: url(/fonts/black-han-sans-latin-400-normal.woff2) format("woff2"); unicode-range: U+0000-00FF; font-display: swap; }
-@font-face { font-family: "Black Han Sans"; src: url(/fonts/black-han-sans-korean-400-normal.woff2) format("woff2"); unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7A3; font-display: swap; }
-/* 어두운 바탕을 사이트 전체에 써서 화면이 바뀔 때 흰 화면이 끼지 않게 한다 */
-:root { --ink: #ece6d6; --paper: #0a0e0c; --accent: #e8692c; --line: #5d7a68; color-scheme: dark; }
-html { background: var(--paper); }
+@font-face { font-family: "Do Hyeon"; src: url(/fonts/do-hyeon-latin-400-normal.woff2) format("woff2"); unicode-range: U+0000-00FF; font-display: swap; }
+@font-face { font-family: "Do Hyeon"; src: url(/fonts/do-hyeon-korean-400-normal.woff2) format("woff2"); unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7A3; font-display: swap; }
+/* 기록 페이지(구역, 질문, 브랜드, 규칙)는 게임 속 작업 지시서와 같은 종이에 찍는다 */
+:root { --paper: #e7dfc9; --ink: #1d1b17; --ink2: #5f5744; --rule: #b7aa88; --red: #b32f18; --title: "Do Hyeon", "Pretendard", sans-serif; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; line-height: 1.6; word-break: keep-all; }
-header, main, footer { max-width: 560px; margin: 0 auto; padding: 16px; }
-header { display: flex; justify-content: space-between; border-bottom: 3px solid var(--line); font-weight: 800; }
-a { color: inherit; }
-h1 { font-size: 24px; line-height: 1.35; }
-.meta, footer { font-size: 13px; color: #9aa59d; }
-.questions { padding-left: 18px; font-size: 14px; }
-.fronts { list-style: none; padding: 0; border-top: 1px solid var(--line); }
-.fronts li { display: flex; justify-content: space-between; gap: 8px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
-.fronts li.now { border-bottom: 3px solid var(--accent); }
-.hand { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-button { font: inherit; font-weight: 700; min-height: 48px; padding: 8px 12px; background: var(--paper); color: var(--ink); border: 2px solid var(--line); cursor: pointer; }
-button:hover, button:focus-visible { background: var(--ink); color: var(--paper); }
-button.link { border: 0; text-decoration: underline; }
-article { border-top: 1px solid var(--line); }
-h2 { font-size: 32px; margin-bottom: 0; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #2f3a34; }
-.notice { border: 2px solid var(--accent); padding: 16px; }
-
-.slow { opacity: 0; animation: slow 0s 3s forwards; }
-@keyframes slow { to { opacity: 1; } }
-
-.boot { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 16px; text-align: center; background: #070b09; color: #ece6d6; }
-.boot p { margin: 0; }
-.boot i { width: 46px; height: 46px; margin-bottom: 8px; border-radius: 50%; border: 3px solid #2f3a34; border-top-color: #e8692c; animation: boot 1s linear infinite; }
-@keyframes boot { to { transform: rotate(360deg); } }
-
-/* 기록 페이지(구역·브랜드·질문): 게임과 같은 황동색과 제목 글꼴 */
-main h1 { font: 400 28px/1.35 "Black Han Sans", "Pretendard", sans-serif; }
-main h2 { font: 400 21px/1.4 "Black Han Sans", "Pretendard", sans-serif; margin: 36px 0 4px; color: #f6dc95; }
-main a { text-underline-offset: 3px; text-decoration-color: #b8862f; }
+html { background: var(--paper) url(/paper.webp) 0 0 / 420px; }
+body { margin: 0; color: var(--ink); font: 17px/1.65 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; }
+header, main, footer { max-width: 680px; margin: 0 auto; padding: 16px 20px; }
+header { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid var(--ink); font: 400 20px/1.3 var(--title); }
+header a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; text-decoration-color: var(--red); }
+:focus-visible { outline: 3px solid #1f4f8f; outline-offset: 2px; }
+main h1 { margin: 34px 0 8px; font: 400 clamp(32px, 6vw, 46px)/1.2 var(--title); }
+main h2 { margin: 44px 0 6px; font: 400 27px/1.3 var(--title); }
+main h3 { margin: 32px 0 4px; font: 400 23px/1.3 var(--title); }
 main li { margin-bottom: 8px; }
-.refs a { margin-left: 8px; font-size: 13px; }
-.cta { display: inline-block; margin: 0 12px 8px 0; padding: 12px 18px; border: 2px solid #f6dc95; border-radius: 8px; background: linear-gradient(180deg, #f07a36, #a8431a); color: #fff6e6; font-weight: 800; text-decoration: none; }
-main thead th { font-size: 12px; font-weight: 400; color: #9aa59d; }
-.said { margin: 0; }
-.said > div { padding: 10px 0; border-bottom: 1px solid #2f3a34; }
-.said dt { font-weight: 800; }
-.said dd { margin: 4px 0 0; }
-.said ol { margin: 0; padding-left: 20px; }
-td { white-space: nowrap; }
-.cta ~ a { display: inline-block; margin-right: 14px; }
-.shortlist ul { list-style: none; margin: 8px 0; padding: 0; }
-.shortlist li { padding: 8px 0; border-bottom: 1px solid #2f3a34; }
-.shortlist li b { display: block; }
-.shortlist li span { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 13px; }
-.shortlist li button { margin-left: auto; min-height: 36px; padding: 4px 10px; font-size: 13px; }
-.shortlist button[aria-pressed='true'] { border-color: #c9a24a; color: #c9a24a; }
-.shortlist button[aria-pressed='true']:hover { background: var(--paper); }
+.meta, .source, footer { font-size: 14px; color: var(--ink2); }
+footer { margin-top: 48px; border-top: 1px solid var(--rule); }
+.lead { font-size: 21px; font-weight: 600; } .lead b { color: var(--red); }
+table { width: 100%; border-collapse: collapse; } th, td { padding: 7px 6px 7px 0; text-align: left; border-bottom: 1px solid var(--rule); } td { white-space: nowrap; }
+main thead th { font-size: 13px; font-weight: 500; color: var(--ink2); }
+td small { display: block; font-size: 13px; } small.maker, b.maker { color: var(--red); } small.place, b.place { color: #1f6b3f; } small.unknown, b.unknown { color: var(--ink2); }
+.cta { display: inline-flex; align-items: center; min-height: 56px; margin: 0 16px 8px 0; padding: 0 24px; border-radius: 2px; background: #f5c518; color: #17150f; font: 400 21px/1.2 var(--title); text-decoration: none; }
+.cta:hover { background: #ffd63d; }
+button { min-height: 48px; padding: 0 16px; border: 0; border-radius: 2px; background: #cfc4a5; color: var(--ink); font: 400 18px/1.2 var(--title); cursor: pointer; } button:disabled { opacity: .45; }
+.notice { padding: 18px 20px; background: #f5c518; color: #17150f; font-weight: 600; }
+.said { margin: 0; } .said > div { padding: 12px 0; border-bottom: 1px solid var(--rule); } .said dt { font: 400 21px/1.3 var(--title); } .said dd { margin: 4px 0 0; } .said ol { margin: 0; padding-left: 22px; } .said li > a + .src { margin-left: 12px; }
+.refs { display: block; } .refs a { margin-left: 8px; font-size: 15px; }
+main dl { display: grid; grid-template-columns: 84px 1fr; gap: 8px 12px; } main dl.said { display: block; } main dt { font: 400 20px/1.5 var(--title); } main dd { margin: 0; }
+.src { font-size: 13px; color: var(--ink2); white-space: nowrap; }
+.lot { display: flex; align-items: center; gap: 14px; } .lot img { flex: none; width: 46px; height: 60px; object-fit: cover; object-position: 50% 0; } .lot img[src*='/r'] { object-fit: contain; object-position: 50% 100%; }
+/* 손가락으로 누르는 것은 높이 44px 이상 */
+main a:not(.cta), main summary { display: inline-flex; align-items: center; min-height: 44px; } main p a:not(.cta, .src), main p.meta a { display: inline; min-height: 0; padding-block: 12px; } .cta ~ a { margin-right: 14px; } footer a { padding-block: 12px; }
+@media (max-width: 359px) { .lot img { display: none; } header, main, footer { padding-inline: 14px; } th, td { font-size: 15px; } }
 
-/* 출처 링크와 누르는 크기: 손가락으로 누르는 것은 모두 높이 44px 이상 */
-main a:not(.cta), main summary { display: inline-flex; align-items: center; min-height: 44px; }
-main p a:not(.cta, .src), main p.meta a { min-height: 0; display: inline; padding-block: 12px; }
-.src { font-size: 12px; color: #9fb4a6; white-space: nowrap; text-underline-offset: 3px; }
-.both { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
-.refs { display: block; }
-.lead { font-size: 18px; }
-.lead b { color: #ff9a58; }
-td small { display: block; font-size: 12px; }
-small.maker, b.maker { color: #ff8a80; }
-small.place, b.place { color: #9fe08a; }
-small.unknown, b.unknown { color: #b9c4bb; }
-.said li > a + .src { margin-left: 12px; }
-header a, footer a { display: inline-flex; align-items: center; min-height: 44px; }
-footer a { min-height: 0; padding-block: 12px; display: inline; }
-
-/* 전화하기 전에: 게임 안과 질문 페이지가 같이 쓴다 */
-.call { padding: 20px 0; scroll-margin-top: 12px; text-align: left; }
-.call h2 { margin: 0 0 12px; font: 400 24px/1.3 "Black Han Sans", "Pretendard", sans-serif; color: #f6dc95; }
-.call .pair { display: grid; gap: 8px; }
-.call label span { display: block; font-size: 12px; color: #9aa59d; }
-.call select, .call input[type='date'] { width: 100%; min-height: 48px; padding: 0 10px; font: inherit; font-size: 16px; color: #ece6d6; background: #141b17; border: 1px solid #5d7a68; border-radius: 4px; }
-.call table { margin: 12px 0; table-layout: fixed; }
-.call th { width: 84px; font-size: 13px; font-weight: 400; color: #9aa59d; }
-.call td { white-space: normal; padding: 4px 6px; overflow-wrap: anywhere; }
-.call td a { display: inline-flex; align-items: center; min-height: 44px; }
-.call fieldset { margin: 0; padding: 0; border: 0; }
-.call legend { font-weight: 800; }
-.call fieldset label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
-.call input[type='checkbox'] { width: 22px; height: 22px; accent-color: #e8692c; }
-.call .book { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; margin-top: 8px; }
-.call .book label { grid-column: 1 / -1; font-weight: 800; }
-.call button { min-height: 48px; }
-.call button.go { background: #c9541c; border-color: #c9541c; color: #fff; }
-.call .sent { white-space: pre-wrap; font-size: 14px; }
-.call .source { font-size: 12px; color: #9aa59d; }
-.cta { background: #c9541c; border-color: #c9541c; border-radius: 4px; }
-
-/* 기록 페이지도 첫 화면과 같은 밤하늘 아래 둔다. 예약할 수 없는 곳은 무너진 그림 */
-body { background: radial-gradient(900px 420px at 50% -60px, #24342c, #0a0e0c) no-repeat var(--paper); }
-header { align-items: center; border-bottom: 1px solid #b8862f; }
-header img { display: block; width: 120px; height: auto; }
-.lot { display: flex; align-items: center; gap: 12px; }
-.lot img { flex: none; width: 44px; height: 56px; object-fit: cover; object-position: 50% 0; }
-.lot img[src*='/r'] { object-fit: contain; object-position: 50% 100%; }
-@media (max-width: 359px) { .lot img { display: none; } }
+/* 질문 페이지의 전화 준비 (게임 안에서는 game.css가 덮는다) */
+main > .call { margin: 40px 0; padding: 22px 0; border-block: 3px solid var(--ink); } main > .call h2 { margin: 0 0 12px; }
+main > .call .pair { display: grid; gap: 8px; } main > .call label span { display: block; font-size: 13px; color: var(--ink2); }
+main > .call :is(select, input[type='date']) { width: 100%; min-height: 48px; padding: 0 10px; font: 600 16px/1.2 "Pretendard", sans-serif; color: var(--ink); background: #f5efdd; border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; }
+main > .call table { margin: 12px 0; table-layout: fixed; } main > .call th { width: 84px; font-size: 14px; font-weight: 500; color: var(--ink2); } main > .call td { white-space: normal; overflow-wrap: anywhere; }
+main > .call fieldset { margin: 0; padding: 0; border: 0; } main > .call legend { font: 400 20px/1.4 var(--title); } main > .call fieldset label { display: flex; align-items: center; gap: 10px; min-height: 44px; } main > .call input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--ink); }
+main > .call .book { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; } main > .call .book label { grid-column: 1 / -1; font: 400 20px/1.5 var(--title); } main > .call .go { background: #f5c518; } main > .call button[aria-pressed='true'] { background: var(--ink); color: var(--paper); } main > .call .sent { white-space: pre-wrap; font-size: 14px; }

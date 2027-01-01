@@ -66,7 +66,7 @@ AI 답변에 나온 기록이며 품질·진료 평가가 아닙니다. 「치�
 | /questions/{slug}/results | 첫 화면의 건물 열 채, /q |
 | /entities/{slug} | 무너질 곳을 가리는 설명, 공식 사이트, /b |
 | /entities/{id}/overview | /b |
-| /categories/{key}/graph | 게임 지도, 지구본의 답변망, 발견 문장, /c |
+| /categories/{key}/graph | 게임 지도, 발견 문장, /c |
 | /categories/{key}/matrix | 몇 개의 AI가 불렀는지, AI마다 다른 답, /c, /b |
 | /categories/{key}/rankings | 지난 측정과 비교한 순위 변화, /c |
 | /categories/{key}/questions | 질문 목록, /c, sitemap |
@@ -89,14 +89,15 @@ AI 답변에 나온 기록이며 품질·진료 평가가 아닙니다. 「치�
 
 PC(폭 1440px): 첫 화면, 오늘의 작전
 
-<img src="docs/pc-1.webp" width="400" alt="PC 첫 화면"> <img src="docs/pc-2.webp" width="400" alt="출발 건물에서 뻗은 길과 함께 나온 답의 수, 오른쪽 행동 창이 보이는 작전판">
+<img src="docs/pc-1.webp" width="400" alt="PC 첫 화면"> <img src="docs/pc-2.webp" width="400" alt="밤 동네의 건물 열네 채 사이에 이을 수 있는 길과 함께 나온 답의 수가 적히고, 오른쪽에 작업 지시서가 놓인 작전 화면">
 
 화면은 2026-12-27 측정 자료로 찍었습니다.
 
 ## 화면 기준
-- 폭 320px부터 한 칸, 1000px부터 여러 칸. 320·390·768·1440px에서 첫 화면과 `/c`, `/q`, `/b`, `/rules`를 재어 페이지 가로 넘침 0, 누르는 곳 높이 44px 이상(글 속 링크와 지구본 위의 점 제외)을 확인했습니다.
-- 색: 바탕 `#0a0e0c`, 글자 `#ece6d6`, 황동 `#b08a3e`, 누를 곳 주황 `#c9541c`. 단추와 판에는 그라데이션을 쓰지 않습니다.
-- 글꼴: 제목과 단추 Black Han Sans, 본문 Pretendard. 간판은 세로쓰기.
+- 폭 320px부터 한 칸, 1000px부터 여러 칸. 320·390·768·1440px에서 첫 화면과 `/c`, `/q`, `/b`, `/rules`를 재어 페이지 가로 넘침 0, 누르는 곳 높이 44px 이상(글 속 링크와 작전판 위의 건물 제외)을 확인했습니다.
+- 장면은 세 가지 물건으로만 나눕니다. 보는 것은 Blender로 만든 밤 동네와 거리, 읽고 고르는 것은 작업 지시서 종이, 누르는 것은 공사장 안전 표지의 노란색입니다.
+- 색: 밤 `#0c1115`, 종이 `#e7dfc9`, 먹 `#1d1b17`, 누를 곳 `#f5c518`, 위험 `#d23c22`, 건물 번호판 `#1f4f8f`.
+- 글꼴: 제목과 단추는 손으로 자른 아크릴 간판에서 나온 도현체, 본문은 Pretendard. 간판은 세로쓰기.
 - 움직임 줄이기 설정에서는 무너지는 연출 없이 결과를 바로 보여 줍니다.
 
 ## AI 도구 사용 범위
@@ -104,9 +105,8 @@ PC(폭 1440px): 첫 화면, 오늘의 작전
 
 ## 그림·음성·글꼴
 - 인물 그림: `python scripts/characters.py` (Blender 파이썬 모듈 bpy) → `public/char`
-- 건물과 잔해: `python scripts/city.py` (bpy) → `public/city`. 무너지는 조각과 먼지는 `app/Ruin.js`가 같은 그림을 잘라 캔버스에 그립니다
-- 지평선: `python scripts/horizon.py` → `public/globe/horizon.webp`
+- 작전판 동네: `python scripts/district.py` (bpy, numpy) → `public/district`, `lib/district.json`. 전기가 나간 동네 한 장 위에, 건물마다 불만 켜서 따로 그린 그림을 더합니다. 그래서 불을 켜면 길과 물에 번진 빛까지 나옵니다
+- 첫 화면 건물과 잔해: `python scripts/city.py` (bpy) → `public/city`. 무너지는 조각과 먼지는 `app/Ruin.js`가 같은 그림을 잘라 캔버스에 그립니다
+- 젖은 길, 옥상 간판 로고, 종이 결: `python scripts/street.py <RussoOne-Regular.ttf>` (bpy, Pillow) → `public/city/street.webp`, `public/logo`, `public/paper.webp`. 로고 글자는 Russo One (SIL OFL 1.1)
 - 음성: `python scripts/voice.py <Supertonic 3 모델 폴더>` → `public/voice`, `lib/voices.json`. 사람이 녹음한 것이 아닌 AI 합성 음성입니다. 모델: Supertone Supertonic 3 (OpenRAIL-M). 무전기 효과(대역 제한, 잡음, 송신음)는 `scripts/voice.py`가 ffmpeg로 입힙니다. 직접 녹음한 mp3를 같은 이름으로 덮어쓰면 바뀝니다.
-- 지구 텍스처(`public/globe`): [three-globe](https://github.com/vasturiano/three-globe) 2.45.7 (MIT) 패키지의 NASA Blue Marble·Black Marble 영상을 줄여 사용. 지구본과 지평선 위의 위치는 실제 지리와 관련 없습니다.
-- 로고: `scripts/logo.py`(Blender)로 렌더한 3D 금속 로고, 글자는 Russo One (SIL OFL 1.1)
-- 글꼴: Pretendard, Black Han Sans (SIL OFL 1.1). 공유 그림에는 `public/fonts/Pretendard-Bold.woff`를 씁니다.
+- 글꼴: Pretendard, 도현체 Do Hyeon (SIL OFL 1.1). 공유 그림에는 `public/fonts/Pretendard-Bold.woff`를 씁니다.

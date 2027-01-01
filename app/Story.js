@@ -23,13 +23,13 @@ export default function Story({ lines, line, setLine, tick, onDone, onSkip }) {
   };
   return (
     <div className={`story ${who}`} role="dialog" aria-modal="true" aria-label="작전 브리핑">
-      <button className="skip" onClick={onSkip || onDone}>브리핑 건너뛰기</button>
+      <button className="skip" onClick={onSkip || onDone}>건너뛰기</button>
       <button className="talk" autoFocus onClick={next}>
         <span className="portrait" key={who}><Face who={who} talking={shown < text.length} /></span>
-        <span className="who-tag">{WHO[who]}<span className="wave" key={line} aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} style={{ animationDelay: `${i * 0.07}s` }} />)}</span></span>
+        <span className="who-tag">{WHO[who]}</span>
         <span className="say" aria-hidden="true">{text.slice(0, shown)}<span className="rest">{text.slice(shown)}</span></span>
         <span className="sr">{text}</span>
-        <small>{line + 1} / {lines.length}</small>
+        <small>{line + 1} / {lines.length}, 누르면 다음</small>
       </button>
     </div>
   );
