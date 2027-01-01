@@ -20,7 +20,7 @@ export async function generateMetadata({ searchParams }) {
   const title = `AI가 부른 ${name} 10곳, 예약할 수 있는 곳만 남기기`;
   const description = 'AI 답에 자주 나온 이름 열 개를 건물로 세우고, 진료를 예약할 수 없는 곳을 무너뜨린 뒤 남은 곳을 길로 잇는 게임. GenRank.com 측정 데이터와 근거 링크를 함께 봅니다.';
   const quiz = q && choices(CATEGORY).find((x) => x.slug === q);
-  if (quiz) return { title: `「${quiz.text}」 AI가 부른 곳 중 예약할 수 있는 곳`, description: `AI에게 「${quiz.text}」라고 물은 4주 동안의 답에서 자주 나온 이름을 건물로 세우고, 예약할 수 없는 회사와 제품을 무너뜨립니다.`, alternates: { canonical: `/q/${q}` } };
+  if (quiz) return { title: `「${quiz.text}」 AI가 부른 곳 중 예약할 수 있는 곳`, description: `AI에게 「${quiz.text}」라고 물은 4주 동안의 답에서 자주 나온 이름을 건물로 세우고, 예약할 수 없는 회사와 제품을 무너뜨립니다.`, alternates: { canonical: `/q/${q}` }, openGraph: { images: [`/q/${q}/opengraph-image`] } };
   return { title, description, alternates: { canonical: url }, openGraph: { title, description, url } };
 }
 

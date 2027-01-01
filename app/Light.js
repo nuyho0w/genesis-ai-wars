@@ -31,13 +31,14 @@ void main(){
 }`;
 const BOUNCE = `${HEAD}uniform sampler2D lit,albedo;void main(){
   vec3 a=texture(lit,uv).rgb;a*=a*4.;vec3 b=vec3(0);for(int i=3;i<8;i++){vec3 c=textureLod(lit,uv,float(i)).rgb;b+=c*c*4.*(i>5?1.4:1.);}
-  vec3 base=pow(texture(albedo,uv).rgb,vec3(2.2));vec3 c=a+base*b*1.5;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);o=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1);}`;
+  vec3 base=pow(texture(albedo,uv).rgb,vec3(2.2));vec3 c=a+base*b*1.5;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));o=vec4(c,max(c.r,max(c.g,c.b)));}`;
 
 export default function Light({ lights }) {
   const canvas = useRef(null), source = useRef(lights);
   source.current = lights;
   useEffect(() => {
-    const c = canvas.current, gl = c.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' });
+    // 어두운 곳은 투명하게 내보낸다. 겹침 효과(mix-blend-mode)에 맡기면 WebKit에서 동네가 까맣게 덮인다
+    const c = canvas.current, gl = c.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'low-power' });
     if (!gl) return; // 그래픽 가속이 없으면 미리 그린 조명만 보인다
     const program = (frag) => { const p = gl.createProgram(); for (const [t, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); } gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : null; };
     const first = program(DIRECT), second = program(BOUNCE);

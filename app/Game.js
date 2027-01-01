@@ -38,7 +38,7 @@ function Today({ news, info, zones, travel, pick }) {
       {news && (
         <section>
           <h2>오늘의 발견</h2>
-          <p className="fact">{news.text}</p>
+          <p className="fact">{news.text} <a className="src" href={`${SITE}/c/${info.category}`}>GenRank {info.name} 원본</a></p>
           {news.more && <p>{news.more}</p>}
           {news.rows && <ul className="polls">{news.rows.map((r) => <li key={r.slug} className={r.slug === news.best ? 'best' : ''}>
             <button onClick={() => pick(r.slug)}>{r.text}</button>
@@ -110,7 +110,7 @@ export default function Game({ map, found, quiz, choices, places, campaign, dail
             <h1><Logo /></h1>
             <p className="hook"><b>AI가 부른 {info.name} 10곳,<br /><em>예약할 수 있는 곳</em>만 남겨라</b><span>AI가 알려 준 {info.name}에 내일 전화하려는 밤, 걸기 전에 확인하세요</span></p>
           </div>
-          {quiz ? <Towers quiz={quiz} choices={choices} zone={info.name} area={info.category} pending={pending}
+          {quiz ? <Towers quiz={quiz} choices={choices} zone={info.name} area={info.category} today={info.date} pending={pending}
             onPick={turn}
             nextLabel={daily ? `${info.name} 답변망 잇기` : '치과 구역에서 작전하기'} onNext={!daily ? () => router.push('/') : needsTutorial ? start : today} />
             : <p className="towers notice">이 질문의 답을 아직 읽지 못했습니다. <a href="">다시 불러오기</a></p>}

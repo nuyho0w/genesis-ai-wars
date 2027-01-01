@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { mapUrl, useShortlist } from './Shortlist';
-import { event } from '../lib/ics.mjs';
+import { keep } from '../lib/ics.mjs';
 
 const SITE = 'https://www.genrank.com/ko-kr';
 const ASK = ['전체 비용이 어느 범위인지', '추가 비용이 생기는 경우', '진료를 맡는 의사가 누구인지', '가장 빠른 예약 날짜'];
@@ -23,12 +23,10 @@ export default function Call({ places, seen = {}, week, note: from, saved: given
     catch (e) { if (e.name !== 'AbortError') setNote(memo()); }
   };
   const save = () => {
-    const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
-    const file = new Blob([event({ id: `${stamp}@genesis-ai-wars`, date, stamp, title: `${two.map((p) => p.name).join(', ')}에 전화하기`, note: memo() })], { type: 'text/calendar' });
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: '전화하기.ics' });
-    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    keep({ name: '전화하기', date, title: `${two.map((p) => p.name).join(', ')}에 전화하기`, note: memo() });
     setNote('일정 파일을 저장했습니다. 열면 달력에 들어갑니다.');
   };
+  const origin = (p) => ({ href: `${SITE}/e/${encodeURIComponent(p.slug)}`, target: '_blank', rel: 'noreferrer', title: `GenRank.com ${p.name} 원본` }); // 수치마다 그 수치가 나온 곳으로
   const row = (label, cell) => <tr><th scope="row">{label}</th>{two.map((p) => <td key={p.slug}>{cell(p)}</td>)}</tr>;
   return (
     <section className="call" id="call">
@@ -43,9 +41,9 @@ export default function Call({ places, seen = {}, week, note: from, saved: given
       </div>
       <table>
         <tbody>
-          {row('GenRank', (p) => <a href={`${SITE}/e/${encodeURIComponent(p.slug)}`} target="_blank" rel="noreferrer">{p.name}</a>)}
-          {Object.keys(seen).length > 0 && row('나온 AI', (p) => (seen[p.slug] ? `${seen[p.slug].of}곳 중 ${seen[p.slug].in}곳` : '집계 밖'))}
-          {row('나온 답', (p) => p.said)}
+          {row('GenRank', (p) => <a {...origin(p)}>{p.name}</a>)}
+          {Object.keys(seen).length > 0 && row('나온 AI', (p) => (seen[p.slug] ? <a {...origin(p)}>{seen[p.slug].of}곳 중 {seen[p.slug].in}곳</a> : '집계 밖'))}
+          {row('나온 답', (p) => <a {...origin(p)}>{p.said}</a>)}
           {row('위치', (p) => <a href={mapUrl(p.name)} target="_blank" rel="noreferrer">지도에서 찾기</a>)}
           {row('공식 사이트', (p) => (p.site ? <a href={p.site} target="_blank" rel="noreferrer nofollow">열기</a> : '등록 없음'))}
           {row('후보', (p) => { const on = saved.some((x) => x.slug === p.slug); return <button aria-pressed={on} onClick={() => toggle({ ...p, in: seen[p.slug]?.in })}>{on ? '담음' : '담기'}</button>; })}

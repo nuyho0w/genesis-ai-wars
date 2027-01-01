@@ -2,7 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import Ruin from './Ruin';
 import { beep } from './sound';
-import { lettering, skyline } from '../lib/skyline.mjs';
+import { nextRun } from '../lib/facts.mjs';
+import { keep } from '../lib/ics.mjs';
+import { halves, lettering, skyline } from '../lib/skyline.mjs';
 import STAGE from '../lib/stage.json';
 
 const SITE = 'https://www.genrank.com/ko-kr';
@@ -17,9 +19,9 @@ const PHONE = STAGE.tall;
 const brief = (name) => (name.length > 24 ? name.replace(/\s*\([^)]*\)$/, '') : name); // 간판에서만 끝의 괄호를 뺀다. 온전한 이름은 근거 목록에 있다
 
 // AI가 부른 이름 열 개를 건물로 세우고, 신호를 쏘면 예약할 수 없는 곳이 무너진다.
-export default function Towers({ quiz, choices, zone, area, pending, onPick, onNext, nextLabel }) {
+export default function Towers({ quiz, choices, zone, area, today, pending, onPick, onNext, nextLabel }) {
   const here = choices.findIndex((c) => c.slug === quiz.slug), turn = (n) => onPick(choices[(here + n + choices.length) % choices.length].slug);
-  const { names, left, fell, unsure, week, slug, text } = quiz;
+  const { names, left, fell, unsure, said, saidLeft, week, slug, text } = quiz, next = nextRun(week, today);
   const [state, setState] = useState('stand');
   const [count, setCount] = useState(names.length);
   const [before, setBefore] = useState(null);
@@ -66,6 +68,12 @@ export default function Towers({ quiz, choices, zone, area, pending, onPick, onN
     catch (e) { if (e.name !== 'AbortError') setNote(body); }
   };
 
+  const remind = () => { // 다음 측정 날에 다시 오라고 달력이 알려 준다
+    keep({ name: '다음 측정', date: next, weekly: true, title: `「${text}」 이번 주에는 몇 곳이 남았을까`, note: `지난번에는 ${names.length}곳 중 ${left}곳이 예약할 수 있는 곳이었습니다.\n${location.origin}/?q=${slug}` });
+    setNote('일정 파일을 저장했습니다. 열면 일요일마다 알려 줍니다.');
+  };
+  const again = <p className="again-on">다음 측정은 {+next.slice(5, 7)}월 {+next.slice(8)}일 일요일. 남는 곳이 달라질 수 있습니다. <button onClick={remind}>일요일 알림 넣기</button></p>;
+
   return (
     <section className={`towers ${state} sky-${sky}`} aria-label="AI가 부른 이름 열 곳">
       <div className="stage">
@@ -84,7 +92,7 @@ export default function Towers({ quiz, choices, zone, area, pending, onPick, onN
           {lots.map(({ v, pc, phone }) => {
             if (!v) return null;
             const name = brief(v.name), a = lettering(name, pc.sign, here3d.size), b = lettering(name, phone.sign, PHONE.size);
-            return <span key={`${slug}-${v.slug}`} data-lot={pc.i} className={`sign ${v.kind}`} style={{ ...both('z', Math.round(40 - pc.deep * 4), Math.round(40 - phone.deep * 4)), ...both('ink', pc.tint ? '#fff6e6' : '#1a1610', phone.tint ? '#fff6e6' : '#1a1610'), ...both('size', `${a.size}cqw`, `${b.size}cqw`), ...both('wrap', a.lines > 1 ? 'normal' : 'nowrap', b.lines > 1 ? 'normal' : 'nowrap'), ...box('b', pc.sign, phone.sign) }}>{name}</span>;
+            return <span key={`${slug}-${v.slug}`} data-lot={pc.i} className={`sign ${v.kind}${a.stack ? ' stack' : ''}`} style={{ ...both('z', Math.round(40 - pc.deep * 4), Math.round(40 - phone.deep * 4)), ...both('ink', pc.tint ? '#fff6e6' : '#1a1610', phone.tint ? '#fff6e6' : '#1a1610'), ...both('size', `${a.size}cqw`, `${b.size}cqw`), ...both('wrap', a.lines > 1 ? 'row-reverse' : 'column', b.lines > 1 ? 'row-reverse' : 'column'), ...box('b', pc.sign, phone.sign) }}>{a.stack ? halves(name).map((half) => <b key={half}>{half}</b>) : name}</span>;
           })}
           <i className="layer front-row" />
           <i className="ride" style={{ ...both('art', art(stage, 'ride'), art('tall', 'ride')), ...box('b', here3d.ride, PHONE.ride) }} />
@@ -103,25 +111,27 @@ export default function Towers({ quiz, choices, zone, area, pending, onPick, onN
       ) : state !== 'done' ? (
         <div className="trigger">
           <button className="go" disabled={state === 'sweep'} onClick={fire}>{state === 'sweep' ? '확인하는 중' : '확인 신호 쏘기'}</button>
-          <p>예약할 수 없는 곳은 무너집니다. 일요일마다 새로 재므로 다음 주에는 남는 곳이 달라질 수 있습니다.</p>
+          <p>예약할 수 없는 곳은 무너집니다.</p>
+          {again}
+          {note && <p role="status">{note}</p>}
         </div>
       ) : (
         <div className="verdict" role="status">
           <h2>{names.length}곳 중 예약할 수 있는 곳은 <em>{left}곳</em></h2>
-          <p>{fell ? `무너진 ${fell}곳은 진료를 보지 않는 회사, 제품, 시술, 앱 이름입니다.` : '이 질문의 답에는 회사나 제품이 섞이지 않았습니다.'}{unsure > 0 && ` ${unsure}곳은 설명으로 가릴 수 없어 세지 않았습니다.`}{before && ` 지난번(${before.week}) 확인 때는 ${before.left}곳이었습니다.`}</p>
+          <p>{fell ? `AI가 이 이름들을 ${said}번 부르는 동안 예약할 수 있는 곳은 ${saidLeft}번 나왔습니다. 무너진 ${fell}곳은 회사, 제품, 시술, 앱 이름입니다.` : '이 질문의 답에는 회사나 제품이 섞이지 않았습니다.'}{unsure > 0 && ` ${unsure}곳은 설명으로 가릴 수 없어 세지 않았습니다.`}{before && ` 지난번(${before.week}) 확인 때는 ${before.left}곳이었습니다.`}</p>
           <div className="acts">
             <a className="btn go" href="#call">{left ? `남은 ${left}곳 비교하고 전화 준비` : `예약할 수 있는 ${zone} 찾기`}</a>
             <button onClick={onNext}>{nextLabel}</button>
             <button onClick={share}>이 결과 보내기</button>
           </div>
           {note && <p role="status">{note}</p>}
-          <p className="again-on">GenRank는 일요일마다 새로 측정합니다. 다음 주에 다시 오면 이번 값과 비교해 보여 줍니다.</p>
+          {again}
         </div>
       )}
       </div>
       <details className="proof">
         <summary>{state === 'done' ? '왜 그런지 이름마다 근거 보기' : `${names.length}곳의 근거 보기`}</summary>
-        <p>AI 서비스들에 「{text}」라고 물은 4주 동안의 답에서 자주 나온 {names.length}곳 중, 진료를 예약할 수 있는 곳은 <b>{left}곳</b>이고 회사, 제품, 시술, 앱 이름은 {fell}곳입니다.{quiz.twins.map(([a, b]) => ` 「${a}」와 「${b}」는 설명으로 보아 같은 곳일 수 있습니다.`)}</p>
+        <p>AI 서비스들에 「{text}」라고 물은 4주 동안의 답에서 자주 나온 {names.length}곳 중, 진료를 예약할 수 있는 곳은 <b>{left}곳</b>이고 회사, 제품, 시술, 앱 이름은 {fell}곳입니다. AI가 이 이름들을 부른 횟수로 세면 {said}번 중 예약할 수 있는 곳은 <b>{saidLeft}번</b>입니다.{quiz.twins.map(([a, b]) => ` 「${a}」와 「${b}」는 설명으로 보아 같은 곳일 수 있습니다.`)}</p>
         <ul>
           {names.map((v) => (
             <li key={v.slug}>
