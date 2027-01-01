@@ -15,13 +15,13 @@ def tex(name):
     i, j = x.astype(int), y.astype(int); u, v = (x - i)[..., None], (y - j)[..., None]
     i2, j2 = np.minimum(i + 1, a.shape[1] - 1), np.minimum(j + 1, a.shape[0] - 1)
     return (a[j, i] * (1 - u) + a[j, i2] * u) * (1 - v) + (a[j2, i] * (1 - u) + a[j2, i2] * u) * v
-earth = tex('day') * .34 * np.float32((.95, 1, .92)) + tex('night') * 1.5
+earth = tex('day') * .26 * np.float32((.95, 1, .92)) + tex('night') * 1.5
 rim = np.clip(1 - nz, 0, 1)[..., None] ** 5
 earth = earth * (1 - rim * .5) + rim * np.float32((150, 168, 150))
 d = (np.sqrt(r2) - 1) * R
 air = np.where(d > 0, np.exp(-d / 13), 0)
 inside = np.clip(-d, 0, 1)
 rgb = np.where(inside[..., None] > 0, earth, np.float32((196, 190, 160)))
-alpha = np.where(inside > 0, 1, air * .5) * np.clip((H - yy) / 200, 0, 1)
+alpha = np.where(inside > 0, 1, air * .5) * np.clip((H - yy) / 330, 0, 1) ** 1.3
 out = np.dstack([np.clip(rgb, 0, 255), alpha * 255]).astype(np.uint8)
 Image.fromarray(out, 'RGBA').save('public/globe/horizon.webp', quality=82)

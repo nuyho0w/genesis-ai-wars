@@ -42,7 +42,7 @@ export default async function Question({ params }) {
       {d.roster && <p className="lead">자주 나온 {d.roster.names.length}곳 중 예약할 수 있는 곳은 <b>{d.roster.left}곳</b>입니다.</p>}
       <p><a className="cta" href={d.roster ? `/?q=${encodeURIComponent(d.slug)}` : `/?c=${encodeURIComponent(d.key)}`}>{d.roster ? '건물로 세워 확인하기' : '이 구역을 게임으로 풀기'}</a> <a href={`/c/${encodeURIComponent(d.key)}`}>구역 기록</a></p>
       <h2>4주 동안 자주 나온 곳</h2>
-      {d.often.length ? <table><tbody>{d.often.map((e) => <tr key={e.slug}><th>{brand(e)}</th><td>{e.trials}번 중 {e.mentions}번{kinds[e.slug] && <small className={kinds[e.slug].kind}>{KIND[kinds[e.slug].kind]}</small>}</td><td>{ext('e', e.slug, e.name)}</td></tr>)}</tbody></table>
+      {d.often.length ? <table><tbody>{d.often.map((e, i) => <tr key={e.slug}><th><span className="lot">{d.roster && <img src={`/city/${kinds[e.slug]?.kind === 'maker' ? `r${i % 2}` : `b${i % 5}`}.webp`} width="44" height="56" alt="" />}{brand(e)}</span></th><td>{e.trials}번 중 {e.mentions}번{kinds[e.slug] && <small className={kinds[e.slug].kind}>{KIND[kinds[e.slug].kind]}</small>}</td><td>{ext('e', e.slug, e.name)}</td></tr>)}</tbody></table>
         : <p>4주 동안 이름이 나온 곳이 없습니다.</p>}
       {places.length > 0 && <Call places={places} week={d.week} />}
       <h2>이번 주에 AI가 말한 순서</h2>

@@ -74,15 +74,19 @@ export default function Board({ nodes, edges, threat, fx, live, focus, hint, onS
   const above = (k) => arc(...k.split('|'), 0.6); // 조준 표시는 거점을 가리지 않게 띄운다
 
   const R = 0.082;
+  const most = Math.max(...nodes.map((v) => v.answers || 1));
+  // 거점마다 답에 나온 수만큼 높은 건물을 세운다. 그림 폭은 268, 아래는 잘라 쓴다 (scripts/city.py)
+  const house = (v, top) => { const w = R * 370 * top.s * 1.34, tall = 268 * (1.35 + 1.5 * Math.sqrt((v.answers || 0) / most)); return { w, tall, h: (w * tall) / 268, x: top.x - w * 0.42, y: top.y - R * 60 * top.s }; };
   const near = new Set(edges.filter((e) => e.hot).flatMap((e) => [e.a, e.b]));
   const rank = (v) => (v.sel ? 0 : v.id === hint || v.id === focus ? 1 : v.role === 'start' || v.role === 'goal' ? 2 : v.role ? 3 : near.has(v.id) ? 4 : 5);
   const caps = [], wanted = [];
   for (const v of Object.values(at).sort((a, b) => rank(a) - rank(b))) {
     const top = pt(v.x, v.h, v.z), base = pt(v.x, 0, v.z), r = R * 370 * top.s;
-    caps.push({ x: top.x - r, y: top.y - r * 0.6, w: 2 * r, h: base.y - top.y + r * 1.2 });
-    if (v.tag) caps.push({ x: top.x - 20, y: top.y - 30 * top.s - 14, w: 40, h: 18 });
+    const roof = v.out ? top.y - r : house(v, top).y - house(v, top).h;
+    caps.push({ x: top.x - r, y: roof, w: 2 * r, h: base.y - roof + r * 0.6 });
+    if (v.tag) caps.push({ x: top.x - 26, y: roof - 20, w: 52, h: 18 });
     const lines = wrap(v.name);
-    wanted.push({ id: v.id, x: base.x, below: base.y + 17 * base.s, above: top.y - (v.tag ? 30 * top.s + 16 : r * 0.7), side: r + 4, w: Math.max(...lines.map(width)), h: lines.length * 16 + 2, lines });
+    wanted.push({ id: v.id, x: base.x, below: base.y + 17 * base.s, above: roof - (v.tag ? 22 : 2), side: r + 4, w: Math.max(...lines.map(width)), h: lines.length * 16 + 2, lines });
   }
   const names = place(wanted, caps);
   const lines = Object.fromEntries(wanted.map((w) => [w.id, w.lines]));
@@ -126,7 +130,7 @@ export default function Board({ nodes, edges, threat, fx, live, focus, hint, onS
       })}
 
       {Object.values(at).sort((a, b) => pt(a.x, 0, a.z).depth - pt(b.x, 0, b.z).depth).map((v) => {
-        const r = R, base = pt(v.x, 0, v.z), top = pt(v.x, v.h, v.z);
+        const r = R, base = pt(v.x, 0, v.z), top = pt(v.x, v.h, v.z), b = house(v, top), roof = v.out ? top.y - r * 370 * top.s : b.y - b.h;
         const corner = (i, y) => pt(v.x + r * Math.cos(i * Math.PI / 3 - cam.yaw), y, v.z + r * Math.sin(i * Math.PI / 3 - cam.yaw));
         const cls = ['node', v.role, v.out && 'out', v.sel && 'sel', v.scanned && 'scanned'].filter(Boolean).join(' ');
         return (
@@ -138,8 +142,10 @@ export default function Board({ nodes, edges, threat, fx, live, focus, hint, onS
             {/* 보는 쪽을 향한 옆면만 그린다 (화면 기준 0,1,2번 면) */}
             {[0, 1, 2].map((i) => <polygon key={i} className={`wall w${i}`} points={[corner(i, v.h), corner(i + 1, v.h), corner(i + 1, 0), corner(i, 0)].map(xy).join(' ')} />)}
             <polygon className="cap" points={[0, 1, 2, 3, 4, 5].map((i) => xy(corner(i, v.h))).join(' ')} />
-            <text className="no" x={top.x} y={top.y + 6}>{v.no}</text>
-            {v.tag && <text className="tag" x={top.x} y={top.y - 30 * top.s}>{v.tag}</text>}
+            {v.out ? <image className="ruins" href={`/city/r${v.no % 2}.webp`} x={top.x - b.w * 0.95} y={top.y - b.w * 0.62} width={b.w * 1.9} height={b.w * 0.8} />
+              : <svg className="house" x={b.x} y={roof} width={b.w} height={b.h} viewBox={`0 0 268 ${b.tall}`} preserveAspectRatio="xMidYMin slice"><image href={`/city/b${(v.no * 3) % 5}.webp`} width="268" height="1480" /></svg>}
+            <text className="no" x={top.x} y={top.y + r * 370 * top.s * 0.52}>{v.no}</text>
+            {v.tag && <text className="tag" x={top.x} y={roof - 8}>{v.tag}</text>}
           </g>
         );
       })}

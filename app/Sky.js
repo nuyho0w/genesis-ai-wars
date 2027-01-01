@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react';
 
 // 배경 무대: 회전하는 3D 답변망과 바닥 격자. mode: calm | broken | noise | restore
-// bare는 별과 바닥만 그린다 (타이틀은 지구본이 따로 있다).
+// bare는 별만 그린다 (타이틀은 지평선이 따로 있다).
 export default function Sky({ mode, bare }) {
   const canvas = useRef(null);
   const state = useRef(mode);
@@ -44,6 +44,7 @@ export default function Sky({ mode, bare }) {
         g.fillStyle = `rgba(200,220,210,${0.12 + z * 0.35 * (1 + Math.sin(t * 2 + x * 40)) / 2})`;
         g.fillRect(x * w - mx * 30 * z, y * h - my * 30 * z, 1 + z, 1 + z);
       }
+      if (bare) { if (!still) id = requestAnimationFrame(draw); return; }
       // 바닥 격자: 앞으로 흘러온다
       const horizon = h * 0.64 + my * 24;
       g.lineWidth = 1; g.strokeStyle = m === 'noise' ? 'rgba(201,69,58,.22)' : 'rgba(127,191,138,.16)';
@@ -51,7 +52,6 @@ export default function Sky({ mode, bare }) {
       for (let i = -14; i <= 14; i++) { g.moveTo(w / 2 + i * 26 - mx * 60, horizon); g.lineTo(w / 2 + i * w * 0.16 - mx * 260, h); }
       for (let i = 0; i < 12; i++) { const u = ((i + t * 0.5) % 12) / 12, y = horizon + (h - horizon) * u * u; g.moveTo(0, y); g.lineTo(w, y); }
       g.stroke();
-      if (bare) { if (!still) id = requestAnimationFrame(draw); return; }
       const cx = w * 0.5 - mx * 50, cy = h * 0.45 - my * 40;
       const R = Math.min(w * 0.48, h * 0.4), spin = t * 0.11 + mx * 0.9, tilt = 0.28 + my * 0.5;
       const pts = dots.map(([x, y, z], i) => {

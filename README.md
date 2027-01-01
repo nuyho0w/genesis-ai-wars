@@ -90,6 +90,7 @@ PC(폭 1440px): 첫 화면, 본편 작전판
 
 ## 그림·음성·글꼴
 - 인물 그림: `python scripts/characters.py` (Blender 파이썬 모듈 bpy) → `public/char`
+- 건물과 잔해: `python scripts/city.py` (bpy) → `public/city`. 무너지는 조각과 먼지는 `app/Ruin.js`가 같은 그림을 잘라 캔버스에 그립니다
 - 지평선: `python scripts/horizon.py` → `public/globe/horizon.webp`
 - 음성: `python scripts/voice.py <Supertonic 3 모델 폴더>` → `public/voice`, `lib/voices.json`. 사람이 녹음한 것이 아닌 AI 합성 음성입니다. 모델: Supertone Supertonic 3 (OpenRAIL-M). 무전기 효과(대역 제한, 잡음, 송신음)는 `scripts/voice.py`가 ffmpeg로 입힙니다. 직접 녹음한 mp3를 같은 이름으로 덮어쓰면 바뀝니다.
 - 지구 텍스처(`public/globe`): [three-globe](https://github.com/vasturiano/three-globe) 2.45.7 (MIT) 패키지의 NASA Blue Marble·Black Marble 영상을 줄여 사용. 지구본과 지평선 위의 위치는 실제 지리와 관련 없습니다.
