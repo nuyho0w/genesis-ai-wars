@@ -2,21 +2,19 @@
 import { useEffect, useRef, useState } from 'react';
 import Ruin from './Ruin';
 import { beep } from './sound';
+import { skyline } from '../lib/skyline.mjs';
 
 const SITE = 'https://www.genrank.com/ko-kr';
 const SEEN = 'genesis-towers';
-// 가장 많이 불린 곳이 가운데에 서고 양옆으로 낮아진다
-const skyline = (list) => list.reduce((out, v, i) => (i % 2 ? [...out, v] : [v, ...out]), []);
 // 간판 글자 수. 라틴 글자는 눕혀 쓰므로 절반쯤 차지한다
 const long = (name) => [...name].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 1 : 0.55), 0) > 6;
 const KIND = { place: '예약할 수 있는 곳', maker: '진료하는 곳이 아님', unknown: '확인 안 됨' };
 const ART = [0, 1, 2, 3, 4].map((i) => `/city/b${i}.webp?v=2`);
-const LOOK = [2, 1, 4, 0, 3, 1, 2, 0, 4, 3]; // 이웃한 건물이 같은 모양이 되지 않게
 const LEAD = 420, STEP = 230; // 신호가 첫 건물에 닿기까지, 건물 하나를 지나는 시간(ms)
 const FAR = Array.from({ length: 23 }, (_, i) => ({ '--i': i - 11, '--h': ((0.34 + ((i * 7) % 11) * 0.036 + (i % 4 === 1 ? 0.14 : 0)) * (0.5 + Math.abs(i - 11) / 18)).toFixed(3), backgroundImage: `url(${ART[(i * 3) % 5]})` }));
 
 // AI가 부른 이름 열 개를 건물로 세우고, 신호를 쏘면 예약할 수 없는 곳이 무너진다.
-export default function Towers({ quiz, choices, zone, pending, onPick, onNext, nextLabel }) {
+export default function Towers({ quiz, choices, zone, area, pending, onPick, onNext, nextLabel }) {
   const here = choices.findIndex((c) => c.slug === quiz.slug), turn = (n) => onPick(choices[(here + n + choices.length) % choices.length].slug);
   const { names, left, fell, unsure, week, slug, text } = quiz;
   const [state, setState] = useState('stand');
@@ -26,6 +24,12 @@ export default function Towers({ quiz, choices, zone, pending, onPick, onNext, n
   const [note, setNote] = useState('');
   const timers = useRef([]), world = useRef(null), ruin = useRef(null);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  useEffect(() => { // 마우스를 따라 먼 것은 적게, 가까운 것은 많이 움직인다
+    if (!matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) return;
+    const move = (e) => world.current?.style.setProperty('--look', (0.5 - e.clientX / innerWidth).toFixed(3));
+    addEventListener('pointermove', move);
+    return () => removeEventListener('pointermove', move);
+  }, []);
 
   const finish = () => {
     setCount(left); setState('done');
@@ -35,7 +39,7 @@ export default function Towers({ quiz, choices, zone, pending, onPick, onNext, n
       localStorage.setItem(SEEN, JSON.stringify({ ...all, [slug]: { week, left } }));
     } catch {}
   };
-  const top = names[0]?.mentions || 1, standing = skyline(names);
+  const top = names[0]?.mentions || 1, scene = skyline(names, area), standing = scene.row;
   const fire = () => {
     beep('start');
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
@@ -44,16 +48,16 @@ export default function Towers({ quiz, choices, zone, pending, onPick, onNext, n
     const lots = [...world.current.querySelectorAll('.near > li')], r = parseFloat(getComputedStyle(lots[0]).transformOrigin.split(' ')[1]) - lots[0].offsetHeight;
     const angle = (el) => { const m = new DOMMatrix(getComputedStyle(el).transform); return Math.atan2(m.b, m.a); };
     const place = (el) => ({ a: angle(el), cx: el.offsetLeft + el.offsetWidth / 2, cy: el.offsetTop + el.offsetHeight + r, r, w: el.offsetWidth });
-    const [first, last] = [lots[0], lots[lots.length - 1]].map(place), gap = (last.a - first.a) / (lots.length - 1);
-    const lead = (gap * LEAD) / STEP;
+    const [first, last] = [lots[0], lots[lots.length - 1]].map(place), pace = (last.a - first.a) / ((lots.length - 1) * STEP || 1); // 1ms에 지나는 각도
+    const lead = pace * LEAD, when = (el) => LEAD + (pace ? (angle(el) - first.a) / pace : 0); // 간격이 달라도 신호가 닿는 순간에 무너진다
     ruin.current.sweep({ ...first, from: first.a - lead, to: last.a + lead, time: (2 * LEAD + (lots.length - 1) * STEP) / 1000, h: lots[0].offsetTop + lots[0].offsetHeight, w: first.w * 1.7 });
     standing.forEach((v, i) => timers.current.push(setTimeout(() => {
       setAt(i);
       if (v.kind !== 'maker') return beep('tick');
       beep('crash'); setCount(--n);
-      ruin.current.fall({ ...place(lots[i]), h: lots[i].querySelector('.tower').offsetHeight, art: LOOK[i] });
+      ruin.current.fall({ ...place(lots[i]), h: lots[i].querySelector('.tower').offsetHeight, art: v.look });
       world.current.animate([[0, 0], [-3, 3], [3, -2], [-2, 1], [0, 0]].map(([x, y]) => ({ transform: `translate(${x}px, ${y}px)` })), { duration: 300, delay: 260, composite: 'add' });
-    }, LEAD + i * STEP)));
+    }, when(lots[i]))));
     timers.current.push(setTimeout(() => { finish(); beep(left ? 'win' : 'fail'); }, LEAD + names.length * STEP + 1100));
   };
   const share = async () => {
@@ -63,25 +67,28 @@ export default function Towers({ quiz, choices, zone, pending, onPick, onNext, n
   };
 
   return (
-    <section className={`towers ${state}`} aria-label="AI가 부른 이름 열 곳">
+    <section className={`towers ${state} sky-${scene.sky} form-${scene.form} street-${scene.street}`} aria-label="AI가 부른 이름 열 곳">
       <p className="asked"><small>AI에게 물은 질문</small><a href={`${SITE}/q/${encodeURIComponent(slug)}`} target="_blank" rel="noreferrer">{text}</a>
         {choices.length > 1 && <span className="dial"><button disabled={pending || state === 'sweep'} aria-label="앞 질문" onClick={() => turn(-1)}>◀</button><i>{here + 1} / {choices.length}</i><button disabled={pending || state === 'sweep'} aria-label="다음 질문" onClick={() => turn(1)}>▶</button></span>}</p>
       <div className="stage">
         <p className="tally"><b key={count}>{count}</b><span>{state === 'done' ? '곳 남음' : '곳'}</span></p>
         <div className="world" ref={world}>
         <i className="glow" aria-hidden="true" />
-        <div className="behind"><img className="lurk" src="/char/foe.webp" width="720" height="840" alt="" /></div>
+        <img className={`mark ${scene.mark}`} src={`/city/${scene.mark}.webp`} width="520" height="720" alt="" style={{ left: `${scene.markAt}%` }} />
         <ol className="far" aria-hidden="true">{FAR.map((style) => <li key={style['--i']} style={style} />)}</ol>
+        {/* 악당: 건물 사이로 내려다보다가, 신호를 쏘면 가운데로 와서 일어선다 */}
+        <div className="behind"><div className="lurk" style={{ '--foe': `${scene.foeAt}%` }}><i /><img src="/char/foe.webp?v=2" width="720" height="840" alt="" /></div></div>
         <i className="ground" aria-hidden="true" />
         <ol className="near">
           {standing.map((v, i) => (
-            <li key={v.slug} className={`${v.kind}${i <= at ? ' hit' : ''}`} style={{ '--i': i - (names.length - 1) / 2, '--n': i, '--h': (0.64 + 0.36 * (v.mentions / top)).toFixed(3) }}>
+            <li key={v.slug} className={`${v.kind}${v.back ? ' back' : ''}${i <= at ? ' hit' : ''}`} style={{ '--i': i - (names.length - 1) / 2, '--dx': v.dx, '--ds': v.ds, '--n': i, '--h': (0.64 + 0.36 * (v.mentions / top)).toFixed(3) }}>
               <i className="rubble" style={{ backgroundImage: `url(/city/r${i % 2}.webp?v=2)` }} />
-              <div className="tower"><i className="mirror" style={{ backgroundImage: `url(${ART[LOOK[i % 10]]})` }} /><i className="body" style={{ '--art': `url(${ART[LOOK[i % 10]]})` }} /><i className="shop" style={{ backgroundImage: `url(/city/s${LOOK[i % 10]}.webp?v=2)` }} /><span className={`sign${long(v.name) ? ' long' : ''}${v.name.length > 24 ? ' tiny' : ''}`}>{v.name}</span></div>
+              <div className="tower"><i className="mirror" style={{ backgroundImage: `url(${ART[v.look]})` }} /><i className="body" style={{ '--art': `url(${ART[v.look]})` }} /><i className="shop" style={{ backgroundImage: `url(/city/s${v.look}.webp?v=2)` }} /><span className={`sign${long(v.name) ? ' long' : ''}${v.name.length > 24 ? ' tiny' : ''}`}>{v.name.length > 24 ? v.name.replace(/\s*\([^)]*\)$/, '') : v.name}</span></div>
             </li>
           ))}
         </ol>
-        <i className="curb" aria-hidden="true" />
+        <i className="curb" aria-hidden="true" style={{ backgroundImage: `url(/city/curb${scene.street}.webp)`, scale: scene.flip ? '-1 1' : undefined }} />
+        <img className="ride" src="/city/ride.webp" width="900" height="330" alt="" />
         <Ruin ref={ruin} sprites={ART} />
         </div>
       </div>

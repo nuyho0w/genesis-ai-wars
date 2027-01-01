@@ -215,10 +215,10 @@ def me():  # 요원: 전술 헬멧과 반사 바이저, 마스크
     tube([(.42, -.78, -1.62), (.85, -.62, -1.2), (.95, -.1, -.7), (.9, .06, -.1)], .035, black)
 
 def foe():  # 노이즈: 깨진 화면을 머리로 쓰는 존재
-    case = mat('case', '1c1012', .42, .5, bump=.5, scale=14)
-    black = mat('blk', '08070a', .25, coat=1)
-    cloth = mat('cloth', '120b10', .85, bump=1, scale=26)
-    wire = mat('wire', '2b1a1c', .4, .3)
+    case = mat('case', '74392a', .42, .35, bump=.5, scale=14)
+    black = mat('blk', '12060a', .25, coat=1)
+    cloth = mat('cloth', '4a4344', .8, bump=1, scale=26)
+    wire = mat('wire', '9c6650', .38, .4)
     red = mat('red', 'ff2a1c', .4, emit=9)
     dim = mat('dim', 'a8140e', .5, emit=2.2)
     steel = mat('steel', '6d6466', .35, 1, bump=.3, scale=9)
@@ -266,13 +266,13 @@ def light(loc, color, power, size):
     o = bpy.data.objects.new('l', l); o.location = loc; bpy.context.collection.objects.link(o)
     o.rotation_euler = (Vector((0, 0, -.3)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
 
-def render(name, build, key, rim_a, rim_b):
+def render(name, build, key, rim_a, rim_b, gain=1):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     build()
-    light((-2.6, -3.4, 2.1), key, 170, 1.6)
-    light((3.6, -2.2, .2), (.55, .65, 1), 35, 3)
-    light((-3.2, 2.0, 1.0), rim_a, 260, 1.0)
-    light((3.0, 2.2, 1.4), rim_b, 320, 1.0)
+    light((-2.6, -3.4, 2.1), key, 170 * gain, 1.6)
+    light((3.6, -2.2, .2), (.55, .65, 1), 35 * gain, 3)
+    light((-3.2, 2.0, 1.0), rim_a, 260 * gain, 1.0)
+    light((3.0, 2.2, 1.4), rim_b, 320 * gain, 1.0)
     sc = bpy.context.scene
     sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True
     bg = sc.world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (.02, .03, .04, 1); bg.inputs['Strength'].default_value = 1
@@ -290,7 +290,7 @@ def render(name, build, key, rim_a, rim_b):
 
 CAST = {'hq': (hq, (1, .93, .84), (.35, .75, 1), (1, .48, .18)),
         'me': (me, (.95, .97, 1), (.2, .8, 1), (1, .5, .2)),
-        'foe': (foe, (.9, .75, .75), (1, .08, .05), (.55, .1, 1))}
+        'foe': (foe, (.9, .75, .75), (1, .16, .07), (1, .5, .2), 2.4)}  # 밤 동네 뒤에 서도 보이게 밝게 비춘다
 for n in [a for a in sys.argv[1:] if a in CAST] or CAST:
     render(n, *CAST[n])
     if not DRAFT:

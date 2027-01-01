@@ -17,7 +17,7 @@ const wrap = (name, max = 9) => name.split(' ').reduce((lines, word) => {
 }, []);
 const width = (t) => [...t].reduce((w, c) => w + (c.charCodeAt(0) > 255 ? 15 : 9), 6);
 const eye = lens(town), STEPS = 24;
-// 옥상 안테나에서 안테나로 솟아 가는 신호 선. at은 3차원 자리, d는 화면에 그릴 길이다
+// 옥상 안테나에서 안테나로 늘어진 줄. at은 3차원 자리, d는 화면에 그릴 길이다
 const beam = (a, b) => {
   const at = flight(a.lot.top, b.lot.top), p = Array.from({ length: STEPS + 1 }, (_, i) => project(eye, at(i / STEPS)));
   return { at, p, d: p.map(({ x, y }, i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(''), on: (t) => project(eye, at(t)), long: p.reduce((n, q, i) => (i ? n + Math.hypot(q.x - p[i - 1].x, q.y - p[i - 1].y) : 0), 0) };
@@ -91,7 +91,8 @@ export default function Board({ nodes, edges, threat, fx, focus, hint, onSelect,
           <g key={e.k} className={`link ${e.kind}${e.hot ? ' hot' : ''}${e.aim ? ' aim' : ''}${e.safe ? ' safe' : ''}`} style={{ '--t': (1.4 + (e.owned ? 3.6 : 1.6) * Math.sqrt(e.answers / thick)).toFixed(1) }}>
             {e.owned && <path className="shade" d={e.d} />}
             <path className="edge" d={e.d} />
-            {e.owned && <><path className="core" d={e.d} /><path className="flow" d={e.d} pathLength="100" /></>}
+            {/* 이은 줄에는 전구가 달린다. 함께 나온 답이 많을수록 굵은 전구다 */}
+            {e.owned && Array.from({ length: Math.max(3, Math.round(e.long / 21)) }, (_, i, all = Math.max(3, Math.round(e.long / 21))) => { const p = e.on((i + 0.5) / all); return <g key={i} transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`}><g className="bulb" style={{ '--i': i }}><circle className="halo" r="9" cy="5" /><path d="M-1.8 -1h3.6v4h-3.6z" /><circle className="lamp-on" r="3.6" cy="5" /></g></g>; })}
             {(e.hot || e.aim) && !e.owned && Array.from({ length: Math.max(3, Math.round(e.long / 24)) }, (_, i, all = Math.max(3, Math.round(e.long / 24))) => { // 갈 수 있는 쪽을 가리키는 화살표
               const t = (i + 0.5) / all, back = e.k.endsWith(`|${sel}`), u = back ? 1 - t : t, p = e.on(u), q = e.on(u + (back ? -0.02 : 0.02));
               return <path key={i} className="chev" d="M-4.5 -5.5L3.5 0L-4.5 5.5" transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${(Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI).toFixed(0)})`} style={{ '--i': i }} />;

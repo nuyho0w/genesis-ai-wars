@@ -98,6 +98,7 @@ PC(폭 1440px): 첫 화면, 4장
 - 게임 화면은 전봇대 배전반을 만지는 느낌으로 맞췄습니다. 철판, 누름단추, 퓨즈(자원), 경광등(적의 예고)은 모두 Blender로 모델링한 그림입니다. 전화 준비만 종이 메모에 적습니다.
 - 휴대폰에서는 퓨즈와 목표, 동네, 조작반을 위에서 아래로 놓고 조작반의 목록만 넘깁니다. 단추는 엄지로 누르는 아래쪽에 둡니다.
 - 지도의 선은 이을 수 있는 쪽으로 화살표가 흐르고, 이은 선에는 신호가 달립니다. 굵기는 함께 나온 답의 수입니다.
+- 지도는 끌어서 옮기고, 휠이나 두 손가락으로 넓게 보거나 당겨 봅니다(`app/Pan.js`).
 - 색: 밤 `#0c1115`, 종이 `#e7dfc9`, 먹 `#1d1b17`, 누를 곳 `#f5c518`, 위험 `#d23c22`, 건물 번호판 `#1f4f8f`.
 - 글꼴: 제목과 단추는 손으로 자른 아크릴 간판에서 나온 도현체, 본문은 Pretendard. 간판은 세로쓰기.
 - 움직임 줄이기 설정에서는 무너지는 연출 없이 결과를 바로 보여 줍니다.
@@ -111,7 +112,8 @@ PC(폭 1440px): 첫 화면, 4장
 - 작전판 동네: `python scripts/district.py` (bpy, numpy) → `public/district`, `lib/district.json`. 전기가 나간 동네 한 장 위에, 건물마다 불만 켜서 따로 그린 그림을 더합니다. 그래서 불을 켜면 길과 물에 번진 빛까지 나옵니다
 - 실시간 전역조명: `app/Light.js`(WebGL 2). Blender에서 뽑은 바탕색, 법선, 높이 지도(`district.py --light`)에 선을 달리는 신호, 적의 예고, 마우스 빛을 비춥니다. 건물이 빛을 가려 그림자가 지고, 벽과 길에서 한 번 튄 빛이 둘레로 번집니다. 그래픽 가속이 없으면 미리 계산한 조명만 보입니다
 - 조작반 부품: `python scripts/parts.py` (bpy) → `public/ui`
+- 첫 화면 구도: `lib/skyline.mjs`. 구역 12곳마다 건물이 서는 모양(가운데가 높은 줄, 벌어진 골짜기, 앞뒤 두 줄 등)과 하늘, 길가, 먼 구조물, 악당이 내다보는 자리가 다릅니다. 많이 나온 이름일수록 높은 자리에 섭니다
 - 첫 화면 건물, 1층 가게, 잔해: `python scripts/city.py` (bpy) → `public/city`. 무너지는 조각과 먼지는 `app/Ruin.js`가 같은 그림을 잘라 캔버스에 그립니다
-- 밤하늘, 젖은 길과 길가의 물건, 옥상 간판 로고, 종이 결: `python scripts/street.py <RussoOne-Regular.ttf>` (bpy, Pillow) → `public/city/{sky,street,curb}.webp`, `public/logo`, `public/paper.webp`. 로고 글자는 Russo One (SIL OFL 1.1)
+- 구역별 하늘, 길과 길가의 물건, 송전탑·관람차·크레인, 지나가는 차, 로고, 종이 결: `python scripts/street.py <RussoOne-Regular.ttf>` (bpy, Pillow) → `public/city/{sky-*,street,curb0~2,pylon,wheel,crane,ride}.webp`, `public/logo`, `public/paper.webp`. 로고 글자는 Russo One (SIL OFL 1.1)
 - 음성: `python scripts/voice.py <Supertonic 3 모델 폴더>` → `public/voice`, `lib/voices.json`. 사람이 녹음한 것이 아닌 AI 합성 음성입니다. 모델: Supertone Supertonic 3 (OpenRAIL-M). 무전기 효과(대역 제한, 잡음, 송신음)는 `scripts/voice.py`가 ffmpeg로 입힙니다. 직접 녹음한 mp3를 같은 이름으로 덮어쓰면 바뀝니다.
 - 글꼴: Pretendard, 도현체 Do Hyeon (SIL OFL 1.1). 공유 그림에는 `public/fonts/Pretendard-Bold.woff`를 씁니다.

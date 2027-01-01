@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { beep, hush, say, setMood } from './sound';
 import { COST, POINTS, key, initial, act, visible, path, score, strength, guardCost } from '../lib/recovery.mjs';
 import Board from './Board';
+import Pan from './Pan';
 import Icon from './Icon';
 import Story from './Story';
 import Face from './Face';
@@ -176,8 +177,8 @@ export default function Mission({ map, found = [], places = [], goal, start, bes
 
       <main className="board">
         <div className="table3d" ref={board}>
-          <Board nodes={nodes} edges={edges} fx={fx} focus={phase === 'story' ? lines[line].focus : null} hint={pointAt} onSelect={setSel}
-            onAct={demo ? () => {} : run} threat={s.threat} />
+          <Pan off={phase === 'story'}><Board nodes={nodes} edges={edges} fx={fx} focus={phase === 'story' ? lines[line].focus : null} hint={pointAt} onSelect={setSel}
+            onAct={demo ? () => {} : run} threat={s.threat} /></Pan>
         </div>
         {guide && !demo && phase === 'play' && !s.done && (
           <div className="coach" role="status">
