@@ -1,8 +1,9 @@
 """첫 화면의 젖은 밤길과 옥상 간판 로고를 Blender(bpy)로 그린다.
-사용: python scripts/street.py <RussoOne-Regular.ttf> [paper street logo]   → public/city/street.webp, public/logo/genesis.webp, public/paper.webp"""
+사용: python scripts/street.py <RussoOne-Regular.ttf> [paper sky street logo]   → public/city/{sky,street,curb}.webp, public/logo/genesis.webp, public/paper.webp"""
 import math, pathlib, random, sys
 import bpy, numpy as np
 from PIL import Image
+from kit import Kit, Mats, car, tree
 
 PUB = pathlib.Path(__file__).resolve().parent.parent / 'public'
 def rgb(h): return (*[(v / 255) ** 2.2 for v in bytes.fromhex(h)], 1)
@@ -35,13 +36,13 @@ def out(sc, path, q):
 def street():
     rnd = random.Random(5); W, H = 2600, 520; sc, co, cam = start(W, H, 56, False)
     # 눈높이보다 조금 위에서 길을 내려다본다. 위 끝이 건물 바로 앞 보도다
-    cam.type = 'PERSP'; cam.angle = math.radians(74); co.location = (0, -11.5, 4.6); co.rotation_euler = (math.radians(90 - 33.0), 0, 0)
+    cam.type = 'PERSP'; cam.angle = math.radians(74); co.location = (0, -11.5, 4.6); co.rotation_euler = (math.pi / 2, 0, 0); cam.shift_y = -.4013  # 카메라를 숙이지 않고 그림만 내려 세로선을 곧게 둔다
     walk = mat('857f71', noise=(.75, .2, 1.3)); joint = mat('3c3a35', .9); curb = mat('a39e90', .6); tar = mat('43474a', noise=(.5, .05, .55)); line = mat('d8a11c', .55); white = mat('d6d2c4', .6); iron = mat('4a4a48', .4, .8)
     box(walk, -30, 30, -1.9, 3, -.3, .0)
     for i in range(-60, 60): box(joint, i * .5, i * .5 + .02, -1.9, 3, 0, .003)
     for y in (-1.5, -1.0, -.5, 0): box(joint, -30, 30, y, y + .02, 0, .003)
     for i in range(-16, 16): box(curb, i * 1.9 + .01, i * 1.9 + 1.88, -2.15, -1.9, -.3, .02)
-    box(tar, -40, 40, -14, -2.15, -.35, -.16); box(line, -40, 40, -5.0, -4.88, -.16, -.155); box(line, -40, 40, -5.3, -5.18, -.16, -.155); box(white, -40, 40, -2.75, -2.62, -.16, -.155)
+    box(tar, -40, 40, -14, -2.15, -.35, -.16); box(white, -40, 40, -2.75, -2.62, -.16, -.155)
     for i in range(9): box(white, 7.4 + i * .62, 7.75 + i * .62, -8.6, -2.9, -.16, -.154)
     for x, y in ((-6.5, -4.1), (3.2, -6.4)): bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=.36, depth=.02, location=(x, y, -.155)); bpy.context.object.data.materials.append(iron)
     for x in (-10, -2.2, 5.6): box(iron, x, x + .7, -2.5, -2.2, -.16, -.15)
@@ -56,7 +57,33 @@ def street():
     for x in (-8, 0, 8): light('SPOT', (x, -2.2, 6), (8, 0, 0), (1, .68, .36), 900, 1)
     for o in bpy.data.lights:
         if o.type == 'SPOT': o.spot_size = 1.9; o.spot_blend = 1
+    # 길가의 물건. 바닥 그림에는 그림자와 비친 모습만 남기고, 물건은 따로 그려 건물 앞에 겹친다
+    ground = [o for o in bpy.data.objects if o.type == 'MESH']; M, k, r = Mats(), Kit(), random.Random(3); steel, hot, dark = M('4b5154', .4, .7), M('ffd9a0', emit=16.), M('1a1e20', .4, .3)
+    for x in (-8.3, -2.1, 4.2, 10.4):
+        k.tube(steel, x, -1.72, 0, 1.75, .028, 10, .018); k.rod(steel, (x, -1.72, 1.74), (x, -2.2, 1.8), .014); k.box(dark, x - .05, x + .05, -2.36, -2.14, 1.79, 1.825); k.box(hot, x - .035, x + .035, -2.33, -2.17, 1.75, 1.79)
+        light('SPOT', (x, -2.25, 1.76), (0, 0, 0), (1, .7, .4), 60)
+    for x in (-10.0, -6.5, -4.35, 1.95, 6.35, 10.0): tree(k, M, r, x, -1.6, 0, 1.1); k.box(dark, x - .16, x + .16, -1.76, -1.44, 0, .012)
+    for x, c in ((-5.3, '8f9596'), (3.5, 'b8b4a6'), (9.2, '7e2a20')): car(k, M, r, x, -2.45, -.16, 0, M(c, .22, .3))
+    for x in (-3.2, 5.2):  # 자판기
+        k.box(M('b6301b' if x < 0 else '23549a', .4), x - .17, x + .17, -1.45, -1.2, 0, .62); k.box(M('fff1d2', emit=2.2), x - .13, x + .13, -1.456, -1.45, .22, .57)
+        for j in range(3):
+            for g in range(6): k.box(M(r.choice(('c8321e', '2c6f9a', '3f7f4f', 'd9a21e', '6a3a24', 'e8e2d2')), .5), x - .115 + g * .04, x - .088 + g * .04, -1.47, -1.456, .25 + j * .105, .32 + j * .105)
+        k.box(dark, x - .1, x + .1, -1.46, -1.45, .06, .14)
+    for i in range(14): x = -9.5 + i * 1.47; k.tube(M('c9a227', .5), x, -1.84, 0, .2, .025, 8)
+    props = k.build()
+    for o in bpy.data.objects:
+        if o.type == 'LIGHT' and o.data.type == 'SPOT': o.data.spot_size = o.data.spot_size if o.data.energy > 100 else 2.2
+    for o in props: o.visible_camera = False
     out(sc, PUB / 'city' / 'street.webp', 84)
+    for o in props: o.visible_camera = True
+    for o in ground: o.visible_camera = False
+    sc.render.film_transparent = True; sc.render.resolution_y = 820; cam.shift_y += 150 / W; out(sc, PUB / 'city' / 'curb.webp', 84)
+
+def sky():
+    """도시 불빛을 아래에서 받은 낮은 구름. 아래로 갈수록 밝은 안개"""
+    w, h = 1600, 760; r = np.random.default_rng(8); fy, fx = np.fft.fftfreq(h)[:, None], np.fft.rfftfreq(w)[None] * 3.4; k = np.hypot(fx, fy); n = np.fft.irfft2(np.fft.rfft2(r.standard_normal((h, w))) / np.maximum(k, 1 / 500) ** 1.75, s=(h, w)); n = (n - n.mean()) / n.std()
+    t = np.linspace(0, 1, h)[:, None]; cloud = np.clip(.5 + n * .34, 0, 1) ** 1.6 * np.clip(1.25 - t, .25, 1); keys = ([0, .35, .7, 1], [(9, 15, 22), (20, 32, 43), (58, 62, 62), (104, 84, 62)]); base = np.stack([np.interp(t[:, 0], keys[0], [c[i] for c in keys[1]]) for i in range(3)], 1)[:, None]
+    im = base + cloud[..., None] * np.array([40, 44, 46]) * (.5 + t[..., None] * .5) + r.standard_normal((h, w, 1)) * 1.3; Image.fromarray(np.clip(im, 0, 255).astype('uint8')).save(PUB / 'city' / 'sky.webp', quality=72, method=6)
 
 def logo():
     """건물 옥상에 세운 간판: 안에 불이 든 글자와 뒤의 철골"""
@@ -97,4 +124,4 @@ def paper():
     k = np.hypot(*np.meshgrid(np.fft.fftfreq(n), np.fft.fftfreq(n))); big = np.real(np.fft.ifft2(np.fft.fft2(r.standard_normal((n, n))) / np.maximum(k, 1 / n) ** 1.5)); big = (big - big.mean()) / big.std()
     im = np.clip(np.array([231, 223, 201]) + (a * 3.2 + big * 2.4 + r.standard_normal((n, n)) * 1.8)[..., None] * np.array([1, 1, 1.15]), 0, 255); Image.fromarray(im.astype('uint8')).save(PUB / 'paper.webp', quality=78, method=6)
 
-for job in sys.argv[2:] or ['paper', 'street', 'logo']: dict(paper=paper, street=street, logo=logo)[job]()
+for job in sys.argv[2:] or ['paper', 'sky', 'street', 'logo']: dict(paper=paper, sky=sky, street=street, logo=logo)[job]()

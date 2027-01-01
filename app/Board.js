@@ -5,10 +5,11 @@ import Spark from './Spark';
 import Town, { LOTS } from './Town';
 
 // 긴 이름은 자르지 않고 여러 줄로 나눈다.
+const size = (t) => [...t].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 1 : 0.55), 0); // 라틴 글자는 한글의 절반쯤
 const wrap = (name, max = 9) => name.split(' ').reduce((lines, word) => {
   const last = lines[lines.length - 1];
-  if (last && `${last} ${word}`.length <= max) lines[lines.length - 1] = `${last} ${word}`;
-  else for (let i = 0; i < word.length; i += max) lines.push(word.slice(i, i + max));
+  if (last && size(`${last} ${word}`) <= max) lines[lines.length - 1] = `${last} ${word}`;
+  else for (let i = 0, step = size(word) > max ? max : word.length; i < word.length; i += step) lines.push(word.slice(i, i + step));
   return lines;
 }, []);
 const width = (t) => [...t].reduce((w, c) => w + (c.charCodeAt(0) > 255 ? 15 : 9), 6);

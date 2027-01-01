@@ -45,7 +45,7 @@ export default function Towers({ quiz, choices, zone, pending, onPick, onNext, n
     const place = (el) => ({ a: angle(el), cx: el.offsetLeft + el.offsetWidth / 2, cy: el.offsetTop + el.offsetHeight + r, r, w: el.offsetWidth });
     const [first, last] = [lots[0], lots[lots.length - 1]].map(place), gap = (last.a - first.a) / (lots.length - 1);
     const lead = (gap * LEAD) / STEP;
-    ruin.current.sweep({ ...first, from: first.a - lead, to: last.a + lead, time: (2 * LEAD + (lots.length - 1) * STEP) / 1000, h: lots[0].offsetHeight * 1.5, w: first.w * 1.7 });
+    ruin.current.sweep({ ...first, from: first.a - lead, to: last.a + lead, time: (2 * LEAD + (lots.length - 1) * STEP) / 1000, h: lots[0].offsetTop + lots[0].offsetHeight, w: first.w * 1.7 });
     standing.forEach((v, i) => timers.current.push(setTimeout(() => {
       setAt(i);
       if (v.kind !== 'maker') return beep('tick');
@@ -75,10 +75,11 @@ export default function Towers({ quiz, choices, zone, pending, onPick, onNext, n
           {standing.map((v, i) => (
             <li key={v.slug} className={`${v.kind}${i <= at ? ' hit' : ''}`} style={{ '--i': i - (names.length - 1) / 2, '--n': i, '--h': (0.64 + 0.36 * (v.mentions / top)).toFixed(3) }}>
               <i className="rubble" style={{ backgroundImage: `url(/city/r${i % 2}.webp)` }} />
-              <div className="tower"><i className="mirror" style={{ backgroundImage: `url(${ART[LOOK[i % 10]]})` }} /><i className="body" style={{ backgroundImage: `url(${ART[LOOK[i % 10]]})` }} /><span className={`sign${long(v.name) ? ' long' : ''}${v.name.length > 24 ? ' tiny' : ''}`}>{v.name}</span></div>
+              <div className="tower"><i className="mirror" style={{ backgroundImage: `url(${ART[LOOK[i % 10]]})` }} /><i className="body" style={{ '--art': `url(${ART[LOOK[i % 10]]})` }} /><i className="shop" style={{ backgroundImage: `url(/city/s${LOOK[i % 10]}.webp)` }} /><span className={`sign${long(v.name) ? ' long' : ''}${v.name.length > 24 ? ' tiny' : ''}`}>{v.name}</span></div>
             </li>
           ))}
         </ol>
+        <i className="curb" aria-hidden="true" />
         <Ruin ref={ruin} sprites={ART} />
         </div>
       </div>

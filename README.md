@@ -105,8 +105,9 @@ PC(폭 1440px): 첫 화면, 오늘의 작전
 
 ## 그림·음성·글꼴
 - 인물 그림: `python scripts/characters.py` (Blender 파이썬 모듈 bpy) → `public/char`
+- 건물 모델: `scripts/kit.py`. 벽돌과 타일, 창 안의 방, 가게 간판, 실외기, 물탱크를 만드는 공통 부품입니다. 아래 두 스크립트가 함께 씁니다
 - 작전판 동네: `python scripts/district.py` (bpy, numpy) → `public/district`, `lib/district.json`. 전기가 나간 동네 한 장 위에, 건물마다 불만 켜서 따로 그린 그림을 더합니다. 그래서 불을 켜면 길과 물에 번진 빛까지 나옵니다
-- 첫 화면 건물과 잔해: `python scripts/city.py` (bpy) → `public/city`. 무너지는 조각과 먼지는 `app/Ruin.js`가 같은 그림을 잘라 캔버스에 그립니다
-- 젖은 길, 옥상 간판 로고, 종이 결: `python scripts/street.py <RussoOne-Regular.ttf>` (bpy, Pillow) → `public/city/street.webp`, `public/logo`, `public/paper.webp`. 로고 글자는 Russo One (SIL OFL 1.1)
+- 첫 화면 건물, 1층 가게, 잔해: `python scripts/city.py` (bpy) → `public/city`. 무너지는 조각과 먼지는 `app/Ruin.js`가 같은 그림을 잘라 캔버스에 그립니다
+- 밤하늘, 젖은 길과 길가의 물건, 옥상 간판 로고, 종이 결: `python scripts/street.py <RussoOne-Regular.ttf>` (bpy, Pillow) → `public/city/{sky,street,curb}.webp`, `public/logo`, `public/paper.webp`. 로고 글자는 Russo One (SIL OFL 1.1)
 - 음성: `python scripts/voice.py <Supertonic 3 모델 폴더>` → `public/voice`, `lib/voices.json`. 사람이 녹음한 것이 아닌 AI 합성 음성입니다. 모델: Supertone Supertonic 3 (OpenRAIL-M). 무전기 효과(대역 제한, 잡음, 송신음)는 `scripts/voice.py`가 ffmpeg로 입힙니다. 직접 녹음한 mp3를 같은 이름으로 덮어쓰면 바뀝니다.
 - 글꼴: Pretendard, 도현체 Do Hyeon (SIL OFL 1.1). 공유 그림에는 `public/fonts/Pretendard-Bold.woff`를 씁니다.

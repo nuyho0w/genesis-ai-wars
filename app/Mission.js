@@ -228,7 +228,7 @@ export default function Mission({ map, found = [], places = [], goal, start, bes
       </aside>
 
       <footer className="credit">
-        출처: <a href={`${SITE}/c/${info.category}`}>GenRank.com</a> · 측정 {info.from} ~ {info.to} · 판정은 게임 규칙이며 GenRank의 평가가 아닙니다
+        출처: <a href={`${SITE}/c/${info.category}`}>GenRank.com</a> · 측정 {info.from} ~ {info.to} · 판정은 게임 규칙<span>이며 GenRank의 평가가 아닙니다</span>
       </footer>
 
       {phase === 'story' && (
@@ -238,9 +238,10 @@ export default function Mission({ map, found = [], places = [], goal, start, bes
       {s.done && !(demo && step < INTRO.length) && (
         <div className="overlay late" role="dialog" aria-modal="true" aria-labelledby="result-title">
           <div className={`card result ${route ? 'win' : 'lose'}`}>
-            <span className="result-face"><Face who="hq" mood={route ? 'happy' : 'sad'} /></span>
-            <h1 id="result-title" tabIndex={-1} ref={focusTop}>{grade}</h1>
-            <p className="ending">{ENDING[grade]}</p>
+            <div className="report">
+              <div><h1 id="result-title" tabIndex={-1} ref={focusTop}>{grade}</h1><p className="ending">{ENDING[grade]}</p></div>
+              <Face who="hq" mood={route ? 'happy' : 'sad'} />
+            </div>
             <ul className="marks">
               {['목표까지 잇기', bonus.length ? `추가 목표 모두 잇기 (${points.got.length}/${bonus.length})` : `자원 ${best + 1} 안에서 잇기 (${result.used} 씀)`, `한 번도 끊기지 않기${s.lost ? ` (${s.lost}번 끊김)` : ''}`].map((text, i) => <li key={text} className={won[i] ? 'on' : ''}><i aria-hidden="true">★</i>{text}<span className="sr">{won[i] ? ' 달성' : ' 실패'}</span></li>)}
             </ul>
