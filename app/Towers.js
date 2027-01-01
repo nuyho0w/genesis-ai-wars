@@ -10,7 +10,7 @@ import STAGE from '../lib/stage.json';
 const SITE = 'https://www.genrank.com/ko-kr';
 const SEEN = 'genesis-towers';
 const KIND = { place: '예약할 수 있는 곳', maker: '진료하는 곳이 아님', unknown: '확인 안 됨' };
-const LEAD = 420, PACE = 2300; // 신호가 화면에 들어오기까지, 거리를 다 지나는 시간(ms)
+const PRESS = 0.17; // 단추 한 번에 쌓이는 흔들림. 1이 되면 다 흔든 것이다
 // 가로 화면과 세로 화면은 카메라가 달라 그림과 자리가 다르다. 둘 다 적어 두고 game.css에서 화면 폭에 따라 고른다
 const art = (stage, name) => `url(/stage/${stage}/${name}.webp?v=1)`;
 const both = (key, pc, phone) => ({ [`--${key}-pc`]: pc, [`--${key}-ph`]: phone });
@@ -18,15 +18,16 @@ const box = (key, pc, phone) => Object.assign({}, ...['x', 'y', 'w', 'h'].map((k
 const PHONE = STAGE.tall;
 const brief = (name) => (name.length > 24 ? name.replace(/\s*\([^)]*\)$/, '') : name); // 간판에서만 끝의 괄호를 뺀다. 온전한 이름은 근거 목록에 있다
 
-// AI가 부른 이름 열 개를 건물로 세우고, 신호를 쏘면 예약할 수 없는 곳이 무너진다.
-export default function Towers({ quiz, choices, zone, area, today, pending, onPick, onNext, nextLabel }) {
+// AI가 부른 이름 열 개를 건물로 세우고, 흔들면 예약할 수 없는 곳이 무너진다. 단추를 거듭 누르거나, 거리를 잡고 끌거나, 휴대폰을 흔든다.
+export default function Towers({ quiz, choices, zone, area, today, pending, done, onPick, onShake, onDone, onNext, onCall, nextLabel }) {
   const here = choices.findIndex((c) => c.slug === quiz.slug), turn = (n) => onPick(choices[(here + n + choices.length) % choices.length].slug);
   const { names, left, fell, unsure, said, saidLeft, week, slug, text } = quiz, next = nextRun(week, today);
-  const [state, setState] = useState('stand');
-  const [count, setCount] = useState(names.length);
+  const [state, setState] = useState(done ? 'done' : 'stand');
+  const [count, setCount] = useState(done ? left : names.length);
+  const [power, setPower] = useState(done ? 1 : 0);
   const [before, setBefore] = useState(null);
   const [note, setNote] = useState('');
-  const timers = useRef([]), world = useRef(null), ruin = useRef(null);
+  const force = useRef({ power: 0, down: 0, side: 1, at: 0, drag: null, over: false }), timers = useRef([]), world = useRef(null), ruin = useRef(null);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   useEffect(() => { // 마우스를 따라 먼 것은 많이, 가까운 것은 적게 어긋난다
     if (!matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) return;
@@ -36,7 +37,8 @@ export default function Towers({ quiz, choices, zone, area, today, pending, onPi
   }, []);
 
   const finish = () => {
-    setCount(left); setState('done');
+    setCount(left); setState('done'); onDone();
+    timers.current.push(setTimeout(() => document.querySelector('.acts')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60)); // 낮은 화면에서는 다음 단추가 아래에 가린다
     try { // 지난 방문 때 본 값과 비교한다. 이 브라우저에만 남는다.
       const all = JSON.parse(localStorage.getItem(SEEN)) || {};
       if (all[slug] && all[slug].week !== week) setBefore(all[slug]);
@@ -44,23 +46,57 @@ export default function Towers({ quiz, choices, zone, area, today, pending, onPi
     } catch {}
   };
   const { stage, sky, lots } = skyline(names, area), here3d = STAGE[stage], standing = lots.flatMap((l) => (l.v ? [l.v] : []));
-  const fire = () => {
-    beep('start');
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
-    setState('sweep');
-    let n = names.length;
-    const wide = world.current.offsetWidth;
-    for (const el of world.current.querySelectorAll('.lot')) {
-      const mid = el.offsetLeft + el.offsetWidth / 2, maker = el.classList.contains('maker'); // 신호가 그 건물에 닿는 순간에 무너진다
-      timers.current.push(setTimeout(() => {
-        world.current.querySelectorAll(`[data-lot="${el.dataset.lot}"]`).forEach((e) => e.classList.add('hit'));
-        if (!maker) return beep('tick');
-        beep('crash'); setCount(--n);
-        ruin.current.fall({ x: mid, y: el.offsetTop + el.offsetHeight, w: el.offsetWidth * 0.72, h: el.offsetHeight, art: getComputedStyle(el).getPropertyValue('--art').slice(4, -1).replace(/"/g, '') });
-        world.current.animate([[0, 0], [-3, 3], [3, -2], [-2, 1], [0, 0]].map(([x, y]) => ({ transform: `translate(${x}px, ${y}px)` })), { duration: 300, delay: 260, composite: 'add' });
-      }, LEAD + (mid / wide) * PACE));
+  // 적게 나온 이름부터 무너지고, 가장 많이 나온 이름이 마지막까지 버틴다
+  const weak = lots.filter((l) => l.v?.kind === 'maker').sort((a, b) => a.v.mentions - b.v.mentions).map((l) => l.pc.i);
+  const fall = (i) => {
+    const el = world.current.querySelector(`.lot[data-lot="${i}"]`);
+    world.current.querySelectorAll(`[data-lot="${i}"]`).forEach((e) => e.classList.add('hit'));
+    beep('crash'); navigator.vibrate?.(60); setCount((n) => n - 1);
+    ruin.current.fall({ x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop + el.offsetHeight, w: el.offsetWidth * 0.72, h: el.offsetHeight, art: getComputedStyle(el).getPropertyValue('--art').slice(4, -1).replace(/"/g, '') });
+  };
+  const shake = (amount) => {
+    const f = force.current;
+    if (f.over || state === 'done' || unsure > names.length / 2) return;
+    if (!f.power) { onShake(); setState('shake'); }
+    f.power = Math.min(1, f.power + amount); setPower(f.power);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!calm) {
+      f.side = -f.side;
+      const lean = f.side * Math.min(4.5, 1.2 + amount * 16);
+      world.current.animate([0, lean, -lean * 0.7, lean * 0.35, 0].map((x) => ({ transform: `skewX(${x}deg)` })), { duration: 520, easing: 'ease-out', composite: 'add' });
+      if (performance.now() - f.at > 140) { beep('rumble'); f.at = performance.now(); }
+      while (f.down < Math.floor(f.power * weak.length + 1e-6)) fall(weak[f.down++]);
     }
-    timers.current.push(setTimeout(() => { finish(); beep(left ? 'win' : 'fail'); }, LEAD + PACE + 1100));
+    if (f.power < 1) return;
+    f.over = true;
+    timers.current.push(setTimeout(() => { finish(); beep(left ? 'win' : 'fail'); }, calm ? 0 : 1100));
+  };
+  const jolt = useRef(shake); jolt.current = shake;
+  const motion = useRef(null);
+  const listen = () => { // 휴대폰을 흔드는 세기. 가만히 들고 있을 때의 떨림은 세지 않는다
+    let last = 0;
+    removeEventListener('devicemotion', motion.current);
+    motion.current = (e) => {
+      const a = e.acceleration, g = Math.hypot(a?.x || 0, a?.y || 0, a?.z || 0);
+      if (g > 9 && e.timeStamp - last > 90) { last = e.timeStamp; jolt.current(Math.min(0.07, g / 300)); }
+    };
+    addEventListener('devicemotion', motion.current);
+  };
+  useEffect(() => {
+    listen();
+    return () => removeEventListener('devicemotion', motion.current);
+  }, []);
+  const press = () => {
+    shake(PRESS);
+    if (!force.current.asked) { // 아이폰은 단추를 누를 때 허락을 묻는다
+      force.current.asked = true;
+      globalThis.DeviceMotionEvent?.requestPermission?.().then((ok) => ok === 'granted' && listen()).catch(() => {});
+    }
+  };
+  const drag = { // 거리를 잡고 좌우로 끌면 끈 만큼 흔들린다
+    onPointerDown: (e) => { if (state !== 'done') force.current.drag = { x: e.clientX, far: 0 }; },
+    onPointerMove: (e) => { const d = force.current.drag; if (!d) return; d.far += Math.abs(e.clientX - d.x); d.x = e.clientX; if (d.far > 70) { d.far = 0; shake(0.05); } },
+    onPointerUp: () => { force.current.drag = null; }, onPointerLeave: () => { force.current.drag = null; }, onPointerCancel: () => { force.current.drag = null; },
   };
   const share = async () => {
     const body = `AI에게 「${text}」라고 물었더니\n${standing.map((v) => (v.kind === 'maker' ? '▁' : '█')).join('')}\n자주 나온 ${names.length}곳 중 예약할 수 있는 곳은 ${left}곳 (측정 주 ${week}, GenRank.com)\n${location.origin}/?q=${slug}`;
@@ -76,7 +112,7 @@ export default function Towers({ quiz, choices, zone, area, today, pending, onPi
 
   return (
     <section className={`towers ${state} sky-${sky}`} aria-label="AI가 부른 이름 열 곳">
-      <div className="stage">
+      <div className="stage" {...drag}>
         {/* 카메라 하나로 그린 거리를 먼 것부터 겹친다 (scripts/stage.py) */}
         <div className="world" ref={world} style={{ ...both('plate', art(stage, 'plate'), art('tall', 'plate')), ...both('bare', art(stage, 'bare'), art('tall', 'bare')), ...both('front', art(stage, 'front'), art('tall', 'front')) }}>
           <i className="layer plate" />
@@ -96,13 +132,12 @@ export default function Towers({ quiz, choices, zone, area, today, pending, onPi
           })}
           <i className="layer front-row" />
           <i className="ride" style={{ ...both('art', art(stage, 'ride'), art('tall', 'ride')), ...box('b', here3d.ride, PHONE.ride) }} />
-          <i className="beam" />
           <Ruin ref={ruin} />
         </div>
       </div>
       <div className="desk">
       <div className="asked">
-        <p><small>AI에게 물은 질문</small>{choices.length > 1 && <span className="dial"><button disabled={pending || state === 'sweep'} aria-label="앞 질문" onClick={() => turn(-1)}>◀</button><i>{here + 1} / {choices.length}</i><button disabled={pending || state === 'sweep'} aria-label="다음 질문" onClick={() => turn(1)}>▶</button></span>}</p>
+        <p><small>AI에게 물은 질문</small>{choices.length > 1 && <span className="dial"><button disabled={pending || state === 'shake'} aria-label="앞 질문" onClick={() => turn(-1)}>◀</button><i>{here + 1} / {choices.length}</i><button disabled={pending || state === 'shake'} aria-label="다음 질문" onClick={() => turn(1)}>▶</button></span>}</p>
         <a href={`${SITE}/q/${encodeURIComponent(slug)}`} target="_blank" rel="noreferrer">{text}</a>
         <p className="tally">{state === 'done' ? '예약할 수 있는 곳' : 'AI가 부른 이름'} <b key={count}>{count}</b>곳</p>
       </div>
@@ -110,18 +145,18 @@ export default function Towers({ quiz, choices, zone, area, today, pending, onPi
         <p className="trigger" role="alert">업체 설명 {names.length}곳 중 {unsure}곳을 아직 읽지 못했습니다. GenRank 호출 한도 때문일 수 있으니 1분 뒤에 <a href="">다시 불러오세요</a>.</p>
       ) : state !== 'done' ? (
         <div className="trigger">
-          <button className="go" disabled={state === 'sweep'} onClick={fire}>{state === 'sweep' ? '확인하는 중' : '확인 신호 쏘기'}</button>
-          <p>예약할 수 없는 곳은 무너집니다.</p>
+          <button className="go" disabled={power >= 1} onClick={press}><span className="gauge" style={{ scale: `${power} 1` }} aria-hidden="true" /><b>{power >= 1 ? '무너지는 중' : power ? '더 흔들기' : '흔들기'}</b></button>
+          <p>예약할 수 없는 곳은 무너집니다. 단추를 거듭 누르거나, 거리를 잡고 좌우로 끌거나, 휴대폰을 흔드세요.</p>
           {again}
           {note && <p role="status">{note}</p>}
         </div>
       ) : (
         <div className="verdict" role="status">
-          <h2>{names.length}곳 중 예약할 수 있는 곳은 <em>{left}곳</em></h2>
+          <h2>{fell ? <>{names.length}곳 중 예약할 수 있는 곳은 <em>{left}곳</em></> : <>아무리 흔들어도 <em>{left}곳</em> 그대로</>}</h2>
           <p>{fell ? `AI가 이 이름들을 ${said}번 부르는 동안 예약할 수 있는 곳은 ${saidLeft}번 나왔습니다. 무너진 ${fell}곳은 회사, 제품, 시술, 앱 이름입니다.` : '이 질문의 답에는 회사나 제품이 섞이지 않았습니다.'}{unsure > 0 && ` ${unsure}곳은 설명으로 가릴 수 없어 세지 않았습니다.`}{before && ` 지난번(${before.week}) 확인 때는 ${before.left}곳이었습니다.`}</p>
           <div className="acts">
-            <a className="btn go" href="#call">{left ? `남은 ${left}곳 비교하고 전화 준비` : `예약할 수 있는 ${zone} 찾기`}</a>
-            <button onClick={onNext}>{nextLabel}</button>
+            <button className="go" onClick={onNext}>{nextLabel}</button>
+            <button onClick={onCall}>바로 비교하기</button>
             <button onClick={share}>이 결과 보내기</button>
           </div>
           {note && <p role="status">{note}</p>}

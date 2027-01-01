@@ -40,7 +40,7 @@ export default async function Question({ params }) {
       <h1>{d.text}</h1>
       <p className="meta">{week} · <a href={src}>GenRank.com 원본과 AI 답변 전문</a></p>
       {d.roster && <p className="lead">자주 나온 {d.roster.names.length}곳 중 예약할 수 있는 곳은 <b>{d.roster.left}곳</b>입니다.</p>}
-      <p><a className="cta" href={d.roster ? `/?q=${encodeURIComponent(d.slug)}` : `/?c=${encodeURIComponent(d.key)}`}>{d.roster ? '건물로 세워 확인하기' : '이 구역을 게임으로 풀기'}</a> <a href={`/c/${encodeURIComponent(d.key)}`}>구역 기록</a></p>
+      <p><a className="cta" href={d.roster ? `/?q=${encodeURIComponent(d.slug)}` : `/?c=${encodeURIComponent(d.key)}`}>{d.roster ? '흔들어서 확인하기' : '이 구역을 아침까지 지키기'}</a> <a href={`/c/${encodeURIComponent(d.key)}`}>구역 기록</a></p>
       <h2>4주 동안 자주 나온 곳</h2>
       {d.often.length ? <table><tbody>{d.often.map((e, i) => <tr key={e.slug}><th><span className="lot">{d.roster && <img className={kinds[e.slug]?.kind} src={`/stage/bend/b${i % 10}.webp?v=1`} width="44" height="56" alt="" />}{brand(e)}</span></th><td>{e.trials}번 중 {e.mentions}번{kinds[e.slug] && <small className={kinds[e.slug].kind}>{KIND[kinds[e.slug].kind]}</small>}</td><td>{ext('e', e.slug, e.name)}</td></tr>)}</tbody></table>
         : <p>4주 동안 이름이 나온 곳이 없습니다.</p>}

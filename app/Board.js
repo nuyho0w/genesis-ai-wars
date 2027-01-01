@@ -86,7 +86,7 @@ export default function Board({ nodes, edges, threat, fx, focus, hint, onSelect,
     <div className="view" style={focus && at[focus] ? { transform: 'scale(1.7)', transformOrigin: `${(at[focus].lot.foot[0] - 10) / 9.8}% ${(at[focus].lot.foot[1] + 50) / 7.8}%` } : undefined}>
       <Town lit={list.filter((v) => v.lit && !v.out).map((v) => v.i)} ruins={list.filter((v) => v.out).map((v) => v.i)} aria-hidden="true" />
       <Light lights={lights.current} />
-      <svg className="over" viewBox={FRAME.join(' ')} role="group" aria-label="작전 지도">
+      <svg className="over" viewBox={FRAME.join(' ')} role="group" aria-label="밤 동네 지도">
         {lines.map((e) => (
           <g key={e.k} className={`link ${e.kind}${e.hot ? ' hot' : ''}${e.aim ? ' aim' : ''}${e.safe ? ' safe' : ''}`} style={{ '--t': (1.4 + (e.owned ? 3.6 : 1.6) * Math.sqrt(e.answers / thick)).toFixed(1) }}>
             {e.owned && <path className="shade" d={e.d} />}

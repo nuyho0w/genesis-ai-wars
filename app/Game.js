@@ -1,38 +1,29 @@
 'use client';
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { CHAPTERS, EPILOGUE, PROLOGUE, stars } from '../lib/campaign.mjs';
 import Icon from './Icon';
 import Logo from './Logo';
-import Mission from './Mission';
-import Shortlist, { useShortlist } from './Shortlist';
+import Night from './Night';
+import { useShortlist } from './Shortlist';
 import Call from './Call';
 import Towers from './Towers';
-import Town from './Town';
-import Story from './Story';
 import { ambient, beep, setSound } from './sound';
-import { streak } from '../lib/facts.mjs';
 import './game.css';
 
-const SAVE = 'genesis-progress';
+const SAVE = 'genesis-nights'; // { 구역: { week, kept: [slug], hard } }
 const SITE = 'https://www.genrank.com/ko-kr';
-const ALL = Array.from({ length: 14 }, (_, i) => i);
-// 이야기에 맞춰 동네의 불을 켠다: 평소, 끊긴 뒤, 적이 말할 때, 복구한 뒤
-const LIT = { calm: [0, 1, 2, 4, 5, 7, 8, 11, 13], broken: [3, 10], noise: [], restore: ALL };
+const STEPS = ['묻기', '흔들기', '지키기', '전화하기'];
 
-function Cutscene({ title, lines, sky, onDone, onSkip }) {
-  const [line, setLine] = useState(0);
-  return (
-    <section className="scene cut">
-      <Town fill className={`town ${lines[line].sky || sky || 'calm'}`} lit={LIT[lines[line].sky || sky || 'calm']} aria-hidden="true" />
-      <h1 className="chapter-title">{title}</h1>
-      <Story lines={lines} line={line} setLine={setLine} tick={() => beep('tick')} onDone={onDone} onSkip={onSkip} />
-    </section>
-  );
-}
+// 게임의 한 걸음이 병원을 고르는 한 걸음이다
+const Steps = ({ now, go }) => (
+  <ol className="steps" aria-label="네 걸음">
+    {STEPS.map((t, i) => <li key={t} className={i < now ? 'on' : i === now ? 'now' : ''} aria-current={i === now ? 'step' : undefined}><button onClick={go[i]}><i>{i + 1}</i>{t}</button></li>)}
+  </ol>
+);
 
 // 게임을 하지 않아도 바로 읽는 결과와 근거, 다른 구역으로 가는 길
-function Today({ news, info, zones, travel, pick }) {
+function Today({ news, info, zones, nights, travel, pick }) {
+  const held = zones.filter((z) => nights[z.key]?.week === info.to && nights[z.key].kept.length === 3).length;
   return (
     <div className="today">
       {news && (
@@ -47,157 +38,89 @@ function Today({ news, info, zones, travel, pick }) {
           {news.refs.length > 0 && <ul>{news.refs.map((r) => <li key={r.slug}><a href={`/b/${encodeURIComponent(r.slug)}`}>{r.name}</a> <a className="src" href={`${SITE}/e/${encodeURIComponent(r.slug)}`}>GenRank 원본</a></li>)}</ul>}
         </section>
       )}
+      {zones.length > 1 && (
+        <section>
+          <h2>이번 주에 세 곳 모두 지킨 구역 {held} / {zones.length}</h2>
+          <p>일요일에 새로 재면 지도가 다시 짜이고 밤도 처음부터입니다.</p>
+          <ul className="zones">{zones.map((z) => { const n = nights[z.key]?.week === info.to ? nights[z.key] : null;
+            return <li key={z.key}><a href={`/?c=${encodeURIComponent(z.key)}`} aria-current={z.key === info.category ? 'page' : undefined} onClick={(e) => { e.preventDefault(); travel(z.key); }}>{z.name_ko}</a><span className={n?.hard ? 'deep' : ''} role="img" aria-label={`${n?.kept.length || 0}곳 지킴`}>{[0, 1, 2].map((i) => <i key={i} className={i < (n?.kept.length || 0) ? 'on' : ''} />)}</span></li>; })}</ul>
+        </section>
+      )}
       <section>
         <h2>기록</h2>
         <p>측정 {info.from} ~ {info.to}</p>
-        <ul><li><a href={`/c/${encodeURIComponent(info.category)}`}>{info.name} 기록 전체</a> <a className="src" href={`${SITE}/c/${info.category}`}>GenRank.com {info.name} 원본</a></li></ul>
+        <ul><li><a href={`/c/${encodeURIComponent(info.category)}`}>{info.name} 기록 전체</a> <a className="src" href={`${SITE}/c/${info.category}`}>GenRank.com {info.name} 원본</a></li><li><a href="/rules">규칙</a></li></ul>
       </section>
-      {zones.length > 1 && (
-        <section>
-          <h2>다른 구역</h2>
-          <ul className="zones">{zones.filter((z) => z.key !== info.category).map((z) => <li key={z.key}><a href={`/?c=${encodeURIComponent(z.key)}`} onClick={(e) => { e.preventDefault(); travel(z.key); }}>{z.name_ko}</a></li>)}</ul>
-        </section>
-      )}
     </div>
   );
 }
 
-export default function Game({ map, found, quiz, choices, places, campaign, daily, info, zones, demo, news, seen }) {
-  const [saved, keep] = useShortlist();
-  const [list, setList] = useState(false);
-  const [screen, setScreen] = useState({ name: demo ? 'demo' : 'title' });
-  const [save, setSave] = useState({});
+export default function Game({ map, notes, quiz, choices, places, plan, info, zones, news, seen }) {
+  const [saved, toggle, add] = useShortlist();
+  const [nights, setNights] = useState({});
+  const [screen, setScreen] = useState({ name: 'street', step: 0 });
   const [sound, setOn] = useState(true);
   const router = useRouter();
   const [pending, travel] = useTransition();
   useEffect(() => { // 저장은 이 브라우저에만 남는다. 읽지 못해도 게임은 진행한다.
-    try { setSave(JSON.parse(localStorage.getItem(SAVE)) || {}); } catch {}
+    try { setNights(JSON.parse(localStorage.getItem(SAVE)) || {}); } catch {}
   }, []);
-
   useEffect(() => { // 브라우저는 첫 입력 전에는 소리를 막으므로 그때 음악을 켠다
     addEventListener('pointerdown', ambient, { once: true });
     return () => removeEventListener('pointerdown', ambient);
   }, []);
+  const home = screen.name === 'street', toCall = home && screen.step === 3;
+  useEffect(() => { if (toCall) document.getElementById('call')?.scrollIntoView({ block: 'start' }); }, [toCall]);
 
-  const go = (name, extra) => { beep('click'); ambient(); setScreen({ name, ...extra, id: Date.now() }); };
-  const write = (next) => { setSave(next); try { localStorage.setItem(SAVE, JSON.stringify(next)); } catch {} };
-  const toggle = () => { setSound(!sound); setOn(!sound); };
-  const open = (n) => n === 1 || save[n - 1] > 0;
-  const next = CHAPTERS.find((c) => !save[c.n])?.n || 5;
-  const total = CHAPTERS.reduce((sum, c) => sum + (save[c.n] || 0), 0);
-  const chapter = CHAPTERS[(screen.n || 1) - 1];
+  const move = (next) => { beep('click'); ambient(); setScreen({ ...next, id: Date.now() }); };
+  const sleep = (hard = false) => move({ name: 'night', step: 2, hard, kept: screen.kept });
+  const street = (step, kept = screen.kept) => move({ name: 'street', step, kept });
+  const mute = () => { setSound(!sound); setOn(!sound); };
+  const turn = (slug) => { beep('scan'); document.querySelector('.scene')?.scrollTo({ top: 0, behavior: 'smooth' }); travel(() => router.push(`/?c=${info.category}&q=${slug}`)); };
+  const call = () => { setScreen({ ...screen, step: 3 }); document.getElementById('call')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const begin = plan ? () => sleep() : () => router.push('/');
 
-  let view;
-  const needsTutorial = !save[1] && !!campaign[0]; // 1장을 깨기 전에는 모든 시작이 튜토리얼
-  if (screen.name === 'title') {
-    // 처음에는 튜토리얼과 교범만 보인다
-    const start = () => go(save.seen ? 'intro' : 'prologue', { n: 1 });
-    const turn = (slug) => { beep('scan'); scrollTo?.(0, 0); document.querySelector('.scene')?.scrollTo({ top: 0, behavior: 'smooth' }); travel(() => router.push(`/?c=${info.category}&q=${slug}`)); };
-    const today = () => { write({ ...save, streak: streak(save.streak, info.date) }); go('daily'); };
-    const menu = !daily ? [['작전 교범', () => router.push('/rules')]] : needsTutorial
-      ? [['작전 시작', start], ['작전 교범', () => go('demo')]]
-      : [
-        ['이어하기', () => go('select')],
-        ['오늘의 작전', today],
-        ['작전 교범', () => go('demo')],
-      ];
-    if (saved.length) menu.push([`담은 후보 ${saved.length}곳`, () => setList(true)]);
-    view = (
-      <section className="scene title">
-        <Icon className="mute" label={sound ? '소리 끄기' : '소리 켜기'} name={sound ? 'sound-on' : 'sound-off'} onClick={toggle} aria-pressed={sound} />
-        <div className="front">
-          <div className="logo">
-            <h1><Logo /></h1>
-            <p className="hook"><b>AI가 부른 {info.name} 10곳,<br /><em>예약할 수 있는 곳</em>만 남겨라</b><span>AI가 알려 준 {info.name}에 내일 전화하려는 밤, 걸기 전에 확인하세요</span></p>
-          </div>
-          {quiz ? <Towers quiz={quiz} choices={choices} zone={info.name} area={info.category} today={info.date} pending={pending}
-            onPick={turn}
-            nextLabel={daily ? `${info.name} 답변망 잇기` : '치과 구역에서 작전하기'} onNext={!daily ? () => router.push('/') : needsTutorial ? start : today} />
-            : <p className="towers notice">이 질문의 답을 아직 읽지 못했습니다. <a href="">다시 불러오기</a></p>}
-          <nav className="menu">
-            {menu.map(([name, run]) => (
-              <button key={name} onClick={run} onPointerEnter={() => beep('tick')}><b>{name}</b></button>
-            ))}
-          </nav>
-          <Call places={places} seen={seen} week={info.to} saved={saved} toggle={keep} note={quiz && (quiz.left ? `「${quiz.text}」에서 남은 ${quiz.left}곳이 먼저 나오고, 그다음은 ${info.name} 답에 자주 나온 곳입니다.` : `「${quiz.text}」에는 예약할 수 있는 곳이 없어, ${info.name} 답 전체에서 자주 나온 곳을 넣었습니다.`)} />
-          <Today news={news} info={info} zones={zones} travel={(key) => { beep('start'); travel(() => router.push(`/?c=${key}`)); }} pick={turn} />
-        </div>
-        {pending && <p className="transit" role="status">구역을 옮기는 중</p>}
-        {list && (
-          <div className="overlay" role="dialog" aria-modal="true" aria-label="담은 후보">
-            <div className="card">
-              <h1>담은 후보</h1>
-              <Shortlist places={saved} saved={saved} toggle={keep} seen={seen} />
-              <button className="again" autoFocus onClick={() => setList(false)}>닫기</button>
-            </div>
-          </div>
-        )}
-        <footer className="ticker">
-          <p className="source">출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> · AI 답변에 나온 기록이며 품질·진료 평가가 아닙니다</p>
-        </footer>
-      </section>
-    );
-  }
-  if (screen.name === 'prologue') view = <Cutscene title="프롤로그" lines={PROLOGUE} onDone={() => { write({ ...save, seen: true }); save[1] || !campaign[0] ? go('select') : go('intro', { n: 1 }); }}
-    onSkip={() => { write({ ...save, seen: true }); save[1] || !campaign[0] ? go('select') : go('play', { n: 1 }); }} />;
-  if (screen.name === 'select') view = (
-    <section className="scene select">
-      <Town fill className="town" lit={ALL.slice(0, total)} aria-hidden="true" />
-      <div className="route-map">
-        <h1>작전 지도</h1>
-        <p>별 {total} / 15. 별을 얻을 때마다 동네에 불이 켜집니다.</p>
-        <ol className="chapters">
-          {CHAPTERS.map((c) => (
-            <li key={c.n} className={save[c.n] > 0 ? 'on' : ''}>
-              <button disabled={!open(c.n) || !campaign[c.n - 1]} autoFocus={c.n === next} className={c.n === next ? 'next' : ''} onClick={() => go('intro', { n: c.n })}>
-                <small>{c.n}</small><b>{c.title}</b><span>{!campaign[c.n - 1] ? '오늘 데이터로는 만들 수 없음' : open(c.n) ? c.goal : '앞 장을 깨면 열립니다'}</span>
-                <em aria-label={`별 ${save[c.n] || 0}개`}>{'★'.repeat(save[c.n] || 0)}{'☆'.repeat(3 - (save[c.n] || 0))}</em>
-              </button>
-            </li>
-          ))}
-        </ol>
-        <div className="more">{save[5] > 0 && <button onClick={() => go('epilogue')}>엔딩 다시 보기</button>}<button onClick={() => go('title')}>처음 화면</button></div>
-      </div>
-    </section>
-  );
-  if (screen.name === 'intro') view = <Cutscene title={`${chapter.n}장 · ${chapter.title}`} lines={chapter.intro} sky={chapter.n > 3 ? 'noise' : 'broken'} onDone={() => go('play', { n: chapter.n })} />;
-  if (screen.name === 'outro') view = <Cutscene title={`${chapter.n}장 완료`} lines={chapter.outro} sky="restore" onDone={() => (chapter.n === 5 ? go('epilogue') : go('select'))} />;
-  if (screen.name === 'epilogue') view = <Cutscene title="에필로그" lines={EPILOGUE} onDone={() => go('credits')} />;
-  if (screen.name === 'credits') view = (
-    <section className="scene credits">
-      <Town fill className="town" lit={ALL} aria-hidden="true" />
-      <div className="roll">
-        <h1>답변망 복구 완료</h1>
-        <p>확보한 별 {total} / 15</p>
-        <p>거점과 연결 데이터<br />출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a></p>
-        <p>관제관, 노이즈, 작전 이야기는 게임 설정이며<br />실제 기관과 관련이 없습니다.</p>
-        <button autoFocus onClick={() => go('title')}>처음 화면으로</button>
-      </div>
-    </section>
-  );
-  if (screen.name === 'demo') {
-    const m = campaign[1] || daily;
-    view = <Mission key={screen.id || 'demo'} map={map} found={found} info={info} {...m} rules={{ budget: 18, warn: 2 }} demo sound={sound} toggle={toggle}
-      chapter={null} onExit={() => go('title')} onResult={() => {}} />;
-  }
-  if (screen.name === 'play' || screen.name === 'daily') {
-    const inCampaign = screen.name === 'play';
-    const m = inCampaign ? campaign[chapter.n - 1] : daily;
-    view = <Mission key={screen.id} map={map} found={found} places={places} info={info} seen={seen} saved={saved} keep={keep} {...m} sound={sound} toggle={toggle}
-      chapter={inCampaign ? chapter : null}
-      tutorial={inCampaign && chapter.n === 1 && !save[1]}
-      onExit={() => go(inCampaign ? 'select' : 'title')}
-      onNext={() => go('outro', { n: chapter.n })}
-      onResult={(r) => {
-        if (!inCampaign) return;
-        const got = stars(r);
-        if (got > (save[chapter.n] || 0)) write({ ...save, seen: true, [chapter.n]: got });
-      }} />;
-  }
+  // 이번에 지킨 곳, 지난번에 지킨 곳 순서로 비교표의 앞에 놓는다
+  const last = nights[info.category]?.kept || [], kept = screen.kept || last;
+  const rank = (p) => { const i = kept.indexOf(p.slug); return i < 0 ? kept.length : i; };
+  const dawn = ({ kept: list, hard }) => {
+    const old = nights[info.category], best = old?.week === info.to && old.kept.length > list.length ? old : { week: info.to, kept: list, hard: !!hard || (old?.week === info.to && !!old.hard) };
+    const next = { ...nights, [info.category]: best };
+    setNights(next); try { localStorage.setItem(SAVE, JSON.stringify(next)); } catch {}
+    add(list.map((slug) => places.find((p) => p.slug === slug)).filter(Boolean).map((p) => ({ ...p, in: seen[p.slug]?.in })));
+  };
 
   return (
     <div className="game">
-      <div key={screen.id || 'title'} className="screen">{view}{screen.id && <div className="wipe" aria-hidden="true" />}</div>
+      <div key={screen.id || 'first'} className="screen">
+        {home ? (
+          <section className="scene title">
+            <Icon className="mute" label={sound ? '소리 끄기' : '소리 켜기'} name={sound ? 'sound-on' : 'sound-off'} onClick={mute} aria-pressed={sound} />
+            <div className="front">
+              <div className="logo">
+                <h1><Logo /></h1>
+                <p className="hook"><b>AI가 알려 준 {info.name},<br /><em>흔들면 갈 수 있는 곳만 남는다</em></b><span>내일 전화하려는 밤. 흔들어 거르고, 아침까지 지켜 낸 곳에 전화하세요.</span></p>
+              </div>
+              <Steps now={screen.step} go={[() => document.querySelector('.scene').scrollTo({ top: 0, behavior: 'smooth' }), () => document.querySelector('.scene').scrollTo({ top: 0, behavior: 'smooth' }), begin, call]} />
+              {quiz ? <Towers quiz={quiz} choices={choices} zone={info.name} area={info.category} today={info.date} pending={pending} done={screen.step > 1}
+                onPick={turn} onShake={() => setScreen((v) => ({ ...v, step: 1 }))} onDone={() => setScreen((v) => ({ ...v, step: 2 }))}
+                nextLabel={plan ? `${quiz.left >= 3 ? '남은 곳' : `예약할 수 있는 ${info.name}`} 아침까지 지키기` : '치과 구역으로 가기'} onNext={begin} onCall={call} />
+                : <div className="towers notice"><p>이 질문의 답을 아직 읽지 못했습니다. <a href="">다시 불러오기</a></p>{plan && <button className="go" onClick={begin}>{info.name} 지키러 가기</button>}</div>}
+              <Call key={kept.join()} places={[...places].sort((a, b) => rank(a) - rank(b))} kept={kept} seen={seen} week={info.to} saved={saved} toggle={toggle}
+                note={kept.length ? `${screen.kept ? '방금' : '지난번에'} 아침까지 지킨 ${kept.length}곳이 먼저 나옵니다.` : quiz?.left ? `「${quiz.text}」에서 남은 ${quiz.left}곳이 먼저 나옵니다. 지키기를 마치면 지켜 낸 곳이 맨 앞에 놓입니다.` : `${info.name} 답에 자주 나온 곳입니다. 지키기를 마치면 지켜 낸 곳이 맨 앞에 놓입니다.`} />
+              <Today news={news} info={info} zones={zones} nights={nights} travel={(key) => { beep('start'); travel(() => router.push(`/?c=${key}`)); }} pick={turn} />
+            </div>
+            {pending && <p className="transit" role="status">구역을 옮기는 중</p>}
+            <footer className="ticker">
+              <p className="source">출처: <a href={SITE}>GenRank.com</a> · AI 답변에 나온 기록이며 품질·진료 평가가 아닙니다</p>
+            </footer>
+          </section>
+        ) : (
+          <Night key={screen.id} map={map} notes={notes} info={info} seen={seen} {...plan} hard={screen.hard} guided={!Object.keys(nights).length} sound={sound} toggle={mute}
+            onExit={() => street(2)} onDawn={dawn} onCall={(list) => street(3, list)} onAgain={sleep} />
+        )}
+        {screen.id && <div className="wipe" aria-hidden="true" />}
+      </div>
     </div>
   );
 }

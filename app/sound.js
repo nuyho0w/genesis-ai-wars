@@ -46,6 +46,7 @@ const SOUND = {
   alarm: () => { [0, 0.3].forEach((at) => tone(740, 520, 0.24, 0.07, at, 'square')); noise(0.6, 220, 0.5, 0.15, 'lowpass'); tone(90, 32, 0.8, 0.4, 0.15); }, // 경보 + 타격
   radio: () => { noise(0.09, 2400, 0.1); tone(1400, 1400, 0.05, 0.03, 0.09); },
   start: () => { noise(0.9, 300, 0.25, 0, 'lowpass'); [196, 294, 392].forEach((hz, i) => tone(hz, hz, 0.7, 0.08, i * 0.12, 'triangle')); },
+  rumble: () => { noise(0.35, 120, 0.3, 0, 'lowpass'); tone(64, 40, 0.3, 0.16); },
   crash: () => { noise(0.45, 260, 0.34, 0, 'lowpass'); tone(95, 34, 0.4, 0.2); noise(0.2, 1500, 0.06, 0.05); },
   win: () => [523, 659, 784, 1046].forEach((hz, i) => tone(hz, hz, 0.8, 0.1, i * 0.13, 'triangle')),
   fail: () => { tone(220, 55, 1.1, 0.16, 0, 'sawtooth'); noise(0.8, 180, 0.3, 0.1, 'lowpass'); },

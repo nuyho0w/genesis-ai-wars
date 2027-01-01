@@ -15,7 +15,12 @@ export function useShortlist() {
     setList(next);
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {}
   };
-  return [list, toggle];
+  const add = (more) => {
+    const next = [...list, ...more.filter((m) => !list.some((x) => x.slug === m.slug)).map(({ slug, name, in: then }) => ({ slug, name, in: then }))];
+    setList(next);
+    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {}
+  };
+  return [list, toggle, add];
 }
 
 export default function Shortlist({ places, saved, toggle, seen = {} }) {
