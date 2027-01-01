@@ -37,7 +37,7 @@ export default function Pan({ off, children }) {
   return (
     <div className="pan" ref={box}>
       <div className="land">{children}</div>
-      {!off && <div className="zoom"><button aria-label="당겨 보기" onClick={() => zoom(1.25, 0, 0, true)}>+</button><button aria-label="넓게 보기" onClick={() => zoom(0.8, 0, 0, true)}>−</button><button className="home" aria-label="처음 위치로" onClick={() => go({ x: 0, y: 0, s: 1 }, true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v5M12 15v5M4 12h5M15 12h5" /><circle cx="12" cy="12" r="6" /></svg></button></div>}
+      {!off && <div className="zoom"><button className="home" aria-label="처음 위치로" onClick={() => go({ x: 0, y: 0, s: 1 }, true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v5M12 15v5M4 12h5M15 12h5" /><circle cx="12" cy="12" r="6" /></svg></button></div>}
     </div>
   );
 }

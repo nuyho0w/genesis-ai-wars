@@ -2,14 +2,12 @@
 import { useEffect, useRef, useState } from 'react';
 import Ruin from './Ruin';
 import { beep } from './sound';
-import { nextRun } from '../lib/facts.mjs';
-import { keep } from '../lib/ics.mjs';
+import { josa } from '../lib/facts.mjs';
 import { halves, lettering, skyline } from '../lib/skyline.mjs';
 import STAGE from '../lib/stage.json';
 
 const SITE = 'https://www.genrank.com/ko-kr';
-const SEEN = 'genesis-towers';
-const KIND = { place: '예약할 수 있는 곳', maker: '진료하는 곳이 아님', unknown: '확인 안 됨' };
+export const SEEN = 'genesis-towers';
 const PRESS = 0.17; // 단추 한 번에 쌓이는 흔들림. 1이 되면 다 흔든 것이다
 // 가로 화면과 세로 화면은 카메라가 달라 그림과 자리가 다르다. 둘 다 적어 두고 game.css에서 화면 폭에 따라 고른다
 const art = (stage, name) => `url(/stage/${stage}/${name}.webp?v=1)`;
@@ -18,15 +16,17 @@ const box = (key, pc, phone) => Object.assign({}, ...['x', 'y', 'w', 'h'].map((k
 const PHONE = STAGE.tall;
 const brief = (name) => (name.length > 24 ? name.replace(/\s*\([^)]*\)$/, '') : name); // 간판에서만 끝의 괄호를 뺀다. 온전한 이름은 근거 목록에 있다
 
+// 두 줄로 선 거리에서는 뒷줄 팻말을 올려 앞줄과 겹치지 않게 한다
+const back = (lot, all) => (all.filter((l) => l.deep > lot.deep).length < 5 ? '46px' : '0px');
+
 // AI가 부른 이름 열 개를 건물로 세우고, 흔들면 예약할 수 없는 곳이 무너진다. 단추를 거듭 누르거나, 거리를 잡고 끌거나, 휴대폰을 흔든다.
-export default function Towers({ quiz, choices, zone, area, today, pending, done, onPick, onShake, onDone, onNext, onCall, nextLabel }) {
-  const here = choices.findIndex((c) => c.slug === quiz.slug), turn = (n) => onPick(choices[(here + n + choices.length) % choices.length].slug);
-  const { names, left, fell, unsure, said, saidLeft, week, slug, text } = quiz, next = nextRun(week, today);
+export default function Towers({ quiz, zone, area, done, onDone, onNext, onAsk, nextLabel }) {
+  const { names, left, fell, unsure, said, saidLeft, week, slug, text } = quiz;
   const [state, setState] = useState(done ? 'done' : 'stand');
   const [count, setCount] = useState(done ? left : names.length);
   const [power, setPower] = useState(done ? 1 : 0);
   const [before, setBefore] = useState(null);
-  const [note, setNote] = useState('');
+  const [peek, setPeek] = useState(null); // 팻말을 눌러 들여다보는 이름
   const force = useRef({ power: 0, down: 0, side: 1, at: 0, drag: null, over: false }), timers = useRef([]), world = useRef(null), ruin = useRef(null);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   useEffect(() => { // 마우스를 따라 먼 것은 많이, 가까운 것은 적게 어긋난다
@@ -57,7 +57,7 @@ export default function Towers({ quiz, choices, zone, area, today, pending, done
   const shake = (amount) => {
     const f = force.current;
     if (f.over || state === 'done' || unsure > names.length / 2) return;
-    if (!f.power) { onShake(); setState('shake'); }
+    if (!f.power) { setState('shake'); }
     f.power = Math.min(1, f.power + amount); setPower(f.power);
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!calm) {
@@ -98,18 +98,6 @@ export default function Towers({ quiz, choices, zone, area, today, pending, done
     onPointerMove: (e) => { const d = force.current.drag; if (!d) return; d.far += Math.abs(e.clientX - d.x); d.x = e.clientX; if (d.far > 70) { d.far = 0; shake(0.05); } },
     onPointerUp: () => { force.current.drag = null; }, onPointerLeave: () => { force.current.drag = null; }, onPointerCancel: () => { force.current.drag = null; },
   };
-  const share = async () => {
-    const body = `AI에게 「${text}」라고 물었더니\n${standing.map((v) => (v.kind === 'maker' ? '▁' : '█')).join('')}\n자주 나온 ${names.length}곳 중 예약할 수 있는 곳은 ${left}곳 (측정 주 ${week}, GenRank.com)\n${location.origin}/?q=${slug}`;
-    try { if (navigator.share) await navigator.share({ text: body }); else { await navigator.clipboard.writeText(body); setNote('복사했습니다.'); } }
-    catch (e) { if (e.name !== 'AbortError') setNote(body); }
-  };
-
-  const remind = () => { // 다음 측정 날에 다시 오라고 달력이 알려 준다
-    keep({ name: '다음 측정', date: next, weekly: true, title: `「${text}」 이번 주에는 몇 곳이 남았을까`, note: `지난번에는 ${names.length}곳 중 ${left}곳이 예약할 수 있는 곳이었습니다.\n${location.origin}/?q=${slug}` });
-    setNote('일정 파일을 저장했습니다. 열면 일요일마다 알려 줍니다.');
-  };
-  const again = <p className="again-on">다음 측정은 {+next.slice(5, 7)}월 {+next.slice(8)}일 일요일. 남는 곳이 달라질 수 있습니다. <button onClick={remind}>일요일 알림 넣기</button></p>;
-
   return (
     <section className={`towers ${state} sky-${sky}`} aria-label="AI가 부른 이름 열 곳">
       <div className="stage" {...drag}>
@@ -133,51 +121,48 @@ export default function Towers({ quiz, choices, zone, area, today, pending, done
           <i className="layer front-row" />
           <i className="ride" style={{ ...both('art', art(stage, 'ride'), art('tall', 'ride')), ...box('b', here3d.ride, PHONE.ride) }} />
           <Ruin ref={ruin} />
+          {lots.map(({ v, pc, phone }) => v && (
+            <button key={`${slug}-t${pc.i}`} data-lot={pc.i} className={`tag ${v.kind}${peek === v ? ' on' : ''}`} tabIndex={state === 'done' ? 0 : -1} aria-label={`${v.name}, ${v.what}. 이유 보기`} style={{ ...both('up', stage === 'hill' ? back(pc, lots.map((l) => l.pc)) : '0px', back(phone, lots.map((l) => l.phone))), ...box('b', pc.box, phone.box) }} onClick={() => state === 'done' && setPeek(peek === v ? null : v)}><b>{v.what}</b></button>
+          ))}
         </div>
+      </div>
+      {/* 묻고 답하는 말풍선. 위에서부터 읽으면 무슨 상황인지 알 수 있다 */}
+      <div className={`chat ${stage}`}>
+        <div className="ask">
+          <p><small>내가 AI에게 물었다</small>{text}</p>
+          {state !== 'shake' && <button onClick={onAsk}>바꿔 묻기</button>}
+        </div>
+        <p className="reply" key={state}><small>AI</small>{state === 'stand' ? `이 ${names.length}곳이요!` : state === 'shake' ? '어어, 흔들지 마세요!' : fell ? '예약되는 곳인지는 안 물어보셨잖아요.' : '이번에는 다 예약되는 곳이라니까요.'}</p>
       </div>
       <div className="desk">
       <div className="asked">
-        <p><small>AI에게 물은 질문</small>{choices.length > 1 && <span className="dial"><button disabled={pending || state === 'shake'} aria-label="앞 질문" onClick={() => turn(-1)}>◀</button><i>{here + 1} / {choices.length}</i><button disabled={pending || state === 'shake'} aria-label="다음 질문" onClick={() => turn(1)}>▶</button></span>}</p>
-        <a href={`${SITE}/q/${encodeURIComponent(slug)}`} target="_blank" rel="noreferrer">{text}</a>
-        <p className="tally">{state === 'done' ? '예약할 수 있는 곳' : 'AI가 부른 이름'} <b key={count}>{count}</b>곳</p>
+        {state === 'done' ? null : state === 'shake' ? <p className="tally">남은 이름 <b key={count}>{count}</b>곳</p>
+          : <h2>이 중 내가 예약할 수 있는 {zone}{josa(zone, '은', '는')} <em>몇 곳</em>일까?</h2>}
       </div>
       {unsure > names.length / 2 ? (
         <p className="trigger" role="alert">업체 설명 {names.length}곳 중 {unsure}곳을 아직 읽지 못했습니다. GenRank 호출 한도 때문일 수 있으니 1분 뒤에 <a href="">다시 불러오세요</a>.</p>
       ) : state !== 'done' ? (
         <div className="trigger">
-          <button className="go" disabled={power >= 1} onClick={press}><span className="gauge" style={{ scale: `${power} 1` }} aria-hidden="true" /><b>{power >= 1 ? '무너지는 중' : power ? '더 흔들기' : '흔들기'}</b></button>
-          <p>예약할 수 없는 곳은 무너집니다. 단추를 거듭 누르거나, 거리를 잡고 좌우로 끌거나, 휴대폰을 흔드세요.</p>
-          {again}
-          {note && <p role="status">{note}</p>}
+          <button className="go" disabled={power >= 1} onClick={press}><span className="gauge" style={{ scale: `${power} 1` }} aria-hidden="true" /><b>{power >= 1 ? '무너지는 중' : power ? '더 흔들기' : '흔들어서 확인하기'}</b></button>
+          <p>{power ? '단추를 거듭 누르거나, 거리를 잡고 끌거나, 휴대폰을 흔드세요.' : '병원이 아닌 이름은 무너집니다.'}</p>
         </div>
       ) : (
         <div className="verdict" role="status">
-          <h2>{fell ? <>{names.length}곳 중 예약할 수 있는 곳은 <em>{left}곳</em></> : <>아무리 흔들어도 <em>{left}곳</em> 그대로</>}</h2>
-          <p>{fell ? `AI가 이 이름들을 ${said}번 부르는 동안 예약할 수 있는 곳은 ${saidLeft}번 나왔습니다. 무너진 ${fell}곳은 회사, 제품, 시술, 앱 이름입니다.` : '이 질문의 답에는 회사나 제품이 섞이지 않았습니다.'}{unsure > 0 && ` ${unsure}곳은 설명으로 가릴 수 없어 세지 않았습니다.`}{before && ` 지난번(${before.week}) 확인 때는 ${before.left}곳이었습니다.`}</p>
-          <div className="acts">
-            <button className="go" onClick={onNext}>{nextLabel}</button>
-            <button onClick={onCall}>바로 비교하기</button>
-            <button onClick={share}>이 결과 보내기</button>
-          </div>
-          {note && <p role="status">{note}</p>}
-          {again}
+          {peek ? (
+            <div className="why" key={peek.slug}>
+              <h2>{peek.name}<small>{peek.what}</small></h2>
+              <p>{peek.text || 'GenRank에 설명이 없어 가릴 수 없습니다.'} 이 질문의 답 {peek.trials}건 중 {peek.mentions}건에 나왔습니다. <a href={`${SITE}/e/${encodeURIComponent(peek.slug)}`} target="_blank" rel="noreferrer">GenRank 원본</a></p>
+            </div>
+          ) : (
+            <div>
+              <h2>{fell ? <>{names.length}곳 중 예약할 수 있는 곳은 <em>{left}곳</em></> : <>아무리 흔들어도 <em>{left}곳</em> 그대로</>}</h2>
+              <p>{fell ? `AI가 이름을 ${said}번 부르는 동안 예약할 수 있는 곳은 ${saidLeft}번 나왔습니다. 팻말을 누르면 왜 무너졌는지 나옵니다.` : '회사나 제품이 섞이지 않았습니다. 팻말을 누르면 어떤 곳인지 나옵니다.'}{before && ` 지난번(${before.week})에는 ${before.left}곳이었습니다.`} <a href={`${SITE}/q/${encodeURIComponent(slug)}`} target="_blank" rel="noreferrer">GenRank 원본</a></p>
+            </div>
+          )}
+          <button className="go" onClick={onNext}>{nextLabel}</button>
         </div>
       )}
       </div>
-      <details className="proof">
-        <summary>{state === 'done' ? '왜 그런지 이름마다 근거 보기' : `${names.length}곳의 근거 보기`}</summary>
-        <p>AI 서비스들에 「{text}」라고 물은 4주 동안의 답에서 자주 나온 {names.length}곳 중, 진료를 예약할 수 있는 곳은 <b>{left}곳</b>이고 회사, 제품, 시술, 앱 이름은 {fell}곳입니다. AI가 이 이름들을 부른 횟수로 세면 {said}번 중 예약할 수 있는 곳은 <b>{saidLeft}번</b>입니다.{quiz.twins.map(([a, b]) => ` 「${a}」와 「${b}」는 설명으로 보아 같은 곳일 수 있습니다.`)}</p>
-        <ul>
-          {names.map((v) => (
-            <li key={v.slug}>
-              <a href={`${SITE}/e/${encodeURIComponent(v.slug)}`} target="_blank" rel="noreferrer">{v.name}</a>
-              <span>답 {v.trials}건 중 {v.mentions}건</span><b className={v.kind}>{KIND[v.kind]}</b>
-              <p>{v.text || (v.read ? 'GenRank에 설명이 없습니다.' : '설명을 아직 읽지 못했습니다. 잠시 뒤 다시 열면 채워집니다.')}</p>
-            </li>
-          ))}
-        </ul>
-        <p className="source">구분은 GenRank의 업체 설명을 이 게임의 규칙으로 나눈 것이며 진료 평가가 아닙니다. 「브랜드」는 제품 상표로도 읽힙니다. 4주 누적, 측정 주 {week} · <a href={`${SITE}/q/${encodeURIComponent(slug)}`} target="_blank" rel="noreferrer">GenRank.com 질문 원본</a></p>
-      </details>
     </section>
   );
 }

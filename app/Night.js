@@ -18,20 +18,20 @@ const Cost = ({ n }) => <span className="cost"><span className="sr">퓨즈 {n}</
 const Cells = ({ n, of = NIGHT.cell }) => <span className="cells"><span className="sr">전지 {of}칸 중 {n}칸</span>{Array.from({ length: of }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}</span>;
 
 // 세 번째 걸음. 고른 세 곳을 밤새 이어 두고, 조사한 병원의 실제 기록을 수첩에 적는다.
-export default function Night({ map, notes, info, start, pool, keep: first, seen, hard, guided, sound, toggle, onExit, onDawn, onCall, onAgain }) {
+export default function Night({ map, notes, info, brief, news, start, pool, keep: first, seen, hard, guided, sound, toggle, onExit, onDawn, onCall, onAgain }) {
   const [keep, setKeep] = useState(first);
-  const [phase, setPhase] = useState('pick');
+  const [phase, setPhase] = useState(brief.length ? 'talk' : 'pick');
+  const [line, setLine] = useState(0);
   const [s, setS] = useState(() => initial(start, first, { hard }));
   const [sel, setSel] = useState(first[0]);
   const [aim, setAim] = useState(null); // 목록에서 가리키는 길을 지도에서도 밝힌다
   const [fx, setFx] = useState(null);
   const [guide, setGuide] = useState(guided);
   const [paused, setPaused] = useState(false);
-  const [note, setNote] = useState('');
   const board = useRef(null);
 
   const at = Object.fromEntries(map.nodes.map((v, i) => [v.id, { ...v, no: i + 1 }]));
-  const pick = phase === 'pick', on = lit(s), up = alive(s), here = at[sel];
+  const talk = phase === 'talk', pick = phase !== 'play', on = lit(s), up = alive(s), here = at[sel];
   const playing = phase === 'play' && !s.done;
   const facts = (id) => notes[at[id].slug] || {};
   const pair = (k) => k.split('|').map((id) => `${at[id].no}. ${at[id].name}`).join(' ↔ ');
@@ -70,7 +70,7 @@ export default function Night({ map, notes, info, start, pool, keep: first, seen
   useEffect(() => { setMood(!playing ? 'calm' : s.threat?.count === 1 ? 'danger' : 'battle'); return () => setMood('calm'); }, [playing, s.threat?.count]);
   useEffect(() => () => hush(), []);
 
-  const tip = pick ? PICK : guide && playing ? coach(advise(map, s), sel, (id) => at[id].no, Object.keys(s.cells)) : null;
+  const tip = talk ? brief[line] : pick ? PICK : guide && playing ? coach(advise(map, s), sel, (id) => at[id].no, Object.keys(s.cells)) : null;
   useEffect(() => { if (tip) speak(tip); }, [tip?.text]);
   useEffect(() => { document.querySelector('.moves .hint')?.scrollIntoView({ block: 'nearest' }); }, [tip?.press]);
   const hint = (name) => (tip?.press === name ? ' hint' : '');
@@ -92,14 +92,8 @@ export default function Night({ map, notes, info, start, pool, keep: first, seen
   const known = !pick && s.scanned.includes(sel), f = facts(sel);
   const won = up.map((id) => at[id]);
 
-  const share = async () => {
-    const text = `AI가 부른 ${info.name}을 아침까지 지키기${hard ? ' (깊은 밤)' : ''}\n${mine.map((id) => (s.cells[id] ? '█' : '▁')).join('')} 3곳 중 ${won.length}곳\n${location.origin}/?c=${encodeURIComponent(info.category)}`;
-    try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); setNote('복사했습니다.'); } }
-    catch (e) { if (e.name !== 'AbortError') setNote(text); }
-  };
-
   return (
-    <div className={`ops w${pick ? 0 : watch(s)}${s.threat?.count === 1 && !s.done ? ' danger' : ''}${s.done && won.length ? ' dawn' : ''}`}>
+    <div className={`ops${talk ? ' telling' : ''} w${pick ? 0 : watch(s)}${s.threat?.count === 1 && !s.done ? ' danger' : ''}${s.done && won.length ? ' dawn' : ''}`}>
       <header className="hud">
         <ol className="aims" aria-label="아침까지 지킬 곳">
           {mine.map((id) => <li key={id} className={pick ? '' : !s.cells[id] ? 'down' : on.has(id) ? 'ok' : 'off'}><button onClick={() => setSel(id)}>{at[id].no}. {at[id].name}</button><Cells n={pick ? NIGHT.cell : s.cells[id]} of={room(s, id)} /></li>)}
@@ -122,9 +116,10 @@ export default function Night({ map, notes, info, start, pool, keep: first, seen
         </div>
         {tip && (
           <div className="coach" role="status">
-            <Face who="hq" />
+            <Face who={tip.who || 'hq'} />
             <div key={tip.text}><p>{tip.text}</p></div>
-            {!pick && <button className="ghost" onClick={() => { setGuide(false); hush(); }}>혼자 하기</button>}
+            {talk && <button className="ghost" autoFocus key={line} onClick={() => { beep('click'); line + 1 < brief.length ? setLine(line + 1) : setPhase('pick'); }}>다음</button>}
+            {!pick && <button className="ghost" onClick={() => { setGuide(false); hush(); }}>안내 끄기</button>}
           </div>
         )}
         {fx?.hit && !fx.hit.blocked && <div key={`f${fx.id}`} className="flash" />}
@@ -135,7 +130,7 @@ export default function Night({ map, notes, info, start, pool, keep: first, seen
             <p><b>{s.threat.count}시간 뒤 끊깁니다</b>{pair(s.threat.k)}</p>
             <button className={`act${hint('guard')}`} title="단축키 D" disabled={s.left < price(s, 'guard')} onClick={() => run('guard')}>막기<Cost n={price(s, 'guard')} /></button>
           </div>
-        ) : playing && <p className="legend"><i className="found" />이을 수 있는 길<i className="detour" />우회로<i className="route" />이은 길</p>}</div>
+        ) : null}</div>
       </main>
 
       <aside className="panel">
@@ -191,13 +186,9 @@ export default function Night({ map, notes, info, start, pool, keep: first, seen
                   <a href={`${SITE}/e/${encodeURIComponent(at[id].slug)}`} target="_blank" rel="noreferrer">GenRank 원본</a></li>;
               })}
             </ul>
-            {won.length ? <button className="end ready" onClick={() => onCall(won.map((v) => v.slug))}>지킨 곳 비교하고 전화 준비</button> : <button className="end ready" onClick={() => onAgain(hard)}>다시 지키기</button>}
-            <div className="more">
-              {won.length ? <button onClick={() => onAgain(hard)}>{won.length === 3 ? '다시 하기' : '다시 지키기'}</button> : <button onClick={() => onCall([])}>비교표로 가기</button>}
-              {won.length === 3 && !hard && <button onClick={() => onAgain(true)}>더 깊은 밤</button>}
-              <button onClick={share}>결과 보내기</button>
-            </div>
-            {note && <p className="shared" role="status">{note}</p>}
+            {news && won.length > 0 && <p className="found"><b>밤사이 알아낸 것</b>{news.text} <a href={`${SITE}/c/${info.category}`} target="_blank" rel="noreferrer">GenRank 원본</a></p>}
+            {won.length ? <button className="end ready" onClick={() => onCall(won.map((v) => v.slug))}>아침이다, 전화 준비하기</button> : <button className="end ready" onClick={() => onAgain(hard)}>다시 지키기</button>}
+            {won.length > 0 && <button className="again" onClick={() => onAgain(won.length === 3)}>{won.length === 3 ? '적이 더 빠른 밤에 도전하기' : '세 곳 다 지킬 때까지 다시'}</button>}
             <p className="source">연락 끊김은 게임 속 결과이며 실제 병원과 관계가 없습니다.</p>
           </div>
         </div>
@@ -210,7 +201,7 @@ export default function Night({ map, notes, info, start, pool, keep: first, seen
             <button className="end ready" autoFocus onClick={() => setPaused(false)}>계속하기</button>
             {!pick && <button className="again" onClick={() => { setPhase('pick'); setPaused(false); setFx(null); setS(initial(start, keep, { hard })); }}>지킬 곳부터 다시</button>}
             <button className="again" onClick={() => { setGuide(!guide); setPaused(false); }}>한 수씩 안내 {guide ? '끄기' : '켜기'}</button>
-            <button className="again" onClick={onExit}>처음 화면</button>
+            <button className="again" onClick={onExit}>거리로 돌아가기</button>
           </div>
         </div>
       )}
