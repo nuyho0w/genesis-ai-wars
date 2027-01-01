@@ -30,7 +30,7 @@ export default async function Brand({ params }) {
       {meta}
       {o.entity.description && <p>{o.entity.description}</p>}
       <p><a href={`/c/${encodeURIComponent(category.key)}`}>{category.name_ko}</a> {category.total}곳 중 <b>{category.rank}위</b>. AI 답변에 나온 횟수이며 품질이나 진료 평가가 아닙니다.</p>
-      <p><a className="cta" href={`https://map.naver.com/p/search/${encodeURIComponent(o.entity.name)}`}>지도에서 찾기</a> {o.entity.website && <a href={o.entity.website} rel="nofollow">공식 사이트</a>} <a href={`/?c=${encodeURIComponent(category.key)}`}>게임에서 보기</a></p>
+      <p><a className="cta" href={`https://map.naver.com/p/search/${encodeURIComponent(o.entity.name)}`}>지도에서 찾기</a> {o.entity.website && <a href={/^https?:\/\//i.test(o.entity.website) ? o.entity.website : `https://${o.entity.website}`} rel="nofollow">공식 사이트</a>} <a href={`/?c=${encodeURIComponent(category.key)}`}>게임에서 보기</a></p>
       <h2>AI별로 나온 횟수</h2>
       {meta}
       {row ? <table><tbody>{d.matrix.surfaces.map((s) => {
