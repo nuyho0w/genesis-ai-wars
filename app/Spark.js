@@ -6,7 +6,7 @@ import { FRAME } from './Town';
 const rand = (a, b) => a + Math.random() * (b - a);
 const out = (t) => 1 - (1 - t) ** 3;
 const clamp = (t) => Math.min(1, Math.max(0, t));
-const on = ([p, q, r], t) => ({ x: (1 - t) ** 2 * p.x + 2 * (1 - t) * t * q.x + t * t * r.x, y: (1 - t) ** 2 * p.y + 2 * (1 - t) * t * q.y + t * t * r.y });
+const on = (way, t) => { const u = clamp(t) * (way.length - 1), i = Math.min(way.length - 2, Math.floor(u)), a = way[i], b = way[i + 1]; return { x: a.x + (b.x - a.x) * (u - i), y: a.y + (b.y - a.y) * (u - i) }; };
 const GOLD = '255,206,120', FIRE = '255,122,48', RED = '255,70,52', GREEN = '132,226,150', WHITE = '255,246,224';
 
 function glow(g, x, y, r, rgb, a) {
@@ -41,7 +41,7 @@ export default function Spark({ fx, geo }) {
         if (big && Math.random() < 0.7) me.bits.push({ x: head.x, y: head.y, vx: rand(-40, 40), vy: rand(-60, 10), life: rand(0.3, 0.6), age: 0, rgb, w: rand(1, 2) });
       });
       if (!big) return;
-      const hit = once(() => burst(way()[2], 26, rgb, 240, 50));
+      const hit = once(() => burst(on(way(), 1), 26, rgb, 240, 50));
       add(at + len * 0.82, 620, (g, t) => { hit(); const n = G().node(k.startsWith(`${from}|`) ? k.split('|')[1] : k.split('|')[0]); ring(g, n, 20 + 95 * out(t), 7 * (1 - t), `rgba(${rgb},${1 - t})`); glow(g, n.x, n.y - 24, 120 * (1 - t * 0.5), rgb, 0.75 * (1 - t)); });
     };
 
@@ -74,8 +74,8 @@ export default function Spark({ fx, geo }) {
       const snap = once(() => burst(on(G().arc(k), 0.5), 54, RED, 360, 90));
       add(at + 60, 1100, (g, t) => {
         snap();
-        const [p, q, r] = G().arc(k), fall = 190 * t * t, m = on([p, q, r], 0.5), c = `rgba(${RED},${1 - t})`;
-        for (const [e, side] of [[p, -1], [r, 1]]) { const tip = { x: m.x + side * 16 + side * 34 * t, y: m.y + fall }, bend = { x: (e.x + q.x) / 2, y: (e.y + q.y) / 2 + fall * 0.5 }; trace(g, [e, bend, tip], 0, 1, 6 * (1 - t) + 1, c); if (t < 0.5) glow(g, tip.x, tip.y, 24, RED, 1 - 2 * t); }
+        const arc = G().arc(k), fall = 190 * t * t, m = on(arc, 0.5), c = `rgba(${RED},${1 - t})`;
+        for (const [e, near, side] of [[on(arc, 0), on(arc, 0.25), Math.sign(on(arc, 0).x - m.x) || -1], [on(arc, 1), on(arc, 0.75), Math.sign(on(arc, 1).x - m.x) || 1]]) { const tip = { x: m.x + side * (16 + 34 * t), y: m.y + fall }, bend = { x: near.x, y: near.y + fall * 0.5 }; trace(g, [e, bend, tip], 0, 1, 6 * (1 - t) + 1, c); if (t < 0.5) glow(g, tip.x, tip.y, 24, RED, 1 - 2 * t); }
       });
     }
     const way = fx.route || (Array.isArray(fx.end) && fx.end.length > 1 && fx.end);

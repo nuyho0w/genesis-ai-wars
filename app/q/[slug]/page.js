@@ -14,7 +14,7 @@ const read = async (slug) => {
   return { ...d, roster: roster(d.often, about) };
 };
 const load = async (params) => soon(read(decodeURIComponent((await params).slug)));
-const KIND = { place: '예약할 수 있는 곳', maker: '회사·제품', unknown: '확인 안 됨' };
+const KIND = { place: '예약할 수 있는 곳', maker: '진료하는 곳이 아님', unknown: '확인 안 됨' };
 const summary = (d) => (d.roster ? `자주 나온 ${d.roster.names.length}곳 중 예약할 수 있는 곳은 ${d.roster.left}곳. 이름마다 GenRank 설명과 근거 링크를 답니다.` : d.often[0] ? `4주 동안 「${d.often[0].name}」 ${d.often[0].mentions}회, AI ${d.models.length}곳의 답을 그대로 비교합니다.` : `AI ${d.models.length}곳의 답을 비교합니다.`);
 
 export async function generateMetadata({ params }) {

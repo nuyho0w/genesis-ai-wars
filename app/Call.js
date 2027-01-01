@@ -7,7 +7,7 @@ const SITE = 'https://www.genrank.com/ko-kr';
 const ASK = ['전체 비용이 어느 범위인지', '추가 비용이 생기는 경우', '진료를 맡는 의사가 누구인지', '가장 빠른 예약 날짜'];
 
 // 결과 다음에 할 일: 두 곳을 나란히 보고, 물을 것을 골라 전화 일정으로 저장한다.
-export default function Call({ places, seen = {}, week, saved: given, toggle: change }) {
+export default function Call({ places, seen = {}, week, note: from, saved: given, toggle: change }) {
   const own = useShortlist();
   const [saved, toggle] = given ? [given, change] : own;
   const [pair, setPair] = useState([0, Math.min(1, places.length - 1)]);
@@ -33,6 +33,7 @@ export default function Call({ places, seen = {}, week, saved: given, toggle: ch
   return (
     <section className="call" id="call">
       <h2>전화하기 전에 두 곳 비교</h2>
+      {from && <p className="from">{from}</p>}
       <div className="pair">
         {pair.slice(0, places.length).map((v, i) => (
           <label key={i}><span>{i ? '둘째' : '첫째'}</span>

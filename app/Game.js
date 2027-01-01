@@ -32,13 +32,18 @@ function Cutscene({ title, lines, sky, onDone, onSkip }) {
 }
 
 // 게임을 하지 않아도 바로 읽는 결과와 근거, 다른 구역으로 가는 길
-function Today({ news, info, zones, travel }) {
+function Today({ news, info, zones, travel, pick }) {
   return (
     <div className="today">
       {news && (
         <section>
           <h2>오늘의 발견</h2>
           <p className="fact">{news.text}</p>
+          {news.more && <p>{news.more}</p>}
+          {news.rows && <ul className="polls">{news.rows.map((r) => <li key={r.slug} className={r.slug === news.best ? 'best' : ''}>
+            <button onClick={() => pick(r.slug)}>{r.text}</button>
+            <span aria-hidden="true">{Array.from({ length: r.all }, (_, i) => <i key={i} className={i < r.left ? 'up' : ''} />)}</span><b>{r.all}곳 중 {r.left}곳</b>
+            <a className="src" href={`${SITE}/q/${encodeURIComponent(r.slug)}`}>GenRank 원본</a></li>)}</ul>}
           {news.refs.length > 0 && <ul>{news.refs.map((r) => <li key={r.slug}><a href={`/b/${encodeURIComponent(r.slug)}`}>{r.name}</a> <a className="src" href={`${SITE}/e/${encodeURIComponent(r.slug)}`}>GenRank 원본</a></li>)}</ul>}
         </section>
       )}
@@ -87,6 +92,7 @@ export default function Game({ map, found, quiz, choices, places, campaign, dail
   if (screen.name === 'title') {
     // 처음에는 튜토리얼과 교범만 보인다
     const start = () => go(save.seen ? 'intro' : 'prologue', { n: 1 });
+    const turn = (slug) => { beep('scan'); scrollTo?.(0, 0); document.querySelector('.scene')?.scrollTo({ top: 0, behavior: 'smooth' }); travel(() => router.push(`/?c=${info.category}&q=${slug}`)); };
     const today = () => { write({ ...save, streak: streak(save.streak, info.date) }); go('daily'); };
     const menu = !daily ? [['작전 교범', () => router.push('/rules')]] : needsTutorial
       ? [['작전 시작', start], ['작전 교범', () => go('demo')]]
@@ -105,7 +111,7 @@ export default function Game({ map, found, quiz, choices, places, campaign, dail
             <p className="hook"><b>AI가 부른 {info.name} 10곳,<br /><em>예약할 수 있는 곳</em>만 남겨라</b><span>AI가 알려 준 {info.name}에 내일 전화하려는 밤, 걸기 전에 확인하세요</span></p>
           </div>
           {quiz ? <Towers quiz={quiz} choices={choices} zone={info.name} pending={pending}
-            onPick={(slug) => { beep('scan'); travel(() => router.push(`/?c=${info.category}&q=${slug}`)); }}
+            onPick={turn}
             nextLabel={daily ? `${info.name} 답변망 잇기` : '치과 구역에서 작전하기'} onNext={!daily ? () => router.push('/') : needsTutorial ? start : today} />
             : <p className="towers notice">이 질문의 답을 아직 읽지 못했습니다. <a href="">다시 불러오기</a></p>}
           <nav className="menu">
@@ -113,8 +119,8 @@ export default function Game({ map, found, quiz, choices, places, campaign, dail
               <button key={name} onClick={run} onPointerEnter={() => beep('tick')}><b>{name}</b></button>
             ))}
           </nav>
-          <Call places={places} seen={seen} week={info.to} saved={saved} toggle={keep} />
-          <Today news={news} info={info} zones={zones} travel={(key) => { beep('start'); travel(() => router.push(`/?c=${key}`)); }} />
+          <Call places={places} seen={seen} week={info.to} saved={saved} toggle={keep} note={quiz && (quiz.left ? `「${quiz.text}」에서 남은 ${quiz.left}곳이 먼저 나오고, 그다음은 ${info.name} 답에 자주 나온 곳입니다.` : `「${quiz.text}」에는 예약할 수 있는 곳이 없어, ${info.name} 답 전체에서 자주 나온 곳을 넣었습니다.`)} />
+          <Today news={news} info={info} zones={zones} travel={(key) => { beep('start'); travel(() => router.push(`/?c=${key}`)); }} pick={turn} />
         </div>
         {pending && <p className="transit" role="status">구역을 옮기는 중</p>}
         {list && (
@@ -137,12 +143,12 @@ export default function Game({ map, found, quiz, choices, places, campaign, dail
   if (screen.name === 'select') view = (
     <section className="scene select">
       <Town fill className="town" lit={ALL.slice(0, total)} aria-hidden="true" />
-      <div className="sheet log">
-        <h1>작업 일지</h1>
+      <div className="route-map">
+        <h1>작전 지도</h1>
         <p>별 {total} / 15. 별을 얻을 때마다 동네에 불이 켜집니다.</p>
         <ol className="chapters">
           {CHAPTERS.map((c) => (
-            <li key={c.n}>
+            <li key={c.n} className={save[c.n] > 0 ? 'on' : ''}>
               <button disabled={!open(c.n) || !campaign[c.n - 1]} autoFocus={c.n === next} className={c.n === next ? 'next' : ''} onClick={() => go('intro', { n: c.n })}>
                 <small>{c.n}</small><b>{c.title}</b><span>{!campaign[c.n - 1] ? '오늘 데이터로는 만들 수 없음' : open(c.n) ? c.goal : '앞 장을 깨면 열립니다'}</span>
                 <em aria-label={`별 ${save[c.n] || 0}개`}>{'★'.repeat(save[c.n] || 0)}{'☆'.repeat(3 - (save[c.n] || 0))}</em>

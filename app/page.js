@@ -1,9 +1,10 @@
 import { CATEGORY, graph, matrix, profiles, questions, soon, zones } from '../lib/genrank';
-import { facts, reach, splits } from '../lib/facts.mjs';
-import { roster, wreck } from '../lib/kind.mjs';
-import { ask, choices } from '../lib/tower';
+import { facts, reach, splits, spread } from '../lib/facts.mjs';
+import { roster, twins, wreck } from '../lib/kind.mjs';
+import { ask, choices, survey } from '../lib/tower';
 import { buildMap, mission } from '../lib/recovery.mjs';
 import { CHAPTERS, pick } from '../lib/campaign.mjs';
+import { after } from 'next/server';
 import Game from './Game';
 
 export const dynamic = 'force-dynamic';
@@ -12,12 +13,14 @@ export const dynamic = 'force-dynamic';
 const memo = new Map();
 
 export async function generateMetadata({ searchParams }) {
-  const { c } = await searchParams;
+  const { c, q } = await searchParams;
   const found = c && (await zones()).find((z) => z.key === c);
   const url = found && found.key !== CATEGORY ? `/?c=${encodeURIComponent(found.key)}` : '/';
   const name = found?.name_ko || (await zones()).find((z) => z.key === CATEGORY)?.name_ko || '';
   const title = `AI가 부른 ${name} 10곳, 예약할 수 있는 곳만 남기기`;
   const description = 'AI 답에 자주 나온 이름 열 개를 건물로 세우고, 진료를 예약할 수 없는 곳을 무너뜨린 뒤 남은 곳을 길로 잇는 게임. GenRank.com 측정 데이터와 근거 링크를 함께 봅니다.';
+  const quiz = q && choices(CATEGORY).find((x) => x.slug === q);
+  if (quiz) return { title: `「${quiz.text}」 AI가 부른 곳 중 예약할 수 있는 곳`, description: `AI에게 「${quiz.text}」라고 물은 4주 동안의 답에서 자주 나온 이름을 건물로 세우고, 예약할 수 없는 회사와 제품을 무너뜨립니다.`, alternates: { canonical: `/q/${q}` } };
   return { title, description, alternates: { canonical: url }, openGraph: { title, description, url } };
 }
 
@@ -53,8 +56,12 @@ export default async function Page({ searchParams }) {
   // 오늘 보여 줄 발견 하나. 날마다 다음 것으로 넘어간다.
   const found = [...splits(m), ...facts(full)];
   const day = Math.floor(Date.parse(today) / 864e5);
-  const news = found.length ? found[day % found.length] : null;
+  // 질문 네 개를 합친 사실이 먼저다. 아직 저장된 응답이 없으면 뒤에서 읽어 두고 다음 방문 때 보인다
+  const poll = category === CATEGORY ? survey().catch(() => null) : null;
+  after(() => poll);
+  const news = spread(poll && await Promise.race([poll, new Promise((done) => setTimeout(done, 1500))]), info.name) || (found.length ? found[day % found.length] : null);
   const quiz = asked?.often.length ? { ...roster(asked.often, about), slug: asked.slug, text: asked.text, week: asked.week } : null;
+  if (quiz) quiz.twins = twins(quiz.names);
   // 비교할 곳: 이 질문에서 살아남은 곳이 먼저, 모자라면 구역에서 자주 나온 곳
   const places = [...(quiz?.names || []).filter((v) => v.kind === 'place').map((v) => ({ slug: v.slug, name: v.name, said: `이 질문의 답 ${v.trials}건 중 ${v.mentions}건` })), ...map.nodes.filter((v) => !v.out).map(({ slug, name, answers }) => ({ slug, name, said: `${info.name} 답 ${answers}건` }))]
     .filter((v, i, all) => all.findIndex((x) => x.slug === v.slug) === i).slice(0, 10).map((v) => ({ ...v, site: about[v.slug]?.site || '' }));

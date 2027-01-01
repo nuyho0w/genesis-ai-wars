@@ -16,6 +16,7 @@ import { ENDING, REPORT, briefing } from '../lib/story.mjs';
 const SITE = 'https://www.genrank.com/ko-kr';
 
 // 결과를 읽기 시작할 곳에 초점을 두되 화면을 아래로 밀지 않는다.
+const Cost = ({ n }) => <span className="cost"><span className="sr">자원 {n}</span>{Array.from({ length: n }, (_, i) => <i key={i} />)}</span>;
 const focusTop = (el) => el?.focus({ preventScroll: true });
 
 // 결과 점수는 0부터 올라간다.
@@ -113,7 +114,8 @@ export default function Mission({ map, found = [], places = [], goal, start, bes
   const edges = Object.entries({ ...map.links, ...map.bypass }).flatMap(([k, l]) => {
     if (!owns(k) && !visible(s, l)) return [];
     const kind = s.threat?.k === k ? 'risk' : onRoute.has(k) ? 'route' : owns(k) ? 'open' : l.domain ? 'detour' : 'found';
-    return [{ k, a: l.a, b: l.b, kind, answers: strength(map, k), hot: l.a === sel || l.b === sel, aim: aim === k, safe: s.locked.includes(k) }];
+    return [{ k, a: l.a, b: l.b, kind, answers: strength(map, k), hot: l.a === sel || l.b === sel, aim: aim === k, safe: s.locked.includes(k),
+      act: !owns(k) && (l.a === sel || l.b === sel) && { type: l.domain ? 'bypass' : 'repair', name: l.domain ? '우회' : '복구', cost: COST[l.domain ? 'bypass' : 'repair'], can: !s.done && s.left >= COST[l.domain ? 'bypass' : 'repair'] } }];
   });
   const result = { win: !!route, got: points.got.length, bonus: bonus.length, used: rules.budget - s.left, best, lost: s.lost };
   const won = marks(result);
@@ -175,7 +177,7 @@ export default function Mission({ map, found = [], places = [], goal, start, bes
       <main className="board">
         <div className="table3d" ref={board}>
           <Board nodes={nodes} edges={edges} fx={fx} focus={phase === 'story' ? lines[line].focus : null} hint={pointAt} onSelect={setSel}
-            threat={s.threat} />
+            onAct={demo ? () => {} : run} threat={s.threat} />
         </div>
         {guide && !demo && phase === 'play' && !s.done && (
           <div className="coach" role="status">
@@ -197,20 +199,20 @@ export default function Mission({ map, found = [], places = [], goal, start, bes
         {fx?.banner && <p key={`b${fx.id}`} className={`banner ${fx.banner[0]}`} role="status">{fx.banner[1]}</p>}
         <div className="slot">{s.threat && !s.done ? (
           <div className="alert" role="alert">
-            <Face who="foe" talking />
+            <i className="siren" aria-hidden="true" />
             <p><b>{s.threat.count}번 더 움직이면 끊깁니다</b>{s.threat.k.split('|').map((id) => `${at[id].no}. ${at[id].name}`).join(' ↔ ')} · 세기 {strength(map, s.threat.k)}</p>
-            <button className="act" disabled={s.left < guardCost(s)} onClick={() => run('guard', null, ends(s.threat.k))}>방어 <b>-{guardCost(s)}</b></button>
+            <button className="act" disabled={s.left < guardCost(s)} onClick={() => run('guard', null, ends(s.threat.k))}>방어<Cost n={guardCost(s)} /></button>
           </div>
         ) : (
-          <p className="legend"><i className="found" />이을 수 있는 길<i className="detour" />우회로<i className="route" />이은 길<span>가는 길부터 끊깁니다</span></p>
+          <p className="legend"><i className="found" />이을 수 있는 길<i className="detour" />우회로<i className="route" />이은 길<span>지도의 누름판을 눌러도 이어집니다</span></p>
         )}</div>
       </main>
 
       <aside className="panel">
         <h3><span>{at[sel].no}</span>{at[sel].name}</h3>
-        {at[sel].out ? <p className="fallen">진료를 보지 않는 회사나 제품입니다. 무너져서 길을 놓을 수 없습니다.</p>
+        {at[sel].out ? <p className="fallen">진료를 보지 않는 회사, 제품, 시술, 앱 이름입니다. 무너져서 길을 놓을 수 없습니다.</p>
           : <p className="sum">{info.name} 답 {at[sel].answers}건에 나온 곳 <a href={`${SITE}/e/${encodeURIComponent(at[sel].slug)}`} target="_blank" rel="noreferrer">GenRank 원본</a></p>}
-        {!scanned && !at[sel].out && <button className={`act big${press?.type === 'scan' ? ' hint' : ''}`} title="단축키 S" disabled={s.left < COST.scan} onClick={scan}>조사해서 모든 길 보기 <b>-{COST.scan}</b></button>}
+        {!scanned && !at[sel].out && <button className={`act big${press?.type === 'scan' ? ' hint' : ''}`} title="단축키 S" disabled={s.left < COST.scan} onClick={scan}>조사해서 모든 길 보기<Cost n={COST.scan} /></button>}
         <ul className="moves" key={sel}>
           {near.map(([k, l]) => {
             const type = l.domain ? 'bypass' : 'repair';
@@ -218,7 +220,7 @@ export default function Mission({ map, found = [], places = [], goal, start, bes
               <li key={k} onPointerEnter={() => setAim(k)} onPointerLeave={() => setAim(null)}>
                 <button className="who" onClick={() => setSel(l.a === sel ? l.b : l.a)}>{other(l).no}. {other(l).name}<small>{l.domain ? `같은 출처 ${l.domain}` : `함께 나온 답 ${l.answers}건`}</small></button>
                 {owns(k) ? <span className="linked">{s.locked.includes(k) ? '잠금' : '이음'}</span>
-                  : <button className={`act${hinted(k, type)}`} disabled={s.left < COST[type]} onClick={() => run(type, k)}>{l.domain ? '우회' : '복구'} <b>-{COST[type]}</b></button>}
+                  : <button className={`act${hinted(k, type)}`} disabled={s.left < COST[type]} onClick={() => run(type, k)}>{l.domain ? '우회' : '복구'}<Cost n={COST[type]} /></button>}
               </li>
             );
           })}
@@ -252,7 +254,7 @@ export default function Mission({ map, found = [], places = [], goal, start, bes
             <div className="more">
               {chapter && route && <button onClick={reset}>다시 도전</button>}
               <button onClick={share}>결과 보내기</button>
-              <button onClick={onExit}>{chapter ? '작업 일지로' : '처음 화면'}</button>
+              <button onClick={onExit}>{chapter ? '작전 지도로' : '처음 화면'}</button>
             </div>
             {shared && <p className="shared" role="status">{shared}</p>}
             {!demo && keep && route && (
@@ -284,7 +286,7 @@ export default function Mission({ map, found = [], places = [], goal, start, bes
             <button className="end ready" autoFocus onClick={() => setPaused(false)}>계속하기</button>
             <button className="again" onClick={reset}>처음부터</button>
             {chapter && !tutorial && <button className="again" onClick={() => { setGuide(!guide); setPaused(false); }}>안내 {guide ? '끄기' : '켜기'}</button>}
-            <button className="again" onClick={onExit}>{chapter ? '작업 일지로' : '처음 화면'}</button>
+            <button className="again" onClick={onExit}>{chapter ? '작전 지도로' : '처음 화면'}</button>
           </div>
         </div>
       )}

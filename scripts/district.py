@@ -1,5 +1,5 @@
 """작전판의 동네를 Blender(bpy)로 모델링해 public/district와 lib/district.json에 넣는다.
-사용: python scripts/district.py [--draft] [--ruins]   (numpy, Pillow 필요)
+사용: python scripts/district.py [--draft] [--ruins | --light]   (numpy, Pillow 필요)
 base: 전기가 나간 동네 전체. lit0~13: 그 건물의 불만 켠 그림(검은 바탕, 화면에서 더한다). ruin0~13: 그 건물이 무너진 자리를 덮는 그림."""
 import json, math, pathlib, random, sys, tempfile
 import bpy, numpy as np
@@ -14,7 +14,7 @@ DRAFT = '--draft' in sys.argv
 TMP = pathlib.Path(tempfile.mkdtemp())
 # 화면 좌표는 작전판 SVG(1000×700)와 같다. 그림은 그보다 넓게 그려 어떤 화면 비율에서도 가장자리가 빈 채 보이지 않는다.
 VIEW = (-300, -225, 1600, 1060); K = 0.55 if DRAFT else 1.5
-LOTS, R = 14, 10.0
+LOTS, R, TALL = 14, 10.0, 8.0
 HAZE = np.array([0.040, 0.062, 0.088])
 
 def disc(m, r0, r1, z, sides=160, a0=0, a1=math.tau):
@@ -27,7 +27,7 @@ def disc(m, r0, r1, z, sides=160, a0=0, a1=math.tau):
     o = bpy.data.objects.new('d', me); bpy.context.collection.objects.link(o); return o
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 6
+sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 12; sc.cycles.diffuse_bounces = 8  # 벽과 길에서 튄 빛까지 따라간다
 sc.render.resolution_x, sc.render.resolution_y = round(VIEW[2] * K), round(VIEW[3] * K)
 sc.view_settings.view_transform = 'Raw'; sc.view_layers[0].use_pass_mist = True
 sc.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER' if False else 'OPEN_EXR'; sc.render.image_settings.color_depth = '16'; sc.render.image_settings.color_mode = 'RGBA'
@@ -44,7 +44,7 @@ M = Mats()
 asphalt = M('34383b', .5, grime=.5, bump=.25); road = M('3f4346', .34, grime=.45, bump=.18); walk = M('8b8678', .8, grime=.4, tile=(.3, .15, .5)); plaza = M('7d7564', .78, grime=.4, tile=(.16, .16, .5)); curb = M('a8a292', .7, grime=.3)
 paint = M('d9d4c2', .6, grime=.4); yellow = M('d8a520', .6, grime=.4); steel = M('7d8285', .45, .7); duct = M('b5b2a6', .6, grime=.3); dark = M('14181b', .1, .2); wood = M('6d5338', .8, grime=.4, tile=(.9, .09, .4))
 water = M('123440', .05, bump=.1, scale=1)
-on, off = M.picture(M.rooms, 1.5, .05, .1), M.picture(M.rooms, 0, .05, .07); town_board, town_shop = M.picture(M.boards, .55, .5, .4), M.picture(M.rooms, 1.6, .1)
+on, off = M.picture(M.rooms, 2.4, .05, .1), M.picture(M.rooms, 0, .05, .07); town_board, town_shop = M.picture(M.boards, 1.1, .5, .4), M.picture(M.rooms, 3.6, .1)
 lamp_hot = M('ffc27a', emit=34.); hot = [on, town_board, town_shop, lamp_hot]
 SIGN = ('ff5a36', '3fb3ff', '46d184', 'ffd23f', 'f2c9a0', 'f4f1e6', 'ff8a2b')
 # 구역 건물의 유리와 간판. 꺼진 채로 두었다가 불빛을 그릴 때만 켠다
@@ -114,11 +114,11 @@ paints = [M(c, .25, .3) for c in ('b9bcbd', '2a2d31', '7e1f1a', 'd8d5cb', '38506
 for i in range(15): a = math.tau * i / 15 + rnd.uniform(-.1, .1); out = i % 2; r = (6.98, 6.3)[out]; car(town, M, rnd, r * math.cos(a), r * math.sin(a), 0, a + (math.pi / 2 if out else -math.pi / 2), rnd.choice(paints), head, tail)
 for i in range(22): a = math.tau * i / 22 + rnd.uniform(-.06, .06); r = (12.45, 13.15)[i % 2]; car(town, M, rnd, r * math.cos(a), r * math.sin(a), 0, a + (math.pi / 2 if i % 2 else -math.pi / 2), rnd.choice(paints), *((head, tail) if i % 3 else ()))
 spots_on = []
-def lamp(x, y, rot, h=1.55, reach=.45, e=26):
+def lamp(x, y, rot, h=1.55, reach=.45, e=52):
     c, s = math.cos(rot), math.sin(rot); town.tube(steel, x, y, .05, h, .022, 8, .014); town.rod(steel, (x, y, h - .03), (x + c * reach, y + s * reach, h), .012); hx, hy = x + c * reach, y + s * reach; town.box(dark, hx - .07, hx + .07, hy - .04, hy + .04, h - .01, h + .015); town.box(lamp_hot, hx - .045, hx + .045, hy - .025, hy + .025, h - .018, h - .011)
     l = bpy.data.lights.new('l', 'SPOT'); l.energy = e; l.color = (1, .66, .34); l.spot_size = 2.3; l.spot_blend = .9; l.shadow_soft_size = .05; o = bpy.data.objects.new('l', l); o.location = (hx, hy, h - .03); sc.collection.objects.link(o); spots_on.append(o)
 for i in range(LOTS):  # 가로등과 골목의 전봇대. 전봇대끼리는 전선이 늘어진다
-    a = math.tau * (i + .5) / LOTS + math.pi / 2; lamp(7.9 * math.cos(a), 7.9 * math.sin(a), a + math.pi); q = 11.6; lamp(q * math.cos(a), q * math.sin(a), a + math.pi, 1.3, .3, 16)
+    a = math.tau * (i + .5) / LOTS + math.pi / 2; lamp(7.9 * math.cos(a), 7.9 * math.sin(a), a + math.pi); q = 11.6; lamp(q * math.cos(a), q * math.sin(a), a + math.pi, 1.3, .3, 34)
     b = a + .05; x, y = 8.6 * math.cos(b), 8.6 * math.sin(b); town.tube(M('77746a', .9, grime=.3), x, y, 0, 2.0, .05, 10, .035); u = Vector((-math.sin(b), math.cos(b), 0))
     for z in (1.72, 1.88): town.rod(steel, Vector((x, y, z)) - u * .22, Vector((x, y, z)) + u * .22, .014)
     town.tube(duct, x + .09, y, 1.3, 1.58, .07, 10); n = b + math.tau / LOTS; x2, y2 = 8.6 * math.cos(n), 8.6 * math.sin(n); p = Vector((x, y, 0)); v = Vector((x2, y2, 0))
@@ -131,7 +131,7 @@ for i in range(LOTS):  # 가로등과 골목의 전봇대. 전봇대끼리는 �
 for i in range(34):  # 바깥 길의 가로수와 가로등
     a = math.tau * (i + .3) / 34; x, y = 13.85 * math.cos(a), 13.85 * math.sin(a)
     if i % 3: tree(town, M, rnd, x, y, .05, rnd.uniform(.9, 1.3))
-    else: lamp(x, y, a + math.pi, 1.5, .4, 22)
+    else: lamp(x, y, a + math.pi, 1.5, .4, 46)
 # ── 바깥 동네
 cells = [(x * 3.0 + rnd.uniform(-.5, .5), y * 2.9 + rnd.uniform(-.4, .4)) for x in range(-17, 18) for y in range(-7, 26)]
 for n, (x, y) in enumerate(cells):
@@ -142,7 +142,7 @@ for n, (x, y) in enumerate(cells):
     building(town, M, rnd, rnd.uniform(1.7, 2.5), rnd.uniform(1.5, 2.2), h, rnd.randrange(10), (lambda: on if rnd.random() < (.2 if lively else .07) else off), town_shop if rnd.random() < .4 else off, town_board, fine=near)
     town.box(walk, -1.4, 1.4, -1.35, 1.35, -.01, .03); town.at = Matrix()
     if rnd.random() < .3: tree(town, M, rnd, x + 1.5, y - 1.3, 0, 1.2)
-    if near and n % 3 == 0: lamp(x + 1.45, y - 1.4, math.pi / 2, 1.4, .3, 16)
+    if near and n % 3 == 0: lamp(x + 1.45, y - 1.4, math.pi / 2, 1.4, .3, 32)
 for n in range(40): x, y = rnd.uniform(-45, 45), rnd.uniform(16, 70); town.box(lamp_hot, x - .05, x + .05, y - .05, y + .05, 1.5, 1.55)
 town.build()
 moon = sun((44, 10, -38), (.56, .72, 1), 1.0, .02); fill = sun((66, 0, 74), (1, .6, .34), .12, .6)
@@ -154,7 +154,7 @@ def render(name, samples, box=None):
     sc.render.filepath = str(TMP / name); bpy.ops.render.render(write_still=True)
     im = bpy.data.images.load(str(TMP / f'{name}.exr')); w, h = im.size; a = np.array(im.pixels[:], dtype=np.float32).reshape(h, w, 4)[::-1, :, :3]; bpy.data.images.remove(im); return a
 def tone(a):  # 어두운 곳을 살리고 밝은 곳은 눌러 필름처럼
-    a = np.clip(a, 0, None) * 1.85; a = (a * (2.51 * a + .03)) / (a * (2.43 * a + .59) + .14); return np.clip(a, 0, 1) ** (1 / 2.2)
+    a = np.clip(a, 0, None) * 1.95; a = (a * (2.51 * a + .03)) / (a * (2.43 * a + .59) + .14); return np.clip(a, 0, 1) ** (1 / 2.2)
 def bloom(a):
     h, w = a.shape[:2]; fy, fx = np.fft.fftfreq(h)[:, None], np.fft.rfftfreq(w)[None]; f = np.fft.rfft2(np.clip(a - .9, 0, 6), axes=(0, 1)); k = sum(g * np.exp(-2 * (math.pi * s * K) ** 2 * (fx ** 2 + fy ** 2)) for s, g in ((3, .10), (10, .05)))
     return a + np.maximum(0, np.fft.irfft2(f * k[..., None], s=(h, w), axes=(0, 1)))
@@ -175,6 +175,22 @@ W, H = sc.render.resolution_x, sc.render.resolution_y
 # 안개: 카메라에서 먼 만큼 하늘빛에 잠긴다 (바닥 평면의 거리로 계산)
 ys = (np.arange(H) + .5) / H; tanv = math.tan(cam.angle / 2) * H / W; ang = PITCH - np.arctan((1 - 2 * ys) * tanv); dist = co.location.z / np.maximum(.02, np.sin(ang))
 fog = np.clip(1 - np.exp(-np.maximum(0, dist - DIST - 4) / 42), 0, .97)[:, None, None]
+CAM = dict(at=[round(v, 4) for v in co.location], pitch=PITCH, tan=math.tan(cam.angle / 2), tall=TALL)
+if '--light' in sys.argv:
+    # 실시간 조명의 재료: 그늘이 섞인 바탕색 한 장과, 법선 x, 법선 y, 높이를 위아래로 쌓은 흑백 한 장
+    size = (1200, round(1200 * H / W)); shrink = lambda a: np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('uint8')).resize(size, Image.LANCZOS))
+    for m in bpy.data.materials:
+        if m.node_tree and 'Principled BSDF' in m.node_tree.nodes: m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 0
+    moon.hide_render = fill.hide_render = True
+    for o in spots_on: o.hide_render = True
+    BG.inputs[0].default_value = (1, 1, 1, 1); BG.inputs[1].default_value = 1; sc.cycles.max_bounces = 0; Image.fromarray(shrink(np.clip(render('albedo', 32), 0, 1) ** (1 / 2.2))).save(OUT / 'albedo.webp', quality=80, method=6)
+    g = bpy.data.materials.new('g'); g.use_nodes = True; nt = g.node_tree; nt.nodes.clear(); geo = nt.nodes.new('ShaderNodeNewGeometry'); n, p = [nt.nodes.new('ShaderNodeSeparateXYZ') for _ in range(2)]; mix = nt.nodes.new('ShaderNodeCombineXYZ'); em = nt.nodes.new('ShaderNodeEmission'); o = nt.nodes.new('ShaderNodeOutputMaterial'); L = nt.links.new
+    L(geo.outputs['Normal'], n.inputs[0]); L(geo.outputs['Position'], p.inputs[0])
+    for i, (src, mul, add) in enumerate(((n.outputs[0], .5, .5), (n.outputs[1], .5, .5), (p.outputs[2], 1 / TALL, 0))): a = nt.nodes.new('ShaderNodeMath'); a.operation = 'MULTIPLY_ADD'; L(src, a.inputs[0]); a.inputs[1].default_value, a.inputs[2].default_value = mul, add; L(a.outputs[0], mix.inputs[i])
+    L(mix.outputs[0], em.inputs[0]); L(em.outputs[0], o.inputs[0]); sc.view_layers[0].material_override = g; BG.inputs[1].default_value = 0; sc.cycles.use_denoising = False; a = shrink(render('shape', 12)); Image.fromarray(np.concatenate([a[..., i] for i in range(3)])).save(OUT / 'shape.webp', quality=88, method=6)
+    file = ROOT / 'lib' / 'district.json'; d = json.loads(file.read_text()); d['cam'] = CAM
+    for a, l in zip(d['lots'], lots): a['top'] = [round(v, 3) for v in l['mast']]
+    file.write_text(json.dumps(d)); sys.exit()
 RUINS = '--ruins' in sys.argv  # 무너진 자리만 다시 그린다
 if RUINS: shown = np.asarray(Image.open(OUT / 'base.webp').convert('RGB'), dtype=np.float32) / 255
 else: base = bloom(render('base', 48) * (1 - fog) + HAZE * fog); shown = tone(base); save(shown, OUT / 'base.webp', q=86)
@@ -221,5 +237,5 @@ for i, n in enumerate(info):
     r = bloom(render('lit', 48, b)); power(i, 0); f = part(np.broadcast_to(fog, (H, W, 1)), b); under = part(base, b); a = np.clip((tone(under + r * (1 - f)) - tone(under)) / np.maximum(.02, 1 - tone(under)), 0, 1)  # screen 합성에서 정확히 되살아나는 값
     save(a * edge(*a.shape[:2], (.16, .1))[..., None], OUT / f'lit{i}.webp', q=80); n['lit'] = back(b)
 short = lambda v: [round(x, 1) for x in v] if isinstance(v, (list, tuple)) else round(v, 1)
-(ROOT / 'lib' / 'district.json').write_text(json.dumps(dict(view=list(VIEW), lots=[{k: short(v) for k, v in n.items()} for n in info], pairs=[dict(of=p['of'], box=short(p['box'])) for p in pairs])))
+(ROOT / 'lib' / 'district.json').write_text(json.dumps(dict(view=list(VIEW), cam=CAM, lots=[{**{k: short(v) for k, v in n.items()}, 'top': [round(v, 3) for v in l['mast']]} for n, l in zip(info, lots)], pairs=[dict(of=p['of'], box=short(p['box'])) for p in pairs])))
 print('끝', sum(f.stat().st_size for f in OUT.glob('*.webp')) // 1024, 'KB')

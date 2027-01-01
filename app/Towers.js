@@ -9,7 +9,7 @@ const SEEN = 'genesis-towers';
 const skyline = (list) => list.reduce((out, v, i) => (i % 2 ? [...out, v] : [v, ...out]), []);
 // 간판 글자 수. 라틴 글자는 눕혀 쓰므로 절반쯤 차지한다
 const long = (name) => [...name].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 1 : 0.55), 0) > 6;
-const KIND = { place: '예약할 수 있는 곳', maker: '회사·제품', unknown: '확인 안 됨' };
+const KIND = { place: '예약할 수 있는 곳', maker: '진료하는 곳이 아님', unknown: '확인 안 됨' };
 const ART = [0, 1, 2, 3, 4].map((i) => `/city/b${i}.webp?v=2`);
 const LOOK = [2, 1, 4, 0, 3, 1, 2, 0, 4, 3]; // 이웃한 건물이 같은 모양이 되지 않게
 const LEAD = 420, STEP = 230; // 신호가 첫 건물에 닿기까지, 건물 하나를 지나는 시간(ms)
@@ -17,6 +17,7 @@ const FAR = Array.from({ length: 23 }, (_, i) => ({ '--i': i - 11, '--h': ((0.34
 
 // AI가 부른 이름 열 개를 건물로 세우고, 신호를 쏘면 예약할 수 없는 곳이 무너진다.
 export default function Towers({ quiz, choices, zone, pending, onPick, onNext, nextLabel }) {
+  const here = choices.findIndex((c) => c.slug === quiz.slug), turn = (n) => onPick(choices[(here + n + choices.length) % choices.length].slug);
   const { names, left, fell, unsure, week, slug, text } = quiz;
   const [state, setState] = useState('stand');
   const [count, setCount] = useState(names.length);
@@ -63,7 +64,8 @@ export default function Towers({ quiz, choices, zone, pending, onPick, onNext, n
 
   return (
     <section className={`towers ${state}`} aria-label="AI가 부른 이름 열 곳">
-      <p className="asked"><small>AI에게 물은 질문</small><a href={`${SITE}/q/${encodeURIComponent(slug)}`} target="_blank" rel="noreferrer">{text}</a></p>
+      <p className="asked"><small>AI에게 물은 질문</small><a href={`${SITE}/q/${encodeURIComponent(slug)}`} target="_blank" rel="noreferrer">{text}</a>
+        {choices.length > 1 && <span className="dial"><button disabled={pending || state === 'sweep'} aria-label="앞 질문" onClick={() => turn(-1)}>◀</button><i>{here + 1} / {choices.length}</i><button disabled={pending || state === 'sweep'} aria-label="다음 질문" onClick={() => turn(1)}>▶</button></span>}</p>
       <div className="stage">
         <p className="tally"><b key={count}>{count}</b><span>{state === 'done' ? '곳 남음' : '곳'}</span></p>
         <div className="world" ref={world}>
@@ -88,15 +90,15 @@ export default function Towers({ quiz, choices, zone, pending, onPick, onNext, n
       ) : state !== 'done' ? (
         <div className="trigger">
           <button className="go" disabled={state === 'sweep'} onClick={fire}>{state === 'sweep' ? '확인하는 중' : '확인 신호 쏘기'}</button>
-          <p>예약할 수 없는 곳은 무너집니다</p>
+          <p>예약할 수 없는 곳은 무너집니다. 일요일마다 새로 재므로 다음 주에는 남는 곳이 달라질 수 있습니다.</p>
         </div>
       ) : (
         <div className="verdict" role="status">
           <h2>{names.length}곳 중 예약할 수 있는 곳은 <em>{left}곳</em></h2>
-          <p>{fell ? `무너진 ${fell}곳은 진료를 보지 않는 회사나 제품입니다.` : '이 질문의 답에는 회사나 제품이 섞이지 않았습니다.'}{unsure > 0 && ` ${unsure}곳은 설명으로 가릴 수 없어 세지 않았습니다.`}{before && ` 지난번(${before.week}) 확인 때는 ${before.left}곳이었습니다.`}</p>
+          <p>{fell ? `무너진 ${fell}곳은 진료를 보지 않는 회사, 제품, 시술, 앱 이름입니다.` : '이 질문의 답에는 회사나 제품이 섞이지 않았습니다.'}{unsure > 0 && ` ${unsure}곳은 설명으로 가릴 수 없어 세지 않았습니다.`}{before && ` 지난번(${before.week}) 확인 때는 ${before.left}곳이었습니다.`}</p>
           <div className="acts">
-            <button className="go" onClick={onNext}>{nextLabel}</button>
-            <a className="btn" href="#call">두 곳 비교</a>
+            <a className="btn go" href="#call">{left ? `남은 ${left}곳 비교하고 전화 준비` : `예약할 수 있는 ${zone} 찾기`}</a>
+            <button onClick={onNext}>{nextLabel}</button>
             <button onClick={share}>이 결과 보내기</button>
           </div>
           {note && <p role="status">{note}</p>}
@@ -105,7 +107,7 @@ export default function Towers({ quiz, choices, zone, pending, onPick, onNext, n
       )}
       <details className="proof">
         <summary>{state === 'done' ? '왜 그런지 이름마다 근거 보기' : `${names.length}곳의 근거 보기`}</summary>
-        <p>AI 서비스들에 「{text}」라고 물은 4주 동안의 답에서 자주 나온 {names.length}곳 중, 진료를 예약할 수 있는 곳은 <b>{left}곳</b>이고 회사나 제품은 {fell}곳입니다.</p>
+        <p>AI 서비스들에 「{text}」라고 물은 4주 동안의 답에서 자주 나온 {names.length}곳 중, 진료를 예약할 수 있는 곳은 <b>{left}곳</b>이고 회사, 제품, 시술, 앱 이름은 {fell}곳입니다.{quiz.twins.map(([a, b]) => ` 「${a}」와 「${b}」는 설명으로 보아 같은 곳일 수 있습니다.`)}</p>
         <ul>
           {names.map((v) => (
             <li key={v.slug}>
@@ -117,12 +119,6 @@ export default function Towers({ quiz, choices, zone, pending, onPick, onNext, n
         </ul>
         <p className="source">구분은 GenRank의 업체 설명을 이 게임의 규칙으로 나눈 것이며 진료 평가가 아닙니다. 「브랜드」는 제품 상표로도 읽힙니다. 4주 누적, 측정 주 {week} · <a href={`${SITE}/q/${encodeURIComponent(slug)}`} target="_blank" rel="noreferrer">GenRank.com 질문 원본</a></p>
       </details>
-      {choices.length > 1 && (
-        <nav className="asks" aria-label={`${zone} 질문 고르기`}>
-          <p>다른 질문으로 세워 보기</p>
-          {choices.filter((c) => c.slug !== slug).map((c) => <button key={c.slug} disabled={pending} onClick={() => onPick(c.slug)}>{c.text}</button>)}
-        </nav>
-      )}
     </section>
   );
 }
