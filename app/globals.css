@@ -29,7 +29,7 @@ button { min-height: 48px; padding: 0 16px; border: 0; border-radius: 2px; backg
 .refs { display: block; } .refs a { margin-left: 8px; font-size: 15px; }
 main dl { display: grid; grid-template-columns: 84px 1fr; gap: 8px 12px; } main dl.said { display: block; } main dt { font: 400 20px/1.5 var(--title); } main dd { margin: 0; }
 .src { font-size: 13px; color: var(--ink2); white-space: nowrap; }
-.lot { display: flex; align-items: center; gap: 14px; } .lot img { flex: none; width: 46px; height: 60px; object-fit: cover; object-position: 50% 0; } .lot img[src*='/r'] { object-fit: contain; object-position: 50% 100%; }
+.lot { display: flex; align-items: center; gap: 14px; } .lot img { flex: none; width: 46px; height: 60px; object-fit: cover; object-position: 50% 0; } .lot img.maker { filter: grayscale(1); opacity: .5; }
 /* 손가락으로 누르는 것은 높이 44px 이상 */
 main a:not(.cta), main summary { display: inline-flex; align-items: center; min-height: 44px; } main p a:not(.cta, .src), main p.meta a { display: inline; min-height: 0; padding-block: 12px; } .cta ~ a { margin-right: 14px; } footer a { padding-block: 12px; }
 @media (max-width: 359px) { .lot img { display: none; } header, main, footer { padding-inline: 14px; } th, td { font-size: 15px; } }

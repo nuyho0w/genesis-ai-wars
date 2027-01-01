@@ -1,4 +1,4 @@
-"""건물 모델의 공통 부품. city.py(첫 화면)와 district.py(작전판)가 같은 건물을 쓴다.
+"""건물 모델의 공통 부품. stage.py(첫 화면)와 district.py(작전판)가 같은 건물을 쓴다.
 창 안의 방과 가게 간판은 작은 그림으로 그려 창문과 간판 면에 붙이고, 벽은 벽돌과 타일 결에 빗물 자국을 얹는다."""
 import math, pathlib, random, tempfile
 import bpy, numpy as np

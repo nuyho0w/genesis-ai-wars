@@ -291,9 +291,10 @@ def render(name, build, key, rim_a, rim_b, gain=1):
 CAST = {'hq': (hq, (1, .93, .84), (.35, .75, 1), (1, .48, .18)),
         'me': (me, (.95, .97, 1), (.2, .8, 1), (1, .5, .2)),
         'foe': (foe, (.9, .75, .75), (1, .16, .07), (1, .5, .2), 2.4)}  # 밤 동네 뒤에 서도 보이게 밝게 비춘다
-for n in [a for a in sys.argv[1:] if a in CAST] or CAST:
-    render(n, *CAST[n])
-    if not DRAFT:
-        from PIL import Image
-        OUT.mkdir(parents=True, exist_ok=True)
-        Image.open(f'/tmp/render/{n}.png').save(OUT / f'{n}.webp', quality=86, method=6)
+if __name__ == '__main__':
+    for n in [a for a in sys.argv[1:] if a in CAST] or CAST:
+        render(n, *CAST[n])
+        if not DRAFT:
+            from PIL import Image
+            OUT.mkdir(parents=True, exist_ok=True)
+            Image.open(f'/tmp/render/{n}.png').save(OUT / f'{n}.webp', quality=86, method=6)

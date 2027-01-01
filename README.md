@@ -112,8 +112,8 @@ PC(폭 1440px): 첫 화면, 4장
 - 작전판 동네: `python scripts/district.py` (bpy, numpy) → `public/district`, `lib/district.json`. 전기가 나간 동네 한 장 위에, 건물마다 불만 켜서 따로 그린 그림을 더합니다. 그래서 불을 켜면 길과 물에 번진 빛까지 나옵니다
 - 실시간 전역조명: `app/Light.js`(WebGL 2). Blender에서 뽑은 바탕색, 법선, 높이 지도(`district.py --light`)에 선을 달리는 신호, 적의 예고, 마우스 빛을 비춥니다. 건물이 빛을 가려 그림자가 지고, 벽과 길에서 한 번 튄 빛이 둘레로 번집니다. 그래픽 가속이 없으면 미리 계산한 조명만 보입니다
 - 조작반 부품: `python scripts/parts.py` (bpy) → `public/ui`
-- 첫 화면 구도: `lib/skyline.mjs`. 구역 12곳마다 건물이 서는 모양(가운데가 높은 줄, 벌어진 골짜기, 앞뒤 두 줄 등)과 하늘, 길가, 먼 구조물, 악당이 내다보는 자리가 다릅니다. 많이 나온 이름일수록 높은 자리에 섭니다
-- 첫 화면 건물, 1층 가게, 잔해: `python scripts/city.py` (bpy) → `public/city`. 무너지는 조각과 먼지는 `app/Ruin.js`가 같은 그림을 잘라 캔버스에 그립니다
-- 구역별 하늘, 길과 길가의 물건, 송전탑·관람차·크레인, 지나가는 차, 로고, 종이 결: `python scripts/street.py <RussoOne-Regular.ttf>` (bpy, Pillow) → `public/city/{sky-*,street,curb0~2,pylon,wheel,crane,ride}.webp`, `public/logo`, `public/paper.webp`. 로고 글자는 Russo One (SIL OFL 1.1)
+- 첫 화면의 거리: `python scripts/stage.py <bend|gate|hill|tall>` (bpy, numpy, Pillow) → `public/stage`, `lib/stage.json`. 건물 열 채, 길, 차, 악당을 한 장면에 세우고 카메라 하나와 조명 하나로 그린 뒤 겹겹이 나눕니다. 그래서 간판 불빛이 젖은 길에 비치고, 건물이 무너지면 비친 빛도 함께 꺼집니다. 휴대폰(폭 699px까지)은 세로로 잡은 `tall`을 씁니다
+- 구역별 구도와 간판 자리: `lib/skyline.mjs`. 구역 12곳마다 거리 모양(가운데가 솟은 거리, 길이 안으로 뻗은 사거리, 앞뒤 두 줄)과 하늘의 짝이 다르고, 많이 나온 이름일수록 높은 건물에 간판을 답니다. 무너질 때의 먼지와 파편은 `app/Ruin.js`가 캔버스에 그립니다
+- 구역별 하늘, 로고, 종이 결: `python scripts/street.py <RussoOne-Regular.ttf>` (bpy, Pillow) → `public/city/sky-*.webp`, `public/logo`, `public/paper.webp`. 로고 글자는 Russo One (SIL OFL 1.1)
 - 음성: `python scripts/voice.py <Supertonic 3 모델 폴더>` → `public/voice`, `lib/voices.json`. 사람이 녹음한 것이 아닌 AI 합성 음성입니다. 모델: Supertone Supertonic 3 (OpenRAIL-M). 무전기 효과(대역 제한, 잡음, 송신음)는 `scripts/voice.py`가 ffmpeg로 입힙니다. 직접 녹음한 mp3를 같은 이름으로 덮어쓰면 바뀝니다.
 - 글꼴: Pretendard, 도현체 Do Hyeon (SIL OFL 1.1). 공유 그림에는 `public/fonts/Pretendard-Bold.woff`를 씁니다.
