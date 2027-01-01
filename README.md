@@ -87,7 +87,7 @@ AI 답변에 나온 기록이며 품질·진료 평가가 아닙니다. 「치�
 
 <img src="docs/phone-1.webp" width="195" alt="휴대폰 첫 화면. 이름표가 붙은 건물 열 채와 확인 신호 쏘기 단추"> <img src="docs/phone-2.webp" width="195" alt="건물이 모두 무너지고 10곳 중 예약할 수 있는 곳은 0곳이라고 나온 화면"> <img src="docs/phone-3.webp" width="195" alt="두 치과를 비교하고 전화로 물을 것과 날짜를 고르는 화면"> <img src="docs/phone-4.webp" width="195" alt="질문 페이지. 이름마다 횟수, 구분, GenRank 원본 링크">
 
-PC(폭 1440px): 첫 화면, 본편 작전판
+PC(폭 1440px): 첫 화면, 오늘의 작전
 
 <img src="docs/pc-1.webp" width="400" alt="PC 첫 화면"> <img src="docs/pc-2.webp" width="400" alt="출발 건물에서 뻗은 길과 함께 나온 답의 수, 오른쪽 행동 창이 보이는 작전판">
 
