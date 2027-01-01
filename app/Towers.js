@@ -10,7 +10,7 @@ const skyline = (list) => list.reduce((out, v, i) => (i % 2 ? [...out, v] : [v, 
 // 간판 글자 수. 라틴 글자는 눕혀 쓰므로 절반쯤 차지한다
 const long = (name) => [...name].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 1 : 0.55), 0) > 6;
 const KIND = { place: '예약할 수 있는 곳', maker: '회사·제품', unknown: '확인 안 됨' };
-const ART = [0, 1, 2, 3, 4].map((i) => `/city/b${i}.webp`);
+const ART = [0, 1, 2, 3, 4].map((i) => `/city/b${i}.webp?v=2`);
 const LOOK = [2, 1, 4, 0, 3, 1, 2, 0, 4, 3]; // 이웃한 건물이 같은 모양이 되지 않게
 const LEAD = 420, STEP = 230; // 신호가 첫 건물에 닿기까지, 건물 하나를 지나는 시간(ms)
 const FAR = Array.from({ length: 23 }, (_, i) => ({ '--i': i - 11, '--h': ((0.34 + ((i * 7) % 11) * 0.036 + (i % 4 === 1 ? 0.14 : 0)) * (0.5 + Math.abs(i - 11) / 18)).toFixed(3), backgroundImage: `url(${ART[(i * 3) % 5]})` }));
@@ -74,8 +74,8 @@ export default function Towers({ quiz, choices, zone, pending, onPick, onNext, n
         <ol className="near">
           {standing.map((v, i) => (
             <li key={v.slug} className={`${v.kind}${i <= at ? ' hit' : ''}`} style={{ '--i': i - (names.length - 1) / 2, '--n': i, '--h': (0.64 + 0.36 * (v.mentions / top)).toFixed(3) }}>
-              <i className="rubble" style={{ backgroundImage: `url(/city/r${i % 2}.webp)` }} />
-              <div className="tower"><i className="mirror" style={{ backgroundImage: `url(${ART[LOOK[i % 10]]})` }} /><i className="body" style={{ '--art': `url(${ART[LOOK[i % 10]]})` }} /><i className="shop" style={{ backgroundImage: `url(/city/s${LOOK[i % 10]}.webp)` }} /><span className={`sign${long(v.name) ? ' long' : ''}${v.name.length > 24 ? ' tiny' : ''}`}>{v.name}</span></div>
+              <i className="rubble" style={{ backgroundImage: `url(/city/r${i % 2}.webp?v=2)` }} />
+              <div className="tower"><i className="mirror" style={{ backgroundImage: `url(${ART[LOOK[i % 10]]})` }} /><i className="body" style={{ '--art': `url(${ART[LOOK[i % 10]]})` }} /><i className="shop" style={{ backgroundImage: `url(/city/s${LOOK[i % 10]}.webp?v=2)` }} /><span className={`sign${long(v.name) ? ' long' : ''}${v.name.length > 24 ? ' tiny' : ''}`}>{v.name}</span></div>
             </li>
           ))}
         </ol>

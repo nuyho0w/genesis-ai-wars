@@ -45,7 +45,7 @@
 .card h1 { font: 400 40px/1.15 var(--title); }
 
 /* ───── 첫 화면: 밤거리에 선 건물 열 채 ───── */
-.stage::before { content: ""; position: absolute; inset: -240px 0 calc(var(--base) - 30px); background: url(/city/sky.webp) 50% 100% / 100% 100%; }
+.stage::before { content: ""; position: absolute; inset: -240px 0 calc(var(--base) - 30px); background: url(/city/sky.webp?v=2) 50% 100% / 100% 100%; }
 .front { position: relative; }
 .wordmark { display: block; width: 100%; height: auto; }
 .title .logo { position: absolute; z-index: 4; left: clamp(20px, 2.6vw, 44px); top: 22px; width: clamp(230px, 21vw, 330px); }
@@ -75,9 +75,9 @@
 .glow { position: absolute; left: 0; right: 0; bottom: calc(var(--base) - 30px); height: 240px; background: linear-gradient(#0000, #b9793f40); }
 .lurk { position: absolute; left: 50%; bottom: -50px; height: calc(var(--tall) + 150px); width: auto; transform: translate(-50%, 40%); filter: brightness(.4); transition: filter 1.1s ease, transform 1.3s cubic-bezier(.16, 1, .3, 1); }
 .sweep .lurk { transform: translate(-50%, 26%); filter: brightness(.6); } .done .lurk { transform: translate(-50%, 2%); filter: brightness(1.1); }
-.ground { position: absolute; left: 50%; bottom: calc(var(--base) - 15cqw); width: max(100cqw, 900px); height: 15cqw; margin-left: calc(max(100cqw, 900px) / -2); background: url(/city/street.webp) 50% 0 / 100% auto no-repeat; mask-image: linear-gradient(#000 62%, #0000); }
+.ground { position: absolute; left: 50%; bottom: calc(var(--base) - 15cqw); width: max(100cqw, 900px); height: 15cqw; margin-left: calc(max(100cqw, 900px) / -2); background: url(/city/street.webp?v=2) 50% 0 / 100% auto no-repeat; mask-image: linear-gradient(#000 62%, #0000); }
 /* 가로등, 나무, 세워 둔 차. 길 그림과 같은 카메라로 그려 아래를 맞춘다 */
-.curb { position: absolute; left: 50%; bottom: calc(var(--base) - max(20cqw, 180px)); width: max(100cqw, 900px); aspect-ratio: 2600 / 820; margin-left: calc(max(100cqw, 900px) / -2); background: url(/city/curb.webp) 50% 100% / 100% auto no-repeat; }
+.curb { position: absolute; left: 50%; bottom: calc(var(--base) - max(20cqw, 180px)); width: max(100cqw, 900px); aspect-ratio: 2600 / 820; margin-left: calc(max(100cqw, 900px) / -2); background: url(/city/curb.webp?v=2) 50% 100% / 100% auto no-repeat; }
 .stage li { position: absolute; left: 50%; bottom: var(--base); width: var(--w); height: var(--tall); margin-left: calc(var(--w) / -2); transform-origin: 50% calc(100% + var(--r)); transform: rotate(calc(var(--i) * var(--step))); }
 .far { position: absolute; inset: 0; filter: brightness(.42) saturate(.55) contrast(.86); }
 .far li { --w: 3.6cqw; --step: .185deg; height: calc(var(--tall) * var(--h)); background-size: 134% auto; background-repeat: no-repeat; }

@@ -12,7 +12,6 @@ export default {
     safe,
     cache('/voice/:file*', 'public, max-age=31536000, immutable'),
     cache('/fonts/:file*', 'public, max-age=2592000'),
-    cache('/city/:file*', 'public, max-age=86400'),
     cache('/char/:file*', 'public, max-age=86400'),
   ],
 };
