@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { place, project } from '../lib/view.mjs';
+import Spark from './Spark';
 
 const PITCH = 0.66;
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -16,7 +17,7 @@ const wrap = (name, max = 9) => name.split(' ').reduce((lines, word) => {
 export default function Board({ nodes, edges, threat, fx, live, focus, hint, onSelect }) {
   const [cam, setCam] = useState({ yaw: 0, pitch: PITCH });
   const [ready, setReady] = useState(false); // 좌표는 브라우저에서만 계산해 서버 렌더와 어긋나지 않게 한다
-  const drag = useRef(null);
+  const drag = useRef(null), geo = useRef(null);
   useEffect(() => setReady(true), []);
 
   useEffect(() => { // 작전 개시: 위에서 내려다보다 테이블로 내려앉는다
@@ -68,10 +69,12 @@ export default function Board({ nodes, edges, threat, fx, live, focus, hint, onS
   const arc = (a, b, lift) => {
     const p = at[a], q = at[b];
     const from = pt(p.x, p.h, p.z), to = pt(q.x, q.h, q.z), mid = pt((p.x + q.x) / 2, lift, (p.z + q.z) / 2);
-    return { d: `M${xy(from)} Q${xy(mid)} ${xy(to)}`, x: (from.x + 2 * mid.x + to.x) / 4, y: (from.y + 2 * mid.y + to.y) / 4 };
+    return { p: [from, mid, to], d: `M${xy(from)} Q${xy(mid)} ${xy(to)}`, x: (from.x + 2 * mid.x + to.x) / 4, y: (from.y + 2 * mid.y + to.y) / 4 };
   };
   const mid = (k) => arc(...k.split('|'), 0.3);
   const above = (k) => arc(...k.split('|'), 0.6); // 조준 표시는 거점을 가리지 않게 띄운다
+  geo.current = { arc: (k) => mid(k).p, node: (id) => pt(at[id].x, 0, at[id].z), ways: (id) => edges.filter((e) => e.a === id || e.b === id).map((e) => e.k) };
+  const thick = Math.max(1, ...edges.map((e) => e.answers)); // 함께 나온 답이 많을수록 굵은 길
 
   const R = 0.082;
   const most = Math.max(...nodes.map((v) => v.answers || 1));
@@ -88,11 +91,13 @@ export default function Board({ nodes, edges, threat, fx, live, focus, hint, onS
     const lines = wrap(v.name);
     wanted.push({ id: v.id, x: base.x, below: base.y + 17 * base.s, above: roof - (v.tag ? 22 : 2), side: r + 4, w: Math.max(...lines.map(width)), h: lines.length * 16 + 2, lines });
   }
+  const counted = edges.filter((e) => e.answers && (e.hot || e.aim || (e.kind !== 'found' && e.kind !== 'detour'))).map((e) => ({ ...e, p: arc(e.a, e.b, 0.3) }));
+  for (const { p } of counted) caps.push({ x: p.x - 15, y: p.y - 12, w: 30, h: 24 });
   const names = place(wanted, caps);
   const lines = Object.fromEntries(wanted.map((w) => [w.id, w.lines]));
 
   if (!ready) return <svg viewBox="0 0 1000 700" />;
-  return (
+  return (<>
     <svg viewBox="0 0 1000 700" aria-label="작전 지도. 끌거나 화살표 키로 돌릴 수 있습니다." tabIndex={0}
       onKeyDown={(e) => { if (e.key === 'ArrowLeft') turn(-0.2); if (e.key === 'ArrowRight') turn(0.2); }}
       onPointerDown={(e) => { drag.current = { x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch, moved: false }; }}
@@ -111,20 +116,17 @@ export default function Board({ nodes, edges, threat, fx, live, focus, hint, onS
       </defs>
       <polygon className="side" points={circle(1.2, -0.09)} />
       <polygon className="table" points={circle(1.2)} />
-      <g className="grid">{[-0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9].map((v) => {
-        const w = Math.sqrt(1.44 - v * v);
-        return <path key={v} d={`M${xy(pt(v, 0, -w))} L${xy(pt(v, 0, w))} M${xy(pt(-w, 0, v))} L${xy(pt(w, 0, v))}`} />;
-      })}</g>
+      <g className="ticks">{Array.from({ length: 56 }, (_, i) => { const a = i / 56 * 2 * Math.PI, r = i % 4 ? 1.155 : 1.12; return <path key={i} d={`M${xy(pt(r * Math.cos(a), 0, r * Math.sin(a)))}L${xy(pt(1.185 * Math.cos(a), 0, 1.185 * Math.sin(a)))}`} />; })}</g>
       <g className="rings">{[0.35, 0.68, 1].map((r) => <polygon key={r} points={circle(r)} />)}</g>
 
       {edges.map((e) => {
-        const g = arc(e.a, e.b, e.kind === 'route' ? 0.34 : 0.24);
-        const flows = e.kind === 'route' || e.kind === 'open';
+        const g = arc(e.a, e.b, 0.3), owned = e.kind !== 'found' && e.kind !== 'detour';
         return (
-          <g key={`${e.k}${e.kind}`} className={`link ${e.kind}${e.hot ? ' hot' : ''}`}>
-            {flows && <path className="shadow" d={arc(e.a, e.b, 0).d} />}
-            <path className={`edge ${e.kind}${e.hot ? ' hot' : ''}`} d={g.d} pathLength={flows || e.kind === 'found' ? 1 : undefined} />
-            {flows && <circle className="packet" r="4.5"><animateMotion dur="1.6s" repeatCount="indefinite" path={g.d} /></circle>}
+          <g key={e.k} className={`link ${e.kind}${e.hot ? ' hot' : ''}${e.aim ? ' aim' : ''}${e.safe ? ' safe' : ''}`} style={{ '--t': (1.5 + (owned ? 7 : 4.5) * Math.sqrt(e.answers / thick)).toFixed(1) }}>
+            {owned && <path className="shadow" d={arc(e.a, e.b, 0).d} />}
+            {owned && <path className="halo" d={g.d} />}
+            <path className="edge" d={g.d} />
+            {owned && <path className="flow" d={g.d} pathLength="100" />}
           </g>
         );
       })}
@@ -132,7 +134,7 @@ export default function Board({ nodes, edges, threat, fx, live, focus, hint, onS
       {Object.values(at).sort((a, b) => pt(a.x, 0, a.z).depth - pt(b.x, 0, b.z).depth).map((v) => {
         const r = R, base = pt(v.x, 0, v.z), top = pt(v.x, v.h, v.z), b = house(v, top), roof = v.out ? top.y - r * 370 * top.s : b.y - b.h;
         const corner = (i, y) => pt(v.x + r * Math.cos(i * Math.PI / 3 - cam.yaw), y, v.z + r * Math.sin(i * Math.PI / 3 - cam.yaw));
-        const cls = ['node', v.role, v.out && 'out', v.sel && 'sel', v.scanned && 'scanned'].filter(Boolean).join(' ');
+        const cls = ['node', v.role, v.out && 'out', v.sel && 'sel', v.scanned && 'scanned', v.lit && 'lit'].filter(Boolean).join(' ');
         return (
           <g key={v.id} className={cls} role="button" tabIndex={0} aria-pressed={v.sel} aria-label={`${v.no}번 ${v.name} ${v.tag || ''}`}
             onClick={() => onSelect(v.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(v.id); } }}>
@@ -143,7 +145,7 @@ export default function Board({ nodes, edges, threat, fx, live, focus, hint, onS
             {[0, 1, 2].map((i) => <polygon key={i} className={`wall w${i}`} points={[corner(i, v.h), corner(i + 1, v.h), corner(i + 1, 0), corner(i, 0)].map(xy).join(' ')} />)}
             <polygon className="cap" points={[0, 1, 2, 3, 4, 5].map((i) => xy(corner(i, v.h))).join(' ')} />
             {v.out ? <image className="ruins" href={`/city/r${v.no % 2}.webp`} x={top.x - b.w * 0.95} y={top.y - b.w * 0.62} width={b.w * 1.9} height={b.w * 0.8} />
-              : <svg className="house" x={b.x} y={roof} width={b.w} height={b.h} viewBox={`0 0 268 ${b.tall}`} preserveAspectRatio="xMidYMin slice"><image href={`/city/b${(v.no * 3) % 5}.webp`} width="268" height="1480" /></svg>}
+              : <g className="house"><svg x={b.x} y={roof} width={b.w} height={b.h} viewBox={`0 0 268 ${b.tall}`} preserveAspectRatio="xMidYMin slice"><image href={`/city/b${(v.no * 3) % 5}.webp`} width="268" height="1480" /></svg></g>}
             <text className="no" x={top.x} y={top.y + r * 370 * top.s * 0.52}>{v.no}</text>
             {v.tag && <text className="tag" x={top.x} y={roof - 8}>{v.tag}</text>}
           </g>
@@ -158,7 +160,7 @@ export default function Board({ nodes, edges, threat, fx, live, focus, hint, onS
       {threat && (() => {
         const p = above(threat.k), foot = mid(threat.k);
         return (
-          <g className={`reticle${threat.guarded ? ' safe' : ''}`}>
+          <g className={"reticle"}>
             <path className="tether" d={`M${p.x} ${p.y}L${foot.x} ${foot.y}`} />
             <g transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`}>
             <g className="spin"><circle r="18" /><path d="M-26 0H-13M13 0H26M0 -26V-13M0 13V26" /></g>
@@ -168,25 +170,11 @@ export default function Board({ nodes, edges, threat, fx, live, focus, hint, onS
         );
       })()}
 
-      {fx && (
-        <g key={fx.id} className="fx">
-          {fx.node && at[fx.node] && [0, 1, 2].map((i) => {
-            const p = pt(at[fx.node].x, 0, at[fx.node].z);
-            return <ellipse key={i} className="scanwave" style={{ animationDelay: `${i * 0.18}s` }} cx={p.x} cy={p.y} rx={40 * p.s} ry={24 * p.s} />;
-          })}
-          {fx.made && (() => { const p = mid(fx.made); return <circle className="spark" cx={p.x} cy={p.y} r="12" />; })()}
-          {fx.hit && (() => {
-            const p = mid(fx.hit.k);
-            return fx.hit.blocked
-              ? [0, 1].map((i) => <circle key={i} className="shield" style={{ animationDelay: `${i * 0.2}s` }} cx={p.x} cy={p.y} r="30" />)
-              : <>
-                <path className="strike" pathLength="1" d={`M${p.x + 90},-20 L${p.x + 20},${p.y * 0.45} L${p.x + 48},${p.y * 0.55} L${p.x},${p.y}`} />
-                <circle className="boom" cx={p.x} cy={p.y} r="14" />
-                {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <path key={i} className="shard" d={`M${p.x} ${p.y}l${Math.cos(i * 0.785) * 46} ${Math.sin(i * 0.785) * 46}`} pathLength="1" />)}
-              </>;
-          })()}
-        </g>
-      )}
+      {/* 선택한 곳과 이은 길에는 함께 나온 답의 수를 적는다 */}
+      <g className="counts">{counted.map(({ k, aim, answers, p }) => (
+        <g key={k} className={aim ? 'aim' : ''} transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`}><rect x="-13" y="-10" width="26" height="20" rx="4" /><text y="5">{answers}</text></g>
+      ))}</g>
     </svg>
-  );
+    <Spark fx={fx} geo={geo} />
+  </>);
 }

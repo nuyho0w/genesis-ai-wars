@@ -31,7 +31,7 @@ async function load(c, slug) {
   const asked = (await early) || await ask((open.find((x) => x.slug === slug) || open[0])?.slug);
   const full = buildMap(g);
   const info = await profiles([...(asked?.often || []).slice(0, 10), ...full.nodes].map((e) => e.slug));
-  return { list: await list, category, g, m, asks, open, asked, full, info };
+  return { list: await list, category, g, m, open, asked, full, info };
 }
 
 export default async function Page({ searchParams }) {
@@ -39,7 +39,7 @@ export default async function Page({ searchParams }) {
   let d;
   try { d = await soon(load(c, slug)); }
   catch (e) { return <p className="notice" role="alert">{e.message} <a href="">다시 불러오기</a></p>; }
-  const { list, category, g, m, asks, open, asked, full, info: about } = d;
+  const { list, category, g, m, open, asked, full, info: about } = d;
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
   const map = wreck(full, about);
   const id = JSON.stringify([category, today, map.nodes.map((n) => n.id), Object.keys(map.links)]);
@@ -53,11 +53,7 @@ export default async function Page({ searchParams }) {
   // 오늘 보여 줄 발견 하나. 날마다 다음 것으로 넘어간다.
   const found = [...splits(m), ...facts(full)];
   const day = Math.floor(Date.parse(today) / 864e5);
-  const news = {
-    fact: found.length ? found[day % found.length] : null,
-    ask: [...new Set([0, 1].map((i) => asks[(day + i) % asks.length]).filter(Boolean))].map(({ slug, text }) => ({ slug, text })),
-    top: full.nodes.slice(0, 3).map((v) => ({ slug: v.slug, name: v.name })),
-  };
+  const news = found.length ? found[day % found.length] : null;
   const quiz = asked?.often.length ? { ...roster(asked.often, about), slug: asked.slug, text: asked.text, week: asked.week } : null;
   // 비교할 곳: 이 질문에서 살아남은 곳이 먼저, 모자라면 구역에서 자주 나온 곳
   const places = [...(quiz?.names || []).filter((v) => v.kind === 'place').map((v) => ({ slug: v.slug, name: v.name, said: `이 질문의 답 ${v.trials}건 중 ${v.mentions}건` })), ...map.nodes.filter((v) => !v.out).map(({ slug, name, answers }) => ({ slug, name, said: `${info.name} 답 ${answers}건` }))]

@@ -13,8 +13,8 @@ import Sky from './Sky';
 import Story from './Story';
 import { ambient, beep, setSound } from './sound';
 import { streak } from '../lib/facts.mjs';
-import { CHAPTERS as ALL } from '../lib/campaign.mjs';
 import './game.css';
+import './mission.css';
 
 const SAVE = 'genesis-progress';
 const SITE = 'https://www.genrank.com/ko-kr';
@@ -32,12 +32,9 @@ function Cutscene({ title, lines, sky, onDone, onSkip }) {
 
 // 첫 화면 한 칸: 게임을 하지 않아도 바로 읽는 결과와 근거
 function Today({ news, info }) {
-  const both = (kind, slug, name) => <span key={slug} className="both"><a href={`/${kind}/${encodeURIComponent(slug)}`}>{name}</a><a className="src" href={`${SITE}/${kind === 'b' ? 'e' : kind}/${encodeURIComponent(slug)}`}>GenRank 원본</a></span>;
   return (
     <div className="today">
-      {news.fact && <div><h2>오늘의 발견</h2><p>{news.fact.text}</p>{news.fact.refs.map((r) => both('b', r.slug, r.name))}</div>}
-      {news.ask.length > 0 && <div><h2>AI에게 이렇게 물으면</h2>{news.ask.map((q) => both('q', q.slug, q.text))}</div>}
-      {news.top.length > 0 && <div><h2>{info.name} 답에 많이 나온 곳</h2>{news.top.map((r) => both('b', r.slug, r.name))}</div>}
+      {news && <><h2>오늘의 발견</h2><p>{news.text}</p><div className="refs">{news.refs.map((r) => <span key={r.slug} className="both"><a href={`/b/${encodeURIComponent(r.slug)}`}>{r.name}</a><a className="src" href={`${SITE}/e/${encodeURIComponent(r.slug)}`}>GenRank 원본</a></span>)}</div></>}
       <p className="source">측정 {info.from} ~ {info.to} · <a href={`/c/${encodeURIComponent(info.category)}`}>{info.name} 기록 전체</a> · <a href={`${SITE}/c/${info.category}`}>GenRank.com {info.name} 원본</a></p>
     </div>
   );
@@ -159,8 +156,8 @@ export default function Game({ map, found, quiz, choices, places, campaign, dail
   );
   if (screen.name === 'demo') {
     const m = campaign[1] || daily;
-    view = <Mission key={screen.id || 'demo'} map={map} found={found} info={info} {...m} rules={{ budget: 18, warn: ALL[1].rules.warn }} demo sound={sound} toggle={toggle}
-      chapter={null} onExit={() => go('title')} onResult={() => 0} />;
+    view = <Mission key={screen.id || 'demo'} map={map} found={found} info={info} {...m} rules={{ budget: 18, warn: 2 }} demo sound={sound} toggle={toggle}
+      chapter={null} onExit={() => go('title')} onResult={() => {}} />;
   }
   if (screen.name === 'play' || screen.name === 'daily') {
     const inCampaign = screen.name === 'play';
@@ -171,10 +168,9 @@ export default function Game({ map, found, quiz, choices, places, campaign, dail
       onExit={() => go(inCampaign ? 'select' : 'title')}
       onNext={() => go('outro', { n: chapter.n })}
       onResult={(r) => {
-        if (!inCampaign) return 0;
+        if (!inCampaign) return;
         const got = stars(r);
         if (got > (save[chapter.n] || 0)) write({ ...save, seen: true, [chapter.n]: got });
-        return got;
       }} />;
   }
 
