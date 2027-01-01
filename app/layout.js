@@ -6,7 +6,7 @@ export const viewport = { themeColor: '#070b09', colorScheme: 'dark' };
 export const metadata = {
   metadataBase: new URL(BASE_URL),
   title: { default: 'GENESIS: AI WARS', template: '%s | GENESIS: AI WARS' },
-  description: 'AI가 함께 추천하는 곳들을 길로 잇는 3분 전략 게임. GenRank.com의 AI 답변 데이터로 만든 지도',
+  description: 'AI가 부른 이름 열 개 중 예약할 수 있는 곳만 남겨 길로 잇는 게임. GenRank.com의 AI 답변 데이터로 만듭니다',
 };
 
 export default function Layout({ children }) {

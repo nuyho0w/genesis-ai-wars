@@ -8,10 +8,9 @@ import Logo from './Logo';
 import Story from './Story';
 import Face from './Face';
 import Manual from './Manual';
-import Shortlist from './Shortlist';
+import Call from './Call';
 import { nextMove } from '../lib/campaign.mjs';
 import { INTRO, narrate } from '../lib/demo.mjs';
-import { facts } from '../lib/facts.mjs';
 import { STORY, coach } from '../lib/tutorial.mjs';
 import { ENDING, REPORT, briefing, stage } from '../lib/story.mjs';
 
@@ -23,6 +22,9 @@ const codename = (seed) => {
   const h = [...seed].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   return `${CODE[0][h % 8]} ${CODE[1][(h >>> 3) % 8]}`;
 };
+
+// 결과를 읽기 시작할 곳에 초점을 두되 화면을 아래로 밀지 않는다.
+const focusTop = (el) => el?.focus({ preventScroll: true });
 
 // 결과 점수는 0부터 올라간다.
 function Count({ to }) {
@@ -37,7 +39,7 @@ function Count({ to }) {
 }
 
 // shortcut: 지도 전체가 브라우저에 내려간다. 순위 경쟁을 넣을 때 판정을 서버로 옮긴다.
-export default function Mission({ map, goal, start, best, bonus, seed, info, chapter, tutorial, demo, rules: given, sound, toggle, onExit, onNext, onResult, seen = {}, saved = [], keep }) {
+export default function Mission({ map, found = [], places = [], goal, start, best, bonus, seed, info, chapter, tutorial, demo, rules: given, sound, toggle, onExit, onNext, onResult, seen = {}, saved = [], keep }) {
   const rules = given || chapter?.rules || { budget: 12, warn: 2 };
   const [paused, setPaused] = useState(false);
   const [manual, setManual] = useState(false);
@@ -55,7 +57,7 @@ export default function Mission({ map, goal, start, best, bonus, seed, info, cha
   const board = useRef(null);
   const [fx, setFx] = useState(null);
 
-  const at = Object.fromEntries(map.nodes.map((v, i) => [v.id, { no: i + 1, name: v.name, slug: v.slug }]));
+  const at = Object.fromEntries(map.nodes.map((v, i) => [v.id, { no: i + 1, name: v.name, slug: v.slug, answers: v.answers, out: v.out }]));
   const route = path(map, s, start, goal);
   const onRoute = new Set((route || []).slice(1).map((id, i) => key(route[i], id)));
 
@@ -96,7 +98,7 @@ export default function Mission({ map, goal, start, best, bonus, seed, info, cha
     if (!demo && !guide) { beep('radio'); say(...voice); }
   }
 
-  const scan = () => run('scan', sel, `${at[sel].name} 조사`);
+  const scan = () => !at[sel].out && run('scan', sel, `${at[sel].name} 조사`);
   useEffect(() => {
     const onKey = (e) => {
       if (phase !== 'play' || s.done) return;
@@ -114,7 +116,7 @@ export default function Mission({ map, goal, start, best, bonus, seed, info, cha
   const role = (id) => (id === start ? '출발' : id === goal ? '목표' : bonus.includes(id) ? '추가' : null);
   const grade = !route ? '작전 실패' : points.got.length === bonus.length ? '완전 성공' : '작전 성공';
   const nodes = map.nodes.map((v) => ({
-    ...at[v.id], id: v.id, tag: role(v.id), sel: v.id === sel, scanned: s.scanned.includes(v.id),
+    ...at[v.id], id: v.id, tag: v.out ? '예약 불가' : role(v.id), sel: v.id === sel, scanned: s.scanned.includes(v.id),
     role: v.id === start ? 'start' : v.id === goal ? 'goal' : bonus.includes(v.id) ? 'extra' : '',
   }));
   const edges = [...Object.entries(map.links), ...Object.entries(map.bypass)].flatMap(([k, l]) => {
@@ -154,7 +156,6 @@ export default function Mission({ map, goal, start, best, bonus, seed, info, cha
   useEffect(() => { setMood(phase !== 'play' || s.done ? 'calm' : s.threat?.count === 1 && !s.guarded ? 'danger' : 'battle'); return () => setMood('calm'); }, [phase, s.done, s.threat?.count, s.guarded]);
   useEffect(() => { if (guide && phase === 'play' && !s.done) say(tip.voice || how); }, [guide && phase === 'play' && how]);
 
-  const found = facts(map);
   const share = async () => {
     const text = `GENESIS: AI WARS · ${info.name} ${info.date}\n${grade} ${points.total}점\n${found[0]?.text || ''}\n${location.origin}/?c=${encodeURIComponent(info.category)}`;
     try {
@@ -231,7 +232,8 @@ export default function Mission({ map, goal, start, best, bonus, seed, info, cha
 
       <aside className="panel right">
         <h3><span>{at[sel].no}</span><a href={`${SITE}/e/${encodeURIComponent(at[sel].slug)}`} target="_blank" rel="noreferrer" title="GenRank 원본 보기">{at[sel].name}</a></h3>
-        {!scanned && <button className={`act big${press?.type === 'scan' ? ' hint' : ''}`} title="단축키 S" disabled={s.left < COST.scan} onClick={scan}>조사하기 <b>-{COST.scan}</b></button>}
+        {at[sel].out && <p className="fallen">진료를 보지 않는 회사나 제품입니다. 무너져서 길을 놓을 수 없습니다.</p>}
+        {!scanned && !at[sel].out && <button className={`act big${press?.type === 'scan' ? ' hint' : ''}`} title="단축키 S" disabled={s.left < COST.scan} onClick={scan}>조사하기 <b>-{COST.scan}</b></button>}
         <ul className="moves">
           {near(map.links).map(([k, l]) => (
             <li key={k}>
@@ -268,6 +270,7 @@ export default function Mission({ map, goal, start, best, bonus, seed, info, cha
               <dt>목표</dt><dd>{at[goal].name}</dd>
               {bonus.length > 0 && <><dt>추가</dt><dd>{bonus.map((id) => at[id].name).join(', ')} <small>+{POINTS.bonus}점</small></dd></>}
               <dt>자원</dt><dd>{rules.budget}</dd>
+              {map.nodes.some((v) => v.out) && <><dt>무너진 곳</dt><dd>{map.nodes.filter((v) => v.out).map((v) => v.name).join(', ')} <small>예약할 수 있는 곳이 아니라 길을 놓을 수 없습니다</small></dd></>}
               <dt>적</dt><dd>{rules.warn ? '확보한 연결을 끊습니다' : '아직 없습니다'}</dd>
             </dl>
             <button className="end ready" autoFocus onClick={() => { setPhase('play'); beep('start'); }}>작전 개시</button>
@@ -281,13 +284,22 @@ export default function Mission({ map, goal, start, best, bonus, seed, info, cha
           <div className={`card result ${route ? 'win' : 'lose'}`}>
             <small>작전 결과 보고</small>
             <span className="result-face"><Face who="hq" mood={route ? 'happy' : 'sad'} /></span>
-            <h1 id="result-title">{grade}</h1>
+            <h1 id="result-title" tabIndex={-1} ref={focusTop}>{grade}</h1>
             <p className="ending"><b>관제관</b>{ENDING[grade]}</p>
             {route ? <ol className="path">{route.map((id) => <li key={id}><a href={`${SITE}/e/${encodeURIComponent(at[id].slug)}`} target="_blank" rel="noreferrer">{at[id].name}</a></li>)}</ol>
               : <p>출발에서 목표까지 이어지는 경로가 없습니다.</p>}
             {chapter && <p className="stars" aria-label={`별 ${earned}개`}>{[1, 2, 3].map((v) => <i key={v} className={v <= earned ? 'on' : ''}>★</i>)}</p>}
             <p className="total"><Count to={points.total} /><small>점</small></p>
             <dl>{bonus.length > 0 && <><dt>추가 목표</dt><dd>{points.got.length} / {bonus.length}</dd></>}<dt>사용 자원</dt><dd>{rules.budget - s.left}</dd><dt>적이 없을 때 최소 비용</dt><dd>{best}</dd>{route && <><dt>길의 평균 함께 나온 답</dt><dd>{points.avg}건 (+{points.avg * POINTS.named}점)</dd></>}</dl>
+            <button className="again" onClick={share}>결과와 발견 공유</button>
+            {shared && <p className="shared" role="status">{shared}</p>}
+            {chapter && route ? <><button className="end ready" onClick={onNext}>다음</button><button className="again" onClick={reset}>다시 도전</button></>
+              : <button className="end ready" onClick={reset}>다시 도전</button>}
+            <button className="again" onClick={onExit}>{chapter ? '작전실로' : '처음 화면'}</button>
+            {!demo && keep && route && (
+              <Call week={info.to} seen={seen} saved={saved} toggle={keep}
+                places={(route || [start, goal]).map((id) => ({ slug: at[id].slug, name: at[id].name, said: `${info.name} 답 ${at[id].answers}건`, site: places.find((p) => p.slug === at[id].slug)?.site || '' }))} />
+            )}
             {found.length > 0 && (
               <section className="found-facts">
                 <h2>작전에서 확인한 사실</h2>
@@ -295,18 +307,6 @@ export default function Mission({ map, goal, start, best, bonus, seed, info, cha
                 <small>측정 {info.from} ~ {info.to} · <a href={`${SITE}/c/${info.category}`} target="_blank" rel="noreferrer">GenRank.com {info.name}</a></small>
               </section>
             )}
-            {!demo && keep && (
-              <section className="next">
-                <h2>이어서 할 일: 후보 확인하기</h2>
-                <Shortlist places={(route || [start, goal]).map((id) => ({ slug: at[id].slug, name: at[id].name }))} saved={saved} toggle={keep} seen={seen} />
-                <small>측정 {info.from} ~ {info.to} · 품질·진료 평가가 아닙니다. 방문 전에 직접 확인하세요.</small>
-              </section>
-            )}
-            <button className="again" onClick={share}>결과와 발견 공유</button>
-            {shared && <p className="shared" role="status">{shared}</p>}
-            {chapter && route ? <><button className="end ready" autoFocus onClick={onNext}>다음</button><button className="again" onClick={reset}>다시 도전</button></>
-              : <button className="end ready" autoFocus onClick={reset}>다시 도전</button>}
-            <button className="again" onClick={onExit}>{chapter ? '작전실로' : '처음 화면'}</button>
           </div>
         </div>
       )}

@@ -10,8 +10,8 @@ export const mapUrl = (name) => `https://map.naver.com/p/search/${encodeURICompo
 export function useShortlist() {
   const [list, setList] = useState([]);
   useEffect(() => { setList(read()); }, []);
-  const toggle = ({ slug, name }) => {
-    const next = list.some((x) => x.slug === slug) ? list.filter((x) => x.slug !== slug) : [...list, { slug, name }];
+  const toggle = ({ slug, name, in: then }) => {
+    const next = list.some((x) => x.slug === slug) ? list.filter((x) => x.slug !== slug) : [...list, { slug, name, in: then }];
     setList(next);
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {}
   };
@@ -31,7 +31,7 @@ export default function Shortlist({ places, saved, toggle, seen = {} }) {
           {places.map((p) => (
             <li key={p.slug}>
               <b>{p.name}</b>
-              {seen[p.slug] && <small>AI {seen[p.slug].of}곳 중 {seen[p.slug].in}곳의 답에 나옴</small>}
+              {seen[p.slug] && <small>{p.in != null && p.in !== seen[p.slug].in && `담을 때 ${p.in}곳 → `}AI {seen[p.slug].of}곳 중 {seen[p.slug].in}곳의 답에 나옴</small>}
               <span>
                 <a href={mapUrl(p.name)} target="_blank" rel="noreferrer">지도에서 찾기</a>
                 <a href={`${SITE}/e/${encodeURIComponent(p.slug)}`} target="_blank" rel="noreferrer">GenRank 근거</a>
@@ -47,8 +47,3 @@ export default function Shortlist({ places, saved, toggle, seen = {} }) {
   );
 }
 
-// 서버에서 그린 페이지가 담기 버튼을 쓸 때
-export function Keep({ places }) {
-  const [saved, toggle] = useShortlist();
-  return <Shortlist places={places} saved={saved} toggle={toggle} />;
-}

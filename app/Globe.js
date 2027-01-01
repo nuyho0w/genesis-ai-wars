@@ -302,7 +302,7 @@ export default function Globe({ zones, net, info, pending, onDeploy }) {
             <p>지구본에서 재생 중</p>
             <ol ref={steps}>
               {net.places.slice(0, net.chain).map((p, i) => (
-                <li key={p.slug}>{i > 0 && <small>함께 나온 답 {net.tree[i - 1][2]}건</small>}<a href={`/b/${encodeURIComponent(p.slug)}`}>{p.name}</a></li>
+                <li key={p.slug}>{i > 0 && <small>함께 나온 답 {net.tree[i - 1][2]}건</small>}<a href={`https://www.genrank.com/ko-kr/e/${encodeURIComponent(p.slug)}`} target="_blank" rel="noreferrer">{p.name}</a></li>
               ))}
             </ol>
             <p>게임에서는 가려진 이 선을 직접 찾아 잇습니다. 점선은 함께 나온 답이 없는 곳(같은 출처만 있거나 끊긴 길)입니다. 지구본 위 위치는 실제 지도가 아닙니다.</p>

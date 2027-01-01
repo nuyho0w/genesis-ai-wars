@@ -7,6 +7,8 @@ import Icon from './Icon';
 import Logo from './Logo';
 import Mission from './Mission';
 import Shortlist, { useShortlist } from './Shortlist';
+import Call from './Call';
+import Towers from './Towers';
 import Sky from './Sky';
 import Story from './Story';
 import { ambient, beep, setSound } from './sound';
@@ -15,9 +17,7 @@ import { CHAPTERS as ALL } from '../lib/campaign.mjs';
 import './game.css';
 
 const SAVE = 'genesis-progress';
-
-// 초점은 주되, 좁은 화면에서 로고를 지나쳐 스크롤하지 않는다
-const focusQuiet = (el) => el?.focus({ preventScroll: true });
+const SITE = 'https://www.genrank.com/ko-kr';
 
 function Cutscene({ title, lines, sky, onDone, onSkip }) {
   const [line, setLine] = useState(0);
@@ -32,19 +32,18 @@ function Cutscene({ title, lines, sky, onDone, onSkip }) {
 
 // 첫 화면 한 칸: 게임을 하지 않아도 바로 읽는 결과와 근거
 function Today({ news, info }) {
-  const brand = (r) => <a key={r.slug} href={`/b/${encodeURIComponent(r.slug)}`}>{r.name}</a>;
+  const both = (kind, slug, name) => <span key={slug} className="both"><a href={`/${kind}/${encodeURIComponent(slug)}`}>{name}</a><a className="src" href={`${SITE}/${kind === 'b' ? 'e' : kind}/${encodeURIComponent(slug)}`}>GenRank 원본</a></span>;
   return (
     <div className="today">
-      {news.ask.length > 0 && <p className="ask"><b>AI에게 이렇게 물으면?</b>{news.ask.map((q) => <a key={q.slug} href={`/q/${encodeURIComponent(q.slug)}`}>{q.text}</a>)}</p>}
-      {news.fact && <p><b>오늘의 발견</b> {news.fact.text}</p>}
-      {news.moved && <p><b>순위 변화</b> {news.moved.text} <a href={`/b/${encodeURIComponent(news.moved.refs[0].slug)}`}>근거</a></p>}
-      {news.top.length > 0 && <p className="oft">답에 많이 나온 곳 {news.top.map(brand)}</p>}
-      <p className="source">측정 {info.from} ~ {info.to} · <a href={`/c/${encodeURIComponent(info.category)}`}>근거와 질문 보기</a> · <a href={`https://www.genrank.com/ko-kr/c/${info.category}`}>GenRank.com</a></p>
+      {news.fact && <div><h2>오늘의 발견</h2><p>{news.fact.text}</p>{news.fact.refs.map((r) => both('b', r.slug, r.name))}</div>}
+      {news.ask.length > 0 && <div><h2>AI에게 이렇게 물으면</h2>{news.ask.map((q) => both('q', q.slug, q.text))}</div>}
+      {news.top.length > 0 && <div><h2>{info.name} 답에 많이 나온 곳</h2>{news.top.map((r) => both('b', r.slug, r.name))}</div>}
+      <p className="source">측정 {info.from} ~ {info.to} · <a href={`/c/${encodeURIComponent(info.category)}`}>{info.name} 기록 전체</a> · <a href={`${SITE}/c/${info.category}`}>GenRank.com {info.name} 원본</a></p>
     </div>
   );
 }
 
-export default function Game({ map, campaign, daily, info, zones, demo, news, net, seen }) {
+export default function Game({ map, found, quiz, choices, places, campaign, daily, info, zones, demo, news, net, seen }) {
   const [saved, keep] = useShortlist();
   const [list, setList] = useState(false);
   const [screen, setScreen] = useState({ name: demo ? 'demo' : 'title' });
@@ -73,11 +72,13 @@ export default function Game({ map, campaign, daily, info, zones, demo, news, ne
   const needsTutorial = !save[1] && !!campaign[0]; // 1장을 깨기 전에는 모든 시작이 튜토리얼
   if (screen.name === 'title') {
     // 처음에는 튜토리얼과 교범만 보인다
-    const menu = needsTutorial
-      ? [['작전 시작', () => go(save.seen ? 'intro' : 'prologue', { n: 1 })], ['작전 교범', () => go('demo')]]
+    const start = () => go(save.seen ? 'intro' : 'prologue', { n: 1 });
+    const today = () => { write({ ...save, streak: streak(save.streak, info.date) }); go('daily'); };
+    const menu = !daily ? [['작전 교범', () => router.push('/rules')]] : needsTutorial
+      ? [['작전 시작', start], ['작전 교범', () => go('demo')]]
       : [
         ['이어하기', () => go('select')],
-        ['오늘의 작전', () => { write({ ...save, streak: streak(save.streak, info.date) }); go('daily'); }],
+        ['오늘의 작전', today],
         ['작전 교범', () => go('demo')],
       ];
     if (saved.length) menu.push([`담은 후보 ${saved.length}곳`, () => setList(true)]);
@@ -88,15 +89,19 @@ export default function Game({ map, campaign, daily, info, zones, demo, news, ne
         <div className="front">
           <div className="logo">
             <h1><Logo /></h1>
-            <p className="hook"><b>AI가 함께 부른 곳을<br /><em>길</em>로 이어라</b><span>{info.name} 예약 전에, 3분 게임으로 확인하세요</span></p>
+            <p className="hook"><b>AI가 부른 {info.name} 10곳,<br /><em>예약할 수 있는 곳</em>만 남겨라</b><span>AI가 알려 준 {info.name}에 내일 전화하려는 밤, 걸기 전에 확인하세요</span></p>
           </div>
-          <Today news={news} info={info} />
+          {quiz ? <Towers quiz={quiz} choices={choices} zone={info.name} pending={pending}
+            onPick={(slug) => { beep('scan'); travel(() => router.push(`/?c=${info.category}&q=${slug}`)); }}
+            nextLabel={daily ? `${info.name} 답변망 잇기` : '치과 구역에서 작전하기'} onNext={!daily ? () => router.push('/') : needsTutorial ? start : today} />
+            : <p className="towers notice">이 질문의 답을 아직 읽지 못했습니다. <a href="">다시 불러오기</a></p>}
           <nav className="menu">
-            {menu.map(([name, run], i) => (
-              <button key={name} ref={i ? undefined : focusQuiet} onClick={run} onPointerEnter={() => beep('tick')}><b>{name}</b></button>
+            {menu.map(([name, run]) => (
+              <button key={name} onClick={run} onPointerEnter={() => beep('tick')}><b>{name}</b></button>
             ))}
           </nav>
-          {news.ask[0] && <a className="peek" href={`/q/${encodeURIComponent(news.ask[0].slug)}`}>게임 없이 답부터: 「{news.ask[0].text}」</a>}
+          <Call places={places} seen={seen} week={info.to} saved={saved} toggle={keep} />
+          <Today news={news} info={info} />
         </div>
         {zones.length > 1 && (
           <Globe zones={zones} net={net} info={info} pending={pending}
@@ -154,13 +159,13 @@ export default function Game({ map, campaign, daily, info, zones, demo, news, ne
   );
   if (screen.name === 'demo') {
     const m = campaign[1] || daily;
-    view = <Mission key={screen.id || 'demo'} map={map} info={info} {...m} rules={{ budget: 18, warn: ALL[1].rules.warn }} demo sound={sound} toggle={toggle}
+    view = <Mission key={screen.id || 'demo'} map={map} found={found} info={info} {...m} rules={{ budget: 18, warn: ALL[1].rules.warn }} demo sound={sound} toggle={toggle}
       chapter={null} onExit={() => go('title')} onResult={() => 0} />;
   }
   if (screen.name === 'play' || screen.name === 'daily') {
     const inCampaign = screen.name === 'play';
     const m = inCampaign ? campaign[chapter.n - 1] : daily;
-    view = <Mission key={screen.id} map={map} info={info} seen={seen} saved={saved} keep={keep} {...m} sound={sound} toggle={toggle}
+    view = <Mission key={screen.id} map={map} found={found} places={places} info={info} seen={seen} saved={saved} keep={keep} {...m} sound={sound} toggle={toggle}
       chapter={inCampaign ? chapter : null}
       tutorial={inCampaign && chapter.n === 1 && !save[1]}
       onExit={() => go(inCampaign ? 'select' : 'title')}

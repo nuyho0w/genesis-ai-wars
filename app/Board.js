@@ -63,7 +63,7 @@ export default function Board({ nodes, edges, threat, fx, live, focus, hint, onS
   const width = (t) => [...t].reduce((w, c) => w + (c.charCodeAt(0) > 255 ? 14 : 8.5), 6);
   const at = Object.fromEntries(nodes.map((v, i) => {
     const t = (i / n) * 2 * Math.PI - Math.PI / 2;
-    return [v.id, { ...v, x: Math.cos(t), z: Math.sin(t), h: v.role === 'goal' || v.role === 'start' ? 0.16 : 0.08 }];
+    return [v.id, { ...v, x: Math.cos(t), z: Math.sin(t), h: v.out ? 0.02 : v.role === 'goal' || v.role === 'start' ? 0.16 : 0.08 }];
   }));
   const arc = (a, b, lift) => {
     const p = at[a], q = at[b];
@@ -128,7 +128,7 @@ export default function Board({ nodes, edges, threat, fx, live, focus, hint, onS
       {Object.values(at).sort((a, b) => pt(a.x, 0, a.z).depth - pt(b.x, 0, b.z).depth).map((v) => {
         const r = R, base = pt(v.x, 0, v.z), top = pt(v.x, v.h, v.z);
         const corner = (i, y) => pt(v.x + r * Math.cos(i * Math.PI / 3 - cam.yaw), y, v.z + r * Math.sin(i * Math.PI / 3 - cam.yaw));
-        const cls = ['node', v.role, v.sel && 'sel', v.scanned && 'scanned'].filter(Boolean).join(' ');
+        const cls = ['node', v.role, v.out && 'out', v.sel && 'sel', v.scanned && 'scanned'].filter(Boolean).join(' ');
         return (
           <g key={v.id} className={cls} role="button" tabIndex={0} aria-pressed={v.sel} aria-label={`${v.no}번 ${v.name} ${v.tag || ''}`}
             onClick={() => onSelect(v.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(v.id); } }}>

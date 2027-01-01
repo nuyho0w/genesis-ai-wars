@@ -2,8 +2,11 @@
 export default function Manual({ map, info }) {
   return (
     <>
+      <h3>첫 화면</h3>
+      <p>AI에게 물은 질문 하나에서 자주 나온 이름 열 개가 건물로 섭니다. 확인 신호를 쏘면 GenRank의 업체 설명에 제조·제품·기업으로 적힌 곳이 무너집니다. 설명이 없거나 섞인 곳은 무너뜨리지 않고 「확인 안 됨」으로 둡니다.</p>
       <h3>한 판의 흐름</h3>
       <ol>
+        <li>예약할 수 없는 거점은 <b>무너져</b> 있습니다. 조사하거나 길을 놓을 수 없습니다.</li>
         <li><b>조사</b>해서 거점에 붙은 길을 봅니다. 출발 거점은 처음부터 조사돼 있습니다.</li>
         <li><b>복구·우회</b>로 출발에서 목표까지 길을 잇습니다. <b>검증</b>은 골라서 합니다.</li>
         <li><b>철수</b>를 누르면 점수가 확정됩니다. 목표가 끊긴 채 끝나면 0점입니다.</li>
@@ -26,7 +29,7 @@ export default function Manual({ map, info }) {
       </ul>
       <h3>데이터</h3>
       {map && <p className="live">GenRank API v2 연결 정상 · {info.name} · 거점 {map.nodes.length} · 연결 {Object.keys(map.links).length} · 우회로 {Object.keys(map.bypass).length} · 측정 {info.from} ~ {info.to}</p>}
-      <p>거점과 연결은 <a href="https://www.genrank.com/ko-kr">GenRank.com</a>의 /categories/&#123;key&#125;/graph 응답입니다. 서버에서 받아 하루 동안 보관하며, API 키는 브라우저로 보내지 않습니다.</p>
+      <p>거점과 연결은 <a href="https://www.genrank.com/ko-kr">GenRank.com</a>의 /categories/&#123;key&#125;/graph 응답이고, 무너지는 곳은 /entities/&#123;slug&#125;의 설명으로 가립니다. 서버에서 받아 하루 동안 보관하며, API 키는 브라우저로 보내지 않습니다.</p>
       <p>연결은 함께 언급되거나 같은 출처에 인용된 기록일 뿐, 대상 사이의 실제 관계나 AI 내부 구조를 뜻하지 않습니다. 판정은 이 게임의 규칙이며 GenRank의 평가가 아닙니다.</p>
     </>
   );
