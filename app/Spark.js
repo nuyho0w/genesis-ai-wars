@@ -86,7 +86,7 @@ export default function Spark({ fx, geo }) {
         const pop = once(() => burst(G().node(id), 16, GOLD, 170, 120));
         add(at, 900, (g, t) => { pop(); const n = G().node(id), h = 330 * out(clamp(t * 2.2)) * n.s, w = 30 * n.s * (1 - t); const f = g.createLinearGradient(0, n.y, 0, n.y - h); f.addColorStop(0, `rgba(${GOLD},${0.75 * (1 - t)})`); f.addColorStop(1, `rgba(${GOLD},0)`); g.fillStyle = f; g.fillRect(n.x - w, n.y - h, 2 * w, h); ring(g, n, 26 + 80 * out(t), 5 * (1 - t), `rgba(${GOLD},${1 - t})`); });
       });
-    } else if (fx.end) add(0, 900, (g, t) => { const n = G().node(fx.end[0]); ring(g, n, 560 * out(t), 10 * (1 - t), `rgba(${RED},${0.8 * (1 - t)})`); });
+    } else if (fx.end?.length) add(0, 900, (g, t) => { const n = G().node(fx.end[0]); ring(g, n, 560 * out(t), 10 * (1 - t), `rgba(${RED},${0.8 * (1 - t)})`); });
 
     cancelAnimationFrame(me.id);
     let last = performance.now();

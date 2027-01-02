@@ -1,2 +1,3 @@
 Pretendard — Copyright (c) 2021 Kil Hyung-jin. SIL Open Font License 1.1. https://github.com/orioncactus/pretendard
 Do Hyeon — Copyright 2018 The Do Hyeon Project Authors. SIL Open Font License 1.1. https://github.com/google/fonts/tree/main/ofl/dohyeon
+Black Han Sans — Copyright 2015 The Black Han Sans Project Authors. SIL Open Font License 1.1. https://github.com/zesstype/Black-Han-Sans

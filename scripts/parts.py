@@ -1,5 +1,5 @@
-"""조작반의 부품을 Blender(bpy)로 그려 public/ui에 넣는다: 철판, 누름단추 네 색, 퓨즈, 경광등. 사용: python scripts/parts.py
-철판과 단추는 아홉 조각으로 나눠 늘려 쓰므로(CSS border-image) 나사와 모서리는 가장자리 안에만 둔다."""
+"""화면의 부품을 Blender(bpy)로 그려 public/ui에 넣는다: 창틀, 단추 세 색, 시계 테, 퓨즈. 사용: python scripts/parts.py
+창틀과 단추는 아홉 조각으로 나눠 늘려 쓰므로(CSS border-image) 모서리의 생김새는 가장자리 안에만 둔다."""
 import math, sys
 import bpy
 from mathutils import Matrix, Vector
@@ -28,17 +28,22 @@ def tube(m, x, y, z0, z1, r, r2=None, sides=40):
 def out(sc, name, q=88):
     sc.render.image_settings.file_format = 'WEBP'; sc.render.image_settings.color_mode = 'RGBA'; sc.render.image_settings.quality = q; sc.render.filepath = str(OUT / f'{name}.webp'); bpy.ops.render.render(write_still=True)
 
-def plate():
-    sc, M = scene(4, 4, 140); paint = M('3c4a45', .52, .15, grime=.34, scale=.9); steel = M('9a9d99', .32, .9); dark = M('15191a', .6)
-    slab(paint, 3.98, 3.98, .16, .05, corner=.14); slab(M('33403c', .58, .15, grime=.3, scale=1.1), 3.5, 3.5, .02, .02, .15, corner=.06)
-    for x in (-1.83, 1.83):
-        for y in (-1.83, 1.83):
-            tube(dark, x, y, .15, .165, .1); tube(steel, x, y, .16, .2, .082, .07); o = slab(dark, .13, .024, .012, .002, .196, x, y); o.rotation_euler[2] = .6 + x * y
-    out(sc, 'plate', 82)
-def button(name, color, text=None):
-    """틀에 박힌 플라스틱 누름단추"""
-    sc, M = scene(3, 1.2, 120); slab(M('1b2022', .45, .5), 2.98, 1.18, .12, .03, corner=.13); slab(M('0c0f10', .8), 2.86, 1.06, .02, .01, .115, corner=.1)
-    o = slab(M(color, .34, 0, grime=.06, scale=2), 2.82, 1.0, .2, .07, .1, 0, .015, corner=.1); out(sc, name)
+def tilt(sc, deg):
+    """카메라를 눕혀 단추의 아래 옆면이 보이게 한다"""
+    a = math.radians(deg); sc.camera.location = (0, -10 * math.sin(a), 10 * math.cos(a)); sc.camera.rotation_euler = (a, 0, 0)
+def frame():
+    """창: 얇은 강철 테 안에 무광 검정 판. 글을 올리는 자리라 무늬를 거의 넣지 않는다"""
+    sc, M = scene(4, 4, 160); slab(M('0b0e10', .7), 3.98, 3.98, .05, .02, corner=.12); slab(M('7d8682', .3, .95, grime=.12), 3.92, 3.92, .12, .035, .0, corner=.1)
+    slab(M('0a0d0f', .8), 3.82, 3.82, .01, .004, .118, corner=.07); slab(M('1a2226', .72, 0, grime=.05, scale=.7), 3.77, 3.77, .012, .006, .122, corner=.055); out(sc, 'frame', 90)
+def key(name, color, side, rough=.62):
+    """낮은 단추: 어두운 홈에 앉은 뚜껑. 아래로 옆면이 보인다"""
+    sc, M = scene(3, 1.2, 150, warm=False); tilt(sc, 24); slab(M('07090a', .8), 2.96, 1.16, .04, .015, corner=.13)
+    slab(M(side, .5, 0), 2.84, .98, .2, .02, .04, 0, .03, corner=.1); slab(M(color, rough, 0, grime=.03, scale=1.5), 2.84, .98, .06, .03, .24, 0, .03, corner=.1); out(sc, f'key-{name}', 90)
+def dial():
+    """시계 테: 강철 고리와 검은 바닥. 눈금은 화면에서 그린다"""
+    sc, M = scene(3, 3, 150); steel = M('8b938f', .28, .95, grime=.1); tube(M('0a0d0f', .8), 0, 0, 0, .1, 1.48, sides=128); tube(M('151b1e', .7), 0, 0, .1, .12, 1.36, sides=128)
+    for r in (1.43, .93): bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=.035 if r > 1 else .016, major_segments=160, minor_segments=20, location=(0, 0, .13)); o = bpy.context.object; o.data.materials.append(steel); bpy.ops.object.shade_smooth()
+    out(sc, 'dial', 90)
 def fuse(on):
     """유리관 퓨즈. 켜지면 필라멘트가 빛난다"""
     sc, M = scene(.62, 1.24, 110); steel = M('b9b4a4', .28, .95); slab(M('171b1d', .7), .6, 1.22, .05, .02, corner=.08)
@@ -47,10 +52,5 @@ def fuse(on):
     g = bpy.data.materials.new('g'); g.use_nodes = True; p = g.node_tree.nodes['Principled BSDF']; p.inputs['Roughness'].default_value = .05; p.inputs['Transmission Weight'].default_value = .0; p.inputs['Base Color'].default_value = rgb('f2b21c' if on else '23282a')
     if on: p.inputs['Emission Color'].default_value = rgb('ff9a08'); p.inputs['Emission Strength'].default_value = 1.5
     pipe(g, -.35, .35, .165); pipe(M('ffe2a0', emit=7.) if on else M('0d1011', .5), -.3, .3, .05 if on else .03); bpy.context.object.location.z = .42; out(sc, 'fuse-on' if on else 'fuse-off')
-def siren(on):
-    sc, M = scene(1.5, 1.5, 110); tube(M('24292b', .45, .6), 0, 0, 0, .12, .7); tube(M('8d908c', .3, .9), 0, 0, .1, .2, .56)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=.48, location=(0, 0, .2)); o = bpy.context.object; o.data.materials.append(M('ff1c08', .12, emit=1.5) if on else M('7c160b', .1)); bpy.ops.object.shade_smooth()
-    if on: tube(M('ffd2b8', emit=16.), 0, .0, .6, .72, .14)
-    out(sc, 'siren-on' if on else 'siren-off')
-JOBS = dict(plate=plate, yellow=lambda: button('yellow', 'f0b90f'), ivory=lambda: button('ivory', 'cfc8b2'), red=lambda: button('red', 'c9361d'), dark=lambda: button('dark', '39454a'), fuses=lambda: [fuse(v) for v in (0, 1)], sirens=lambda: [siren(v) for v in (0, 1)])
+JOBS = dict(frame=frame, amber=lambda: key('amber', 'f2ae14', '8a5200'), steel=lambda: key('steel', '3a464c', '171d20'), red=lambda: key('red', 'c23a22', '5a120a'), dial=dial, fuses=lambda: [fuse(v) for v in (0, 1)])
 for j in sys.argv[1:] or JOBS: JOBS[j]()

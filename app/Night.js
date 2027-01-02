@@ -7,6 +7,7 @@ import Board from './Board';
 import Face from './Face';
 import Icon from './Icon';
 import Pan from './Pan';
+import { Shot } from './Town';
 
 const SITE = 'https://www.genrank.com/ko-kr';
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -79,7 +80,7 @@ export default function Night({ map, notes, info, brief, news, start, pool, keep
   const nodes = map.nodes.map((v) => {
     const held = mine.includes(v.id), down = held && !pick && !s.cells[v.id];
     return { ...at[v.id], sel: v.id === sel, scanned: s.scanned.includes(v.id), lit: pick ? held || v.id === start : on.has(v.id) && !down,
-      tag: v.out ? '예약 불가' : v.id === start ? '출발' : down ? '끊김' : held ? '지킴' : null, role: v.id === start ? 'start' : down ? 'down' : held ? 'goal' : '' };
+      cells: held && !pick ? s.cells[v.id] : 0, room: held && !pick && !down ? room(s, v.id) : 0, tag: v.out ? '예약 불가' : v.id === start ? '출발' : down ? '끊김' : held ? '지킴' : null, role: v.id === start ? 'start' : down ? 'down' : held ? 'goal' : '' };
   });
   const edges = pick ? [] : Object.entries({ ...map.links, ...map.bypass }).flatMap(([k, l]) => {
     const have = owned(s, k), type = l.domain ? 'bypass' : 'repair', hot = l.a === sel || l.b === sel;
@@ -99,8 +100,8 @@ export default function Night({ map, notes, info, brief, news, start, pool, keep
           {mine.map((id) => <li key={id} className={pick ? '' : !s.cells[id] ? 'down' : on.has(id) ? 'ok' : 'off'}><button onClick={() => setSel(id)}><i>{at[id].no}</i>{at[id].name}</button><Cells n={pick ? NIGHT.cell : s.cells[id]} of={room(s, id)} /></li>)}
         </ol>
         <div className="time" role="timer" aria-label={`지금 ${clock(s.turn)}, 아침까지 ${NIGHT.hours - s.turn}시간`}>
-          <strong key={s.turn}>{clock(s.turn)}</strong>
-          <span aria-hidden="true">{Array.from({ length: NIGHT.hours }, (_, i) => <i key={i} className={i < s.turn ? 'on' : ''} />)}</span>
+          <svg viewBox="0 0 100 100" aria-hidden="true">{Array.from({ length: NIGHT.hours }, (_, i) => <circle key={i} className={i < s.turn ? 'on' : ''} cx="50" cy="50" r="38" pathLength="12" strokeDasharray=".86 11.14" strokeDashoffset={-i - 0.07} />)}<text x="50" y="62">{NIGHT.hours - s.turn}</text></svg>
+          <p><strong key={s.turn}>{clock(s.turn)}</strong>아침까지 {NIGHT.hours - s.turn}시간</p>
         </div>
         <Icon label={sound ? '소리 끄기' : '소리 켜기'} name={sound ? 'sound-on' : 'sound-off'} onClick={toggle} aria-pressed={sound} />
         <Icon label="일시정지" name="pause" onClick={() => setPaused(true)} />
@@ -133,7 +134,8 @@ export default function Night({ map, notes, info, brief, news, start, pool, keep
 
       <aside className="panel">
         <div className="note">
-        <h3><span>{here.no}</span>{here.name}</h3>
+        <div className="head"><Shot key={sel} no={here.no} lit={on.has(sel) || pick} out={here.out} />
+          <h3><small>{here.no}번 · {here.out ? '예약 불가' : sel === start ? '출발 건물' : mine.includes(sel) ? '지킬 곳' : `예약할 수 있는 ${info.name}`}</small>{here.name}</h3></div>
         <div className={`moves${fx?.node === sel ? ' fresh' : ''}`} key={sel + (fx?.node === sel)}>
           {here.out ? <p className="fallen">진료를 보지 않는 회사, 제품, 시술, 앱 이름입니다. 무너져서 길을 놓을 수 없습니다.</p> : (
             <div className="memo">
@@ -150,7 +152,7 @@ export default function Night({ map, notes, info, brief, news, start, pool, keep
               const type = l.domain ? 'bypass' : 'repair', to = l.a === sel ? l.b : l.a;
               return (
                 <li key={k} onPointerEnter={() => setAim(k)} onPointerLeave={() => setAim(null)}>
-                  <button className="who" onClick={() => setSel(to)}>{at[to].no}. {at[to].name}<small>{l.domain ? `같은 출처 ${l.domain}` : `함께 나온 답 ${l.answers}건`}</small></button>
+                  <button className="who" onClick={() => setSel(to)}><i>{at[to].no}</i>{at[to].name}<small>{l.domain ? `같은 출처 ${l.domain}` : `함께 나온 답 ${l.answers}건`}</small></button>
                   {owned(s, k) ? <span className="linked">이음</span>
                     : <button className={`act${hint(k)}`} disabled={!playing || s.left < COST[type]} onClick={() => run(type, k)}>{l.domain ? '우회' : '잇기'}<Cost n={COST[type]} /></button>}
                 </li>
@@ -162,7 +164,7 @@ export default function Night({ map, notes, info, brief, news, start, pool, keep
         <div className="fusebox">
         {!pick && <div className={`res${s.left < 2 ? ' low' : ''}`} role="meter" aria-label="퓨즈" aria-valuemin="0" aria-valuemax={NIGHT.cap} aria-valuenow={s.left}>
           <span aria-hidden="true">{Array.from({ length: NIGHT.cap }, (_, i) => <b key={i} className={i < s.left ? 'on' : ''} />)}</span>
-          <strong key={s.left}>{s.left}</strong>
+          <p>퓨즈 <strong key={s.left}>{s.left}</strong></p>
         </div>}
         {pick ? (
           <>
@@ -185,7 +187,7 @@ export default function Night({ map, notes, info, brief, news, start, pool, keep
             <ul className="held">
               {mine.map((id) => {
                 const q = facts(id), a = seen[at[id].slug];
-                return <li key={id} className={s.cells[id] ? 'on' : ''}><em>{s.cells[id] ? '지킴' : '끊김'}</em><b>{at[id].name}</b><Cells n={s.cells[id]} of={room(s, id)} />
+                return <li key={id} className={s.cells[id] ? 'on' : ''}><Shot no={at[id].no} lit={s.cells[id] > 0} /><em>{s.cells[id] ? '지켰다' : '연락 끊김'}</em><b>{at[id].name}</b><Cells n={s.cells[id]} of={room(s, id)} />
                   <p>{a ? `AI ${a.of}곳 중 ${a.in}곳이 부른 이름` : `${info.name} 답 ${at[id].answers}건에 나옴`}{q.cited?.length > 0 && `, 인용한 곳 ${q.cited.length}곳`}</p>
                   <a href={`${SITE}/e/${encodeURIComponent(at[id].slug)}`} target="_blank" rel="noreferrer">GenRank 원본</a></li>;
               })}

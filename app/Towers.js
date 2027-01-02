@@ -129,10 +129,10 @@ export default function Towers({ quiz, zone, area, done, onDone, onNext, onAsk, 
       {/* 묻고 답하는 말풍선. 위에서부터 읽으면 무슨 상황인지 알 수 있다 */}
       <div className={`chat ${stage}`}>
         <div className="ask">
-          <p><small>내가 AI에게 물었다</small>{text}</p>
+          <p><b>내가 AI에게 물었다</b>{text}</p>
           {state !== 'shake' && <button onClick={onAsk}>바꿔 묻기</button>}
         </div>
-        <p className="reply" key={state}><small>AI</small>{state === 'stand' ? `이 ${names.length}곳이요!` : state === 'shake' ? '어어, 흔들지 마세요!' : fell ? '예약되는 곳인지는 안 물어보셨잖아요.' : '이번에는 다 예약되는 곳이라니까요.'}</p>
+        <p className="reply" key={state}><b>AI</b>{state === 'stand' ? `이 ${names.length}곳이요!` : state === 'shake' ? '어어, 흔들지 마세요!' : fell ? '예약되는 곳인지는 안 물어보셨잖아요.' : '이번에는 다 예약되는 곳이라니까요.'}</p>
       </div>
       <div className="desk">
       <div className="asked">

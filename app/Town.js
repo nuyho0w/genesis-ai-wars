@@ -10,17 +10,26 @@ export const FRAME = [10, -95, 980, 780];
 export default function Town({ lit = [], ruins = [], fill, children, ...svg }) {
   return (
     <svg viewBox={fill ? '-60 -190 1120 800' : FRAME.join(' ')} preserveAspectRatio={`xMidYMid ${fill ? 'slice' : 'meet'}`} {...svg}>
-      {!fill && <defs>{[0, 1].map((i) => <linearGradient key={i} id={`dusk${i}`} x1={1 - i} x2={i}><stop offset="0" stopColor="#0c1115" stopOpacity="0" /><stop offset=".34" stopColor="#0c1115" stopOpacity=".94" /></linearGradient>)}<linearGradient id="cap" x2="0" y2="1"><stop offset="0" /><stop offset=".02" stopOpacity="0" /><stop offset=".98" stopOpacity="0" /><stop offset="1" /></linearGradient><mask id="rim"><rect x={x - width} y={y} width={width * 3} height={height} fill="#fff" /><rect x={x - width} y={y} width={width * 3} height={height} fill="url(#cap)" /></mask></defs>}
+      {!fill && <defs>{[0, 1].map((i) => <linearGradient key={i} id={`cap${i}`} x2={1 - i} y2={i}>{[[0, 0], [0.1, 1], [0.9, 1], [1, 0]].map(([at, v]) => <stop key={at} offset={at} stopColor="#fff" stopOpacity={v} />)}</linearGradient>)}<mask id="side"><rect x={x} y={y} width={width} height={height} fill="url(#cap0)" /></mask><mask id="rim"><rect x={x} y={y} width={width} height={height} fill="url(#cap1)" mask="url(#side)" /></mask></defs>}
+      {/* 그림의 가장자리는 밤으로 지운다 */}
       <g mask={fill ? undefined : 'url(#rim)'}>
-        {/* 넓은 화면에서는 양옆을 거울처럼 뒤집어 도시를 잇는다 */}
-        {!fill && [x, x + width].map((edge) => <image key={edge} href={art('base')} x={x} y={y} width={width} height={height} transform={`translate(${2 * edge} 0) scale(-1 1)`} />)}
-        {!fill && [x - width, x + width].map((left, i) => <rect key={left} x={left} y={y} width={width} height={height} fill={`url(#dusk${i})`} />)}
         <image href={art('base')} x={x} y={y} width={width} height={height} />
       </g>
       {ruins.map((i) => { const [a, b, w, h] = LOTS[i].ruin; return <image key={i} href={art(`ruin${i}`)} x={a} y={b} width={w} height={h} />; })}
       {town.pairs.filter((p) => p.of.every((i) => ruins.includes(i))).map(({ of, box: [a, b, w, h] }) => <image key={of} href={art(`pair${of.join('-')}`)} x={a} y={b} width={w} height={h} />)}
       {lit.map((i) => { const [a, b, w, h] = LOTS[i].lit; return <image key={i} className="lamp" href={art(`lit${i}`)} x={a} y={b} width={w} height={h} style={{ '--n': i }} />; })}
       {children}
+    </svg>
+  );
+}
+
+// 건물 한 채만 오려 본 사진. 같은 동네 그림을 그 건물 자리에서 자른다
+export function Shot({ no, lit, out }) {
+  const { foot, roof, w, lit: [a, b, c, d], ruin: [e, f, g, h] } = LOTS[no - 1], mid = (foot[0] + roof[0]) / 2, tall = Math.max(foot[1] - roof[1] + 34, w * 1.9);
+  return (
+    <svg className="shot" viewBox={`${mid - tall * 0.4} ${foot[1] + 14 - tall} ${tall * 0.8} ${tall}`} preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <image href={art('base')} x={x} y={y} width={width} height={height} />
+      {out ? <image href={art(`ruin${no - 1}`)} x={e} y={f} width={g} height={h} /> : lit && <image className="lamp" href={art(`lit${no - 1}`)} x={a} y={b} width={c} height={d} />}
     </svg>
   );
 }

@@ -103,15 +103,15 @@ export default function Board({ nodes, edges, threat, fx, focus, hint, onSelect,
           const [x, y] = v.lot.foot, w = v.lot.w, top = v.out ? y - w * 1.1 : v.lot.roof[1], lean = v.lot.roof[0], x0 = Math.min(x, lean) - w * 0.66, x1 = Math.max(x, lean) + w * 0.66, y1 = y - w * 0.12;
           const mark = v.id === focus || v.id === hint;
           return (
-            <g key={v.id} className={['node', v.role, v.out && 'out', v.sel && 'sel', v.scanned && 'scanned', v.lit && 'lit'].filter(Boolean).join(' ')} role="button" tabIndex={0} aria-pressed={v.sel} aria-label={`${v.no}번 ${v.name} ${v.tag || ''}`}
+            <g key={v.id} className={['node', v.role, v.out && 'out', v.sel && 'sel', v.scanned && 'scanned', v.lit && 'lit', v.room && !v.lit && 'cut'].filter(Boolean).join(' ')} role="button" tabIndex={0} aria-pressed={v.sel} aria-label={`${v.no}번 ${v.name} ${v.tag || ''}`}
               onClick={() => onSelect(v.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(v.id); } }}>
               <rect className="hit" x={x0} y={top - 12} width={x1 - x0} height={y - top + 30} />
               {/* 조준 꺾쇠 */}
               <path className={`lock${mark ? ' focus' : ''}`} d={`M${x0} ${top + 14}v-14h14M${x1 - 14} ${top}h14v14M${x1} ${y1 - 14}v14h-14M${x0 + 14} ${y1}h-14v-14`} />
               {/* 건물 번호판 */}
-              <path className="plate" d={`M${x - 14} ${y + 9}v-18l14 -9l14 9v18z`} />
+              <rect className="plate" x={x - 14} y={y - 13} width="28" height="25" rx="4" />
               <text className="no" x={x} y={y + 5}>{v.no}</text>
-              {v.tag && !v.out && <g className="flag" transform={`translate(${lean} ${top - 22})`}><g><path d="M-25 -15h50v23h-19l-6 9l-6 -9h-19z" /><text y="2">{v.tag}</text></g></g>}
+              {v.tag && !v.out && <g className="flag" transform={`translate(${lean} ${top - 20})`}>{v.room ? <><rect x={-v.room * 4.5 - 3} y="-7" width={v.room * 9 + 5} height="13" rx="2" />{Array.from({ length: v.room }, (_, i) => <rect key={i} className={`cell${i < v.cells ? ' on' : ''}`} x={i * 9 - v.room * 4.5} y="-4" width="8" height="7" />)}</> : <><rect x="-23" y="-13" width="46" height="21" rx="3" /><text y="3">{v.tag}</text></>}</g>}
             </g>
           );
         })}

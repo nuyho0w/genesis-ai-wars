@@ -29,7 +29,7 @@ AI 답변에 나온 기록이며 품질·진료 평가가 아닙니다. 「치�
 
 | 행동 | 퓨즈 | 하는 일 | 데이터 |
 | --- | --- | --- | --- |
-| 조사 | 0 | 수첩에 기록을 적고 가려진 길을 봄. 지키는 곳이면 전지 +2 | `/entities/{slug}`, `graph.sources` |
+| 조사 | 0 | 설명과 인용한 출처를 읽고 가려진 길을 봄. 지키는 곳이면 전지 +2 | `/entities/{slug}`, `graph.sources` |
 | 잇기 | 2 | 한 답에 함께 나온 두 곳을 이음 | `graph.edges`. 함께 나온 답의 수가 줄의 세기 |
 | 우회 | 3 | 같은 출처에 인용된 두 곳을 이음. 세기 0 | `graph.sources` |
 | 막기 | 2부터 | 적이 노리는 줄을 한 번 막음. 같은 줄은 막을 때마다 1씩 비싸짐. 시간이 가지 않음 | |
@@ -103,22 +103,22 @@ AI 답변에 나온 기록이며 품질·진료 평가가 아닙니다. 「치�
 ## 화면
 휴대폰(폭 390px): 첫 화면, 결과와 팻말, 밤, 전화 메모
 
-<img src="docs/phone-1.webp" width="195" alt="내가 AI에게 물은 말과 AI의 대답이 말풍선으로 나오고 건물 열 채가 선 휴대폰 첫 화면"> <img src="docs/phone-2.webp" width="195" alt="무너진 자리에 회사와 제품 팻말이 서고 10곳 중 예약할 수 있는 곳은 4곳이라고 나온 화면"> <img src="docs/phone-3.webp" width="195" alt="지키기 화면. 위에 시각과 세 곳의 전지, 가운데 동네 지도와 관제관의 말, 아래에 수첩과 퓨즈함"> <img src="docs/phone-4.webp" width="195" alt="지켜 낸 두 곳을 나란히 비교하고 전화로 물을 것과 날짜를 고르는 화면">
+<img src="docs/phone-1.webp" width="195" alt="내가 AI에게 물은 말과 AI의 대답이 창으로 뜨고 건물 열 채가 선 휴대폰 첫 화면"> <img src="docs/phone-2.webp" width="195" alt="무너진 자리에 회사와 제품 팻말이 서고 10곳 중 예약할 수 있는 곳은 4곳이라고 나온 화면"> <img src="docs/phone-3.webp" width="195" alt="지키기 화면. 위에 시각과 세 곳의 전지, 가운데 동네 지도와 관제관의 말, 아래에 고른 건물과 퓨즈"> <img src="docs/phone-4.webp" width="195" alt="지켜 낸 두 곳을 나란히 비교하고 전화로 물을 것과 날짜를 고르는 화면">
 
 PC(폭 1440px): 첫 화면, 밤
 
-<img src="docs/pc-1.webp" width="400" alt="PC 첫 화면"> <img src="docs/pc-2.webp" width="400" alt="밤 동네의 건물 사이에 전구줄이 이어지고, 오른쪽 수첩에 고른 병원의 기록과 이을 수 있는 길이 적힌 화면">
+<img src="docs/pc-1.webp" width="400" alt="PC 첫 화면"> <img src="docs/pc-2.webp" width="400" alt="밤 동네의 건물 사이에 전구줄이 이어지고, 오른쪽 창에 고른 병원의 기록과 이을 수 있는 길이 적힌 화면">
 
 화면은 2026-12-27 측정 자료로 찍었습니다.
 
 ## 화면 기준
 - 폭 320px부터 한 칸, 1000px부터 여러 칸. 320·390·768·1440px에서 첫 화면과 `/c`, `/q`, `/b`, `/rules`를 재어 페이지 가로 넘침 0, 누르는 곳 높이 44px 이상(글 속 링크와 작전판 위의 건물 제외)을 확인했습니다.
-- 재료는 세 가지입니다. 내 것(묻는 말, 수첩, 전화 메모)은 종이, AI가 하는 말은 빨강, 관제관의 무전은 짙은 초록입니다. 누르는 것만 플라스틱 단추이고, 퓨즈함의 철판·단추·퓨즈는 Blender로 모델링한 그림입니다. 다른 진료를 고르는 곳에는 거리의 간판을 그대로 씁니다.
-- 휴대폰에서는 시각과 전지, 동네, 수첩, 퓨즈함을 위에서 아래로 놓고 수첩만 넘깁니다. 단추는 엄지로 누르는 아래쪽에 둡니다.
+- 창은 하나(얇은 강철 테의 검정 판), 단추는 셋(노랑은 지금 할 일, 검정은 나머지, 빨강은 막기)입니다. 창틀·단추·시계 테·퓨즈는 Blender로 모델링해 거리와 같은 조명으로 렌더했습니다. 고른 건물은 동네 그림에서 그 건물을 오려 보여 주고, 지킬 곳의 전지는 건물 위에도 뜹니다. 다른 진료를 고르는 곳에는 거리의 간판을 그대로 씁니다.
+- 휴대폰에서는 시각과 전지, 동네, 고른 건물, 퓨즈를 위에서 아래로 놓고 건물 칸만 넘깁니다. 단추는 엄지로 누르는 아래쪽에 둡니다.
 - 지도의 선은 이을 수 있는 쪽으로 화살표가 흐르고, 이은 선에는 신호가 달립니다. 굵기는 함께 나온 답의 수입니다.
 - 지도는 끌어서 옮기고, 휠이나 두 손가락으로 넓게 보거나 당겨 봅니다(`app/Pan.js`).
-- 색: 밤 `#0c1115`, 종이 `#e7dfc9`, 먹 `#1d1b17`, 누를 곳 `#f5c518`, 위험 `#d23c22`, 건물 번호판 `#1f4f8f`.
-- 글꼴: 제목과 단추는 손으로 자른 아크릴 간판에서 나온 도현체, 본문은 Pretendard. 간판은 세로쓰기.
+- 색: 밤 `#0c1115`, 창 `#141b1f`, 글 `#f0f2ee`, 누를 곳 `#f7b824`, AI와 위험 `#e8492c`, 이어진 줄과 전지 `#5fd091`.
+- 글꼴: 제목과 중요한 단추는 Black Han Sans(숫자는 Pretendard), 본문은 Pretendard, 거리의 세로 간판은 도현체.
 - 사파리 계열 엔진(WebKitGTK 2.52)과 크로미움에서 흔들기와 지키기 첫 수까지 눌러 확인했습니다. 세로 간판과 지도 조명은 브라우저의 세로쓰기와 겹침 효과에 기대지 않습니다.
 - 움직임 줄이기 설정에서는 흔들리고 무너지는 연출 없이 결과를 바로 보여 줍니다.
 
@@ -130,9 +130,9 @@ PC(폭 1440px): 첫 화면, 밤
 - 건물 모델: `scripts/kit.py`. 벽돌과 타일, 창 안의 방, 가게 간판, 실외기, 물탱크를 만드는 공통 부품입니다. 아래 두 스크립트가 함께 씁니다
 - 작전판 동네: `python scripts/district.py` (bpy, numpy) → `public/district`, `lib/district.json`. 전기가 나간 동네 한 장 위에, 건물마다 불만 켜서 따로 그린 그림을 더합니다. 그래서 불을 켜면 길과 물에 번진 빛까지 나옵니다
 - 실시간 전역조명: `app/Light.js`(WebGL 2). Blender에서 뽑은 바탕색, 법선, 높이 지도(`district.py --light`)에 선을 달리는 신호, 적의 예고, 마우스 빛을 비춥니다. 건물이 빛을 가려 그림자가 지고, 벽과 길에서 한 번 튄 빛이 둘레로 번집니다. 그래픽 가속이 없으면 미리 계산한 조명만 보입니다
-- 조작반 부품: `python scripts/parts.py` (bpy) → `public/ui`
+- 창틀, 단추, 시계 테, 퓨즈: `python scripts/parts.py` (bpy) → `public/ui`
 - 첫 화면의 거리: `python scripts/stage.py <bend|gate|hill|tall>` (bpy, numpy, Pillow) → `public/stage`, `lib/stage.json`. 건물 열 채, 길, 차, 악당을 한 장면에 세우고 카메라 하나와 조명 하나로 그린 뒤 겹겹이 나눕니다. 그래서 간판 불빛이 젖은 길에 비치고, 건물이 무너지면 비친 빛도 함께 꺼집니다. 휴대폰(폭 699px까지)은 세로로 잡은 `tall`을 씁니다
 - 구역별 구도와 간판 자리: `lib/skyline.mjs`. 구역 12곳마다 거리 모양(가운데가 솟은 거리, 길이 안으로 뻗은 사거리, 앞뒤 두 줄)과 하늘의 짝이 다르고, 많이 나온 이름일수록 높은 건물에 간판을 답니다. 무너질 때의 먼지와 파편은 `app/Ruin.js`가 캔버스에 그립니다
-- 구역별 하늘, 로고, 종이 결: `python scripts/street.py <RussoOne-Regular.ttf>` (bpy, Pillow) → `public/city/sky-*.webp`, `public/logo`, `public/paper.webp`. 로고 글자는 Russo One (SIL OFL 1.1)
+- 구역별 하늘과 로고: `python scripts/street.py <RussoOne-Regular.ttf>` (bpy, Pillow) → `public/city/sky-*.webp`, `public/logo`. 로고 글자는 Russo One (SIL OFL 1.1)
 - 음성: `python scripts/voice.py <Supertonic 3 모델 폴더>` → `public/voice`, `lib/voices.json`. 사람이 녹음한 것이 아닌 AI 합성 음성입니다. 모델: Supertone Supertonic 3 (OpenRAIL-M). 무전기 효과(대역 제한, 잡음, 송신음)는 `scripts/voice.py`가 ffmpeg로 입힙니다. 직접 녹음한 mp3를 같은 이름으로 덮어쓰면 바뀝니다.
-- 글꼴: Pretendard, 도현체 Do Hyeon (SIL OFL 1.1). 공유 그림에는 `public/fonts/Pretendard-Bold.woff`를 씁니다.
+- 글꼴: Pretendard, Black Han Sans, 도현체 Do Hyeon (SIL OFL 1.1). 공유 그림에는 `public/fonts/Pretendard-Bold.woff`를 씁니다.

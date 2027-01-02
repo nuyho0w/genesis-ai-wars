@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { mapUrl, useShortlist } from './Shortlist';
 import { keep } from '../lib/ics.mjs';
 
@@ -44,7 +44,7 @@ export default function Call({ places, seen = {}, week, title = '전화하기 �
       </div>}
       <table>
         <tbody>
-          {row('먼저 걸 곳', (p) => <button aria-pressed={p.slug === two[0].slug} onClick={() => setFirst(p.slug)}>{p.name}</button>)}
+          {row('먼저 걸 곳', (p) => <button aria-pressed={p.slug === two[0].slug} onClick={() => setFirst(p.slug)}>{p.name.split(/(?=치과|피부과|성형외과|안과|병원)/).map((t, i) => <Fragment key={i}>{i > 0 && <wbr />}{t}</Fragment>)}</button>)}
           {Object.keys(seen).length > 0 && row('나온 AI', (p) => (seen[p.slug] ? <a {...origin(p)}>{seen[p.slug].of}곳 중 {seen[p.slug].in}곳{then(p) != null && then(p) !== seen[p.slug].in && ` (지난번 ${then(p)}곳)`}</a> : '집계 밖'))}
           {row('나온 답', (p) => <a {...origin(p)}>{p.said}</a>)}
           {row('위치', (p) => <a href={mapUrl(p.name)} target="_blank" rel="noreferrer">지도에서 찾기</a>)}
@@ -63,6 +63,8 @@ export default function Call({ places, seen = {}, week, title = '전화하기 �
         <button onClick={send}>메모 보내기</button>
       </div>
       {note && <p role="status" className="sent">{note}</p>}
+      </div>
+      <div className="foot">
       <p className="source">AI 답변에 나온 기록이며 품질·진료 평가가 아닙니다. 측정 주 {week} · 출처 GenRank.com</p>
       {children}
       </div>

@@ -1,5 +1,5 @@
-"""첫 화면의 구역별 하늘, 옥상 간판 로고, 종이 결을 그린다. 거리는 scripts/stage.py가 그린다.
-사용: python scripts/street.py <RussoOne-Regular.ttf> [paper sky logo]   → public/city/sky-*.webp, public/logo/genesis.webp, public/paper.webp"""
+"""첫 화면의 구역별 하늘과 옥상 간판 로고를 그린다. 거리는 scripts/stage.py가 그린다.
+사용: python scripts/street.py <RussoOne-Regular.ttf> [sky logo]   → public/city/sky-*.webp, public/logo/genesis.webp"""
 import math, pathlib, random, sys
 import bpy, numpy as np
 from PIL import Image
@@ -72,13 +72,4 @@ def logo():
     out(sc, PUB / 'logo' / 'genesis.webp', 88)
     im = Image.open(PUB / 'logo' / 'genesis.webp'); im = im.crop(im.getbbox()); im.thumbnail((1000, 1000)); im.save(PUB / 'logo' / 'genesis.webp', quality=86, method=6); print('로고', im.size)
 
-def paper():
-    """종이 결: 짧은 섬유와 얼룩. 이어 붙여도 경계가 없게 말아 그린다"""
-    r = np.random.default_rng(3); n = 420; a = np.zeros((n, n))
-    for _ in range(5200):
-        x, y, t, l, v = r.uniform(0, n), r.uniform(0, n), r.uniform(0, 6.3), r.uniform(3, 13), r.uniform(-1, .7)
-        for s in np.arange(0, l, .7): a[int(y + s * np.sin(t)) % n, int(x + s * np.cos(t)) % n] += v
-    k = np.hypot(*np.meshgrid(np.fft.fftfreq(n), np.fft.fftfreq(n))); big = np.real(np.fft.ifft2(np.fft.fft2(r.standard_normal((n, n))) / np.maximum(k, 1 / n) ** 1.5)); big = (big - big.mean()) / big.std()
-    im = np.clip(np.array([231, 223, 201]) + (a * 3.2 + big * 2.4 + r.standard_normal((n, n)) * 1.8)[..., None] * np.array([1, 1, 1.15]), 0, 255); Image.fromarray(im.astype('uint8')).save(PUB / 'paper.webp', quality=78, method=6)
-
-for job in sys.argv[2:] or ['paper', 'sky', 'logo']: dict(paper=paper, sky=sky, logo=logo)[job]()
+for job in sys.argv[2:] or ['sky', 'logo']: dict(sky=sky, logo=logo)[job]()

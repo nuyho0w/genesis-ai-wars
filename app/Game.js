@@ -84,9 +84,9 @@ export default function Game({ map, notes, quiz, choices, places, plan, info, zo
         <h2>다른 간판 <small>이번 주에 불을 다 켠 간판 {done} / {zones.length}</small></h2>
         <ul className="zones">{zones.filter((z) => z.key !== info.category).map((z) => { const n = fresh(z.key);
           return <li key={z.key}><button onClick={() => visit(z.key)} aria-label={`${z.name_ko}, 이번 주 ${n?.kept.length || 0}곳 지킴`}><span>{(z.name_ko.length > 6 ? halves(z.name_ko) : [z.name_ko]).map((t) => <b key={t}>{t}</b>)}</span><i className={n?.hard ? 'deep' : ''}>{[0, 1, 2].map((k) => <i key={k} className={k < (n?.kept.length || 0) ? 'on' : ''} />)}</i></button></li>; })}</ul>
-        <p className="week">일요일에 AI의 답을 새로 재면 간판 불이 모두 꺼집니다. <button onClick={remind}>일요일에 알림 받기</button></p>
+        <p className="week">일요일에 AI의 답을 새로 재면 간판 불이 모두 꺼집니다. <button onClick={remind}>일요일에 알림 받기</button>
+          <button className="back" onClick={() => go('street', { done: screen.done })}>돌아가기</button></p>
         {note && <p role="status">{note}</p>}
-        <button className="back" onClick={() => go('street', { done: screen.done })}>돌아가기</button>
       </div>
     </section>
   );
