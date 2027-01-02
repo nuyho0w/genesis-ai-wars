@@ -280,7 +280,7 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
         ) : state === 'stand' ? (
           <>
             {/* 병원이 아닌 이름이 하나도 없으면 추리할 것이 없다. 게임을 시키지 않고 바로 전화하게 한다 */}
-            {fell ? <div><h2>이 {names.length}곳에 전화하면 <em>예약이 될까?</em></h2><p>유명한 이름에 속지 않게 이름을 가립니다. 설명의 빈칸을 풀어 병원에만 전화하세요. 헛전화 {RULE.wasted}통이면 집니다.</p></div>
+            {fell ? <div><h2>이 {names.length}곳에 전화하면 <em>예약이 될까?</em></h2><p>{!own && news?.rows && `${news.text} `}<span className="how">설명의 빈칸을 풀어 병원에만 전화하세요.</span>{!own && news?.rows && <> <a href={`${SITE}/q/${encodeURIComponent(slug)}`} target="_blank" rel="noreferrer">GenRank 원본</a></>}</p></div>
               : <div><h2>이 {names.length}곳 중 <em>병원은 {left}곳</em></h2><p>{unsure > 0 && `${unsure}곳은 GenRank에 설명이 없어 가릴 수 없습니다. `}뺄 이름이 없으니 추리하지 않고 바로 전화하면 됩니다.</p></div>}
             <div className="ways">
               {fell ? <button className="go" onClick={first(start)}>추리 시작</button> : left ? <button className="go" onClick={() => { finish(line, false); onCall(); }}>전화하러 가기</button> : <button className="go" onClick={onAsk}>다른 질문 고르기</button>}
@@ -318,7 +318,8 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
             ) : (
               <div role="status">
                 <h2>{!auto && <strong className={out ? 'bad' : won ? 'good' : ''}>{out ? `헛전화 ${RULE.wasted}통. AI에게 졌다` : won ? 'AI를 꺾었다!' : `AI가 체력 ${s.hp}을 남기고 버텼다`}</strong>}{names.length}곳 중 예약되는 곳은 <em>{left}곳</em></h2>
-                <p>{fell ? `AI 말대로 다 걸었다면 헛전화 ${fell}통입니다.` : '회사나 제품이 섞이지 않았습니다.'}{!auto && ` 나는 ${wasted(s)}통입니다.`}{saidFell > 0 && ` AI는 병원이 아닌 이름을 ${saidFell}번, 병원 이름을 ${saidLeft}번 불렀습니다.`}{unsure > 0 && ` ${unsure}곳은 설명이 없어 가리지 못했습니다.`}{!own && news?.rows && ` ${news.text}`}{before && ` 지난번(${before.week})에는 ${before.left}곳이었습니다.`} <a href={own ? `${SITE}/c/${area}` : `${SITE}/q/${encodeURIComponent(slug)}`} target="_blank" rel="noreferrer">GenRank 원본</a></p>{sent && <p className="sent">{sent}</p>}
+                {fell > 0 && <ul className="bill">{[['AI 말대로 걸면', fell], ...(auto ? [] : [['내가 걸면', wasted(s)]])].map(([who, n]) => <li key={who}><span>{who}</span><b className={n ? '' : 'none'}>헛전화 {n}통</b><span className="calls" aria-hidden="true">{Array.from({ length: n }, (_, i) => <i key={i} className="on" style={{ '--k': i }}><Shape name="phone" /></i>)}</span></li>)}</ul>}
+                <p>{!fell && '회사나 제품이 섞이지 않았습니다.'}{saidFell > 0 && `AI는 병원이 아닌 이름을 ${saidFell}번, 병원 이름을 ${saidLeft}번 불렀습니다.`}{unsure > 0 && ` ${unsure}곳은 설명이 없어 가리지 못했습니다.`}{!own && news?.rows && ` ${news.text}`}{before && ` 지난번(${before.week})에는 ${before.left}곳이었습니다.`} <a href={own ? `${SITE}/c/${area}` : `${SITE}/q/${encodeURIComponent(slug)}`} target="_blank" rel="noreferrer">GenRank 원본</a></p>{sent && <p className="sent">{sent}</p>}
               </div>
             )}
             <div className="ways">

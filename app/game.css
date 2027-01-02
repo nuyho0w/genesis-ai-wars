@@ -13,7 +13,7 @@
 .game :is(em, i) { font-style: normal; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* 창 */
-.game :is(.say, .call, .picker > ul, .ask, .reply, .desk) { border: 13px solid #0000; border-image: url(/ui/frame.webp) 30 fill / 15px; }
+.game :is(.say, .picker > ul, .ask, .reply, .desk) { border: 13px solid #0000; border-image: url(/ui/frame.webp) 30 fill / 15px; }
 /* 단추. 아래로 옆면이 보여서 아래 테가 더 두껍다 */
 .game button { min-height: 52px; padding: 0 8px; border: solid #0000; border-width: 9px 11px 15px; border-image: url(/ui/key-steel.webp) 30 30 46 30 fill / 12px 12px 18px; background: #333f44 padding-box; color: var(--text); font: 700 17px/1.2 "Pretendard", "Pretendard Full", sans-serif; cursor: pointer; transition: transform 90ms var(--out), filter 120ms ease; }
 .game button:active:not(:disabled) { transform: translateY(2px); filter: brightness(.8); }
@@ -104,7 +104,7 @@
 .hole { display: inline-block; min-width: 3.4em; margin: 0 2px; padding: 1px 6px; text-align: center; font-size: .92em; font-weight: 700; line-height: 1.3; color: var(--sign); border: 2px dashed var(--sign); border-radius: 3px; } .hole.full { color: #14100a; background: var(--sign); border-style: solid; }
 .words { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .desk .words p { grid-column: 1 / -1; margin: 0 4px; font-size: 14px; font-weight: 700; line-height: 1; } .game .words button { min-height: 54px; padding: 0; white-space: normal; font-size: 17px; font-weight: 800; line-height: 1.15; } .game .words [aria-pressed='true'] { background-color: #d99c26; border-image-source: url(/ui/key-amber.webp); color: #1a1205; opacity: 1; filter: none; }
 .desk .pick > .lock { grid-column: 1 / -1; display: grid; place-items: center; min-height: 70px; margin: 0; font-size: 15px; color: var(--dim); } .pick:has(.words) > :is(.go, .no) { grid-column: 1 / -1; min-height: 70px; }
-.desk s { display: inline-block; width: 2.2em; height: 1.1em; margin: 0 1px; vertical-align: -.18em; background: #050708; border-radius: 1px; box-shadow: inset 0 0 0 1px #ffffff38; } .desk mark { padding: 1px 3px; color: #14100a; background: var(--sign); border-radius: 2px; animation: fade 300ms; }
+.desk s { display: inline-block; width: 2.2em; height: 1.1em; margin: 0 1px; vertical-align: -.18em; background: #050708; border-radius: 1px; box-shadow: inset 0 0 0 1px #ffffff38; } .desk mark { display: inline-block; padding: 1px 3px; line-height: 1.25; color: #14100a; background: var(--sign); border-radius: 2px; animation: press 260ms var(--out); } @keyframes press { from { opacity: 0; transform: scale(1.35) rotate(-3deg); } }
 .desk .clue { margin-top: 4px; font-size: 15px; } .clue b { margin-right: 8px; color: var(--sign); }
 .clues { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 6px; } .desk .clues p { white-space: nowrap; display: flex; align-items: center; gap: 8px; margin: 0 4px; font-size: 14px; font-weight: 700; line-height: 1; } .clues span { display: flex; gap: 3px; } .clues span i { width: 22px; height: 10px; background: #293236; border-radius: 1px; } .clues .on { background: var(--hot); }
 .game .clues button { white-space: nowrap; min-height: 48px; padding: 0 12px; font-size: 14px; }
@@ -163,7 +163,6 @@ html:has(.towers.film) { overflow: hidden; }
 .game .pick .go:disabled { filter: none; } .pick .go:disabled svg { animation: ringing 260ms steps(2) infinite; } @keyframes ringing { from { rotate: -14deg; } to { rotate: 14deg; } }
 /* 상황: 전화할 곳, 헛전화, 열 이름의 결과 */
 .tally { display: flex; align-items: center; gap: 20px; font-size: 14px; font-weight: 700; color: var(--dim); } .tally li { display: flex; align-items: center; gap: 7px; white-space: nowrap; } .tally b { font: 400 21px/1 var(--title); color: var(--green); }
-.calls, .goal span { display: inline-flex; gap: 3px; } .calls i, .goal i { display: grid; place-items: center; width: 22px; height: 22px; background: #293236; border-radius: 3px; } .calls svg, .goal svg { width: 13px; height: 13px; fill: #6b7877; } .calls .on { background: var(--red); animation: slam 320ms var(--out); } .calls .on svg { fill: #fff; } .goal .on { background: var(--green); animation: slam 320ms var(--out) backwards; } .goal .on svg { fill: #07170e; } .goal i:nth-child(2) { animation-delay: 120ms; } .goal i:nth-child(3) { animation-delay: 240ms; }
 @keyframes slam { from { transform: scale(1.7); opacity: .2; } }
 .pips { display: flex; gap: 3px; } .pips i { width: 12px; height: 12px; background: #293236; border-radius: 2px; } .pips .now { background: var(--sign); } .pips .good { background: var(--green); } .pips .bad { background: var(--red); } .pips .open { background: #7d8a8d; }
 .game .goal { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; color: var(--text); }
@@ -189,17 +188,11 @@ html:has(.towers.film) { overflow: hidden; }
 
 /* ───── 아침 전화 준비 ───── */
 .morning .town { position: fixed; filter: brightness(1.3) sepia(.28) saturate(1.2); } .morning { display: grid; align-items: center; justify-items: center; }
-.morning .call { width: min(1060px, calc(100% - 24px)); margin: 24px 0; animation: rise 320ms var(--out); } .game .next { width: 100%; margin-top: 10px; }
-.call { position: relative; display: grid; gap: 0 44px; padding: 14px 18px 12px; } .call .steps { grid-column: 1 / -1; margin-bottom: 14px; } .call h2 { grid-column: 1 / -1; margin-bottom: 16px !important; font: 400 clamp(26px, 2.8vw, 38px)/1.2 var(--title); }
-@media (min-width: 900px) { .call { grid-template-columns: 1.15fr 1fr; grid-template-rows: auto auto auto 1fr; } .call .leaf { grid-area: 3 / 1 / 5 / 2; } .call .leaf + .leaf { grid-area: 3 / 2; } .call .foot { grid-area: 4 / 2; align-self: end; padding-left: 44px; border-left: 1px solid var(--line); height: 100%; align-content: end; } .leaf + .leaf { padding-left: 44px; border-left: 1px solid var(--line); } }
-.pair { display: grid; gap: 8px; margin: 0 0 14px; } .call label span { display: block; font-size: 14px; color: var(--dim); }
-.call :is(select, input[type='date']) { width: 100%; min-height: 50px; padding: 0 12px; font: 600 17px/1.2 "Pretendard", "Pretendard Full", sans-serif; color: var(--text); background: var(--well); border: 1px solid #ffffff38; border-radius: 3px; }
-.call table { width: 100%; border-collapse: separate; border-spacing: 6px 0; table-layout: fixed; margin-left: -6px; } .call :is(th, td) { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle; white-space: normal; font-size: 16px; overflow-wrap: anywhere; } .call th { width: 82px; padding-left: 0; text-align: left; font-size: 14px; font-weight: 500; color: var(--dim); } .call td a { display: inline-block; padding: 10px 0; font-weight: 600; } .call td.first { background: #f7b82417; } .call tr:first-child :is(th, td) { padding: 0 0 6px; border: 0; background: none; }
+.morning .call { width: min(1080px, calc(100% - 24px)); margin: 24px 0; animation: unfold 520ms var(--out); } @keyframes unfold { from { opacity: 0; transform: translateY(40px) rotate(-1.2deg); } } .morning .steps { margin-bottom: 12px; color: #5a5346; } .morning .steps li { color: inherit; } .morning .steps [aria-current] { color: #1d1a14; } .game .next { width: 100%; margin-top: 10px; }
+.calls, .goal span { display: inline-flex; gap: 3px; } .calls i, .goal i { display: grid; place-items: center; width: 22px; height: 22px; background: #293236; border-radius: 3px; } .calls svg, .goal svg { width: 13px; height: 13px; fill: #6b7877; } .calls .on { background: var(--red); animation: slam 320ms var(--out); } .calls .on svg { fill: #fff; } .goal .on { background: var(--green); animation: slam 320ms var(--out) backwards; } .goal .on svg { fill: #07170e; } .goal i:nth-child(2) { animation-delay: 120ms; } .goal i:nth-child(3) { animation-delay: 240ms; }
+/* 헛전화 계산서: AI 말대로 걸었을 때와 내가 걸었을 때 */
+.game .bill { display: grid; grid-template-columns: max-content max-content 1fr; gap: 6px 12px; align-items: center; margin: 10px 0 4px; font-size: 16px; font-weight: 700; } .bill li { display: contents; } .bill .calls { flex-wrap: wrap; } .bill b { font: 400 22px/1 var(--title); } .bill .calls i { animation-delay: calc(var(--k) * 70ms + 300ms); animation-fill-mode: backwards; } .bill .none { color: var(--green); }
 /* 먼저 걸 곳은 노란 단추가 된다 */
-.game .call td button { width: 100%; min-height: 82px; padding: 0; white-space: normal; overflow-wrap: break-word; font-size: 16px; line-height: 1.3; } .game .call td button[aria-pressed='true'] { background-color: #d99c26; border-image-source: url(/ui/key-amber.webp); color: #1a1205; font-weight: 800; }
-.found { margin-top: 18px; } .found h3 { font: 400 21px/1.4 var(--title); } .found p { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.55; color: #d5dbda; } .found :is(b, span, i) { display: block; } .found b { color: var(--text); } .found i { color: var(--dim); }
-.call fieldset { margin: 0; padding: 0; border: 0; } .call legend, .book label { font: 400 21px/1.4 var(--title); } .call fieldset label { display: flex; align-items: center; gap: 12px; min-height: 46px; font-size: 17px; border-bottom: 1px solid var(--line); } .call input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--sign); }
-.book { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; margin-top: 16px; } .book label { grid-column: 1 / -1; } .call .go { min-height: 58px; font-size: 21px; } .sent { margin-top: 10px !important; font-size: 14px; white-space: pre-wrap; user-select: all; } .call .source { margin-top: 10px; }
 
 /* ───── 다음 밤 고르기: 밤거리에서 AI에게 또 묻는다 ───── */
 .street { position: fixed; inset: 0; background: linear-gradient(#0c111573, #0c1115a6 40%, #0c1115f2), url(/stage/bend/plate.webp) 50% 100% / max(100%, 160vh) auto no-repeat, url(/city/sky-night.webp) 50% 0 / cover; }
@@ -226,7 +219,8 @@ html:has(.towers.film) { overflow: hidden; }
   .game .desk { width: calc(100% - 24px); gap: 8px 24px; margin-top: calc(-62.5cqw * .19); padding: 4px 8px; }
   .pick :is(.go, .no) { min-height: 72px; font-size: 22px; } .ways .go { min-height: 62px; font-size: 22px; } .ask { top: 96px; }
 }
-@media (max-width: 699px) { .ticker .long { display: none; } }
+@media (max-width: 699px) { .ticker .long, .desk .how:has(+ a) { display: none; } .bill .calls i { width: 16px; height: 16px; } .bill .calls svg { width: 10px; height: 10px; } .stand .ways .go { min-height: 62px; } }
+@media (min-width: 1000px) { .play .file p { font-size: 20px; line-height: 1.6; } .play .file .clue { font-size: 16px; } }
 /* 세로 화면은 세로로 잡은 카메라로 바꾼다 */
 @media (max-width: 699px), (max-width: 899px) and (orientation: portrait) {
   .towers { --scene: min(100cqw, 640px); } .stage { height: min(var(--scene) * 1.282 + 176px, 100svh - 106px); } .stage::before { inset: 0 0 26%; }
@@ -242,12 +236,11 @@ html:has(.towers.film) { overflow: hidden; }
   .game .ways .two button { padding: 0; border-inline-width: 6px; white-space: nowrap; font-size: 14px; }
   .towers.film .world > :is(.lot, .sign:not(.shot), .lurk) { translate: none; } .game .again { top: 186px; right: auto; left: 8px; } .towers.film .world { bottom: clamp(54px, 11svh, 110px); } 
   .mine { grid-template-columns: 1fr; padding: 4px; } .mine .go { min-width: 0; min-height: 58px; }
-  .call { padding: 8px 4px; } .leaf + .leaf { margin-top: 18px; } .call th { width: 58px; font-size: 13px; } .game .call td button { min-height: 76px; border-width: 7px 7px 13px; font-size: 14px; } .call :is(th, td) { padding-inline: 2px; font-size: 14px; } .call table { border-spacing: 3px 0; }
 }
 /* 짧은 휴대폰: 로고를 접고 하늘을 줄여 단추가 첫 화면에 들어오게 한다 */
 @media (max-width: 699px) and (max-height: 760px) { .game .again { top: 152px; } .title .logo { display: none; } .what { left: 14px; top: 8px; font-size: 12px; } .stage { height: calc(var(--scene) * 1.282 + 60px); } .ask.ask { top: 62px; } .play .ask.ask { top: 22px; right: 68px; } .game .chat .reply.reply { top: 150px; } .desk h2 { font-size: 21px; } }
 @media (max-width: 389px) { .game .words button { border-inline-width: 6px; font-size: 15px; } }
-@media (max-width: 359px) { .clues span i { width: 13px; } .game .clues button { padding: 0; font-size: 13px; } .game .ways .two button { white-space: normal; } .steps { gap: 5px; font-size: 13px; } .steps li + li::before { width: 6px; } .tally { gap: 9px; } .pips i { width: 7px; } .calls i { width: 19px; } .pick :is(.go, .no) { gap: 6px; padding: 0; font-size: 20px; white-space: nowrap; } .pick svg { width: 20px; height: 20px; } }
+@media (max-width: 359px) { .ticker .not { display: none; } .clues span i { width: 13px; } .game .clues button { padding: 0; font-size: 13px; } .game .ways .two button { white-space: normal; } .steps { gap: 5px; font-size: 13px; } .steps li + li::before { width: 6px; } .tally { gap: 9px; } .pips i { width: 7px; } .calls i { width: 19px; } .pick :is(.go, .no) { gap: 6px; padding: 0; font-size: 20px; white-space: nowrap; } .pick svg { width: 20px; height: 20px; } }
 @media (max-width: 699px) and (max-height: 700px) { .play .reply { display: none; } }
 /* 장면보다 넓은 화면에서는 양옆을 어둠 속으로 지운다 */
 @media (min-aspect-ratio: 181 / 100), (min-width: 641px) and (max-width: 899px) and (orientation: portrait) { .world { mask-image: linear-gradient(90deg, #0000, #000 5%, #000 95%, #0000); } }

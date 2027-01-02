@@ -43,10 +43,20 @@ main a:not(.cta), main summary { display: inline-flex; align-items: center; min-
 @media (max-width: 359px) { .lot img { display: none; } main, footer { padding-inline: 14px; } th, td { font-size: 15px; } }
 
 /* 질문 페이지의 전화 준비 (게임 안에서는 game.css가 덮는다) */
-main > .call { margin: 40px 0; padding: 22px 0; border-block: 1px solid var(--rule); } main > .call h2 { margin: 0 0 12px; }
-main > .call .pair { display: grid; gap: 8px; } main > .call label span { display: block; font-size: 13px; color: var(--ink2); }
-main > .call :is(select, input[type='date']) { width: 100%; min-height: 48px; padding: 0 10px; font: 600 16px/1.2 "Pretendard", "Pretendard Full", sans-serif; color: var(--ink); background: #0b0f12; border: 1px solid #ffffff38; border-radius: 3px; }
-main > .call table { margin: 12px 0; table-layout: fixed; } main > .call th { width: 84px; font-size: 14px; font-weight: 500; color: var(--ink2); } main > .call td { white-space: normal; overflow-wrap: anywhere; }
-main > .call fieldset { margin: 0; padding: 0; border: 0; } main > .call legend { font: 400 20px/1.4 var(--title); } main > .call fieldset label { display: flex; align-items: center; gap: 10px; min-height: 44px; } main > .call input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--sign); }
-main > .call .book { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; } main > .call .book label { grid-column: 1 / -1; font: 400 20px/1.5 var(--title); } main > .call :is(.go, button[aria-pressed='true']) { background-color: #d99c26; border-image-source: url(/ui/key-amber.webp); color: #1a1205; } main > .call td button { width: 100%; padding: 0; } main > .call .sent { white-space: pre-wrap; font-size: 14px; }
 @media (max-width: 599px) { main dl { grid-template-columns: 1fr; gap: 0; } main dd { margin-bottom: 10px; } th, td { font-size: 15px; } td .src { font-size: 12px; } }
+
+/* 전화 수첩: 밤 장면이 끝나고 아침에 펴는 종이. 게임 창과 달리 밝은 종이에 먹으로 적는다 */
+.call { --inkd: #1d1a14; --soft: #5a5346; --rule2: #1d1a1426; --pen: #b0361f; position: relative; display: grid; gap: 0 48px; padding: 30px 34px 26px; color: var(--inkd); color-scheme: light; background: #ece5d4; border-radius: 3px; box-shadow: 0 18px 50px #0009; word-break: keep-all; }
+main > .call { margin: 40px 0; }
+.call h2 { margin: 0 0 14px !important; font: 400 clamp(28px, 3vw, 42px)/1.2 var(--title); } .call a { color: inherit; font-weight: 600; text-decoration-color: var(--pen); text-underline-offset: 4px; }
+.numbers { margin: 0 !important; padding: 0 !important; list-style: none; counter-reset: n; } .numbers li { counter-increment: n; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; align-items: center; margin: 0; padding: 16px 0 12px 46px; border-top: 2px solid var(--inkd); } .numbers li + li { border-top: 1px solid var(--rule2); }
+.numbers li::before { content: counter(n); position: absolute; left: 0; top: 18px; width: 32px; text-align: center; font: 400 30px/1 var(--title); color: var(--soft); } .numbers .first::before { color: var(--pen); }
+.numbers h3 { margin: 0; font: 400 clamp(21px, 2vw, 26px)/1.3 var(--title); } .numbers p { grid-column: 1 / -1; margin: 0; font-size: 16px; line-height: 1.55; } .numbers .proof { font-size: 14px; color: var(--soft); } .numbers .proof a { font-weight: 500; }
+.numbers .dial { display: flex; flex-wrap: wrap; gap: 0 18px; } .dial a { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; }
+.call .numbers button, .call .rest { min-height: 44px; padding: 0 14px; border: 1.5px solid var(--inkd); border-image: none; border-radius: 3px; background: none; color: var(--inkd); font-size: 15px; } .call .numbers [aria-pressed='true'] { border-color: var(--pen); background: var(--pen); color: #fff; } .call .rest { width: 100%; }
+.call fieldset { margin: 0; padding: 0; border: 0; } .call legend, .call .book label { padding: 0; font: 400 21px/1.4 var(--title); } .call fieldset label { display: flex; align-items: center; gap: 12px; min-height: 46px; font-size: 17px; border-bottom: 1px solid var(--rule2); } .call input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--inkd); }
+.call input[type='date'] { display: block; width: 100%; min-height: 50px; margin-top: 4px; padding: 0 12px; font: 600 17px/1.2 "Pretendard", "Pretendard Full", sans-serif; color: var(--inkd); background: #fffaf0; border: 1.5px solid var(--inkd); border-radius: 3px; }
+.call .book { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; margin-top: 18px; } .call .book label { grid-column: 1 / -1; } .call .book button { padding-inline: 2px; white-space: nowrap; } .call .book .go { min-height: 58px; border-image-source: url(/ui/key-amber.webp); background-color: #d99c26; color: #1a1205; font-size: 21px; }
+.call .sent { margin: 10px 0 0 !important; font-size: 14px; white-space: pre-wrap; user-select: all; color: var(--pen); } .call .source { margin: 14px 0 0 !important; font-size: 13px; line-height: 1.6; color: var(--soft); }
+@media (min-width: 900px) { .call { grid-template-columns: 1.3fr 1fr; } .call > :is(.steps, h2) { grid-column: 1 / -1; } }
+@media (max-width: 899px) { .call { padding: 20px 16px 18px; } .call .leaf + .leaf { margin-top: 22px; } }
