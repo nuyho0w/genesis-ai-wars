@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Ruin from './Ruin';
+import Steps from './Steps';
 import { beep } from './sound';
 import { josa } from '../lib/facts.mjs';
 import { halves, lettering, skyline } from '../lib/skyline.mjs';
@@ -135,6 +136,7 @@ export default function Towers({ quiz, zone, area, done, onDone, onNext, onAsk, 
         <p className="reply" key={state}><b>AI</b>{state === 'stand' ? `이 ${names.length}곳이요!` : state === 'shake' ? '어어, 흔들지 마세요!' : fell ? '예약되는 곳인지는 안 물어보셨잖아요.' : '이번에는 다 예약되는 곳이라니까요.'}</p>
       </div>
       <div className="desk">
+      <Steps at={1} />
       <div className="asked">
         {state === 'done' ? null : state === 'shake' ? <p className="tally">남은 이름 <b key={count}>{count}</b>곳</p>
           : <h2>이 중 내가 예약할 수 있는 {zone}{josa(zone, '은', '는')} <em>몇 곳</em>일까?</h2>}
@@ -156,10 +158,10 @@ export default function Towers({ quiz, zone, area, done, onDone, onNext, onAsk, 
           ) : (
             <div>
               <h2>{fell ? <>{names.length}곳 중 예약할 수 있는 곳은 <em>{left}곳</em></> : <>아무리 흔들어도 <em>{left}곳</em> 그대로</>}</h2>
-              <p>{fell ? `AI가 이름을 ${said}번 부르는 동안 예약할 수 있는 곳은 ${saidLeft}번 나왔습니다. 팻말을 누르면 왜 무너졌는지 나옵니다.${news?.rows ? ` ${news.text}` : ''}` : '회사나 제품이 섞이지 않았습니다. 팻말을 누르면 어떤 곳인지 나옵니다.'}{before && ` 지난번(${before.week})에는 ${before.left}곳이었습니다.`} <a href={`${SITE}/q/${encodeURIComponent(slug)}`} target="_blank" rel="noreferrer">GenRank 원본</a></p>
+              <p>{fell ? `AI가 이름을 ${said}번 부르는 동안 예약할 수 있는 곳은 ${saidLeft}번 나왔습니다. 팻말을 누르면 이유가 나옵니다.${news?.rows ? ` ${news.text}` : ''}` : '회사나 제품이 섞이지 않았습니다. 팻말을 누르면 이유가 나옵니다.'}{before && ` 지난번(${before.week})에는 ${before.left}곳이었습니다.`} <a href={`${SITE}/q/${encodeURIComponent(slug)}`} target="_blank" rel="noreferrer">GenRank 원본</a></p>
             </div>
           )}
-          <div className="ways"><button className="go" onClick={onNext}>{nextLabel}</button>{onSkip && <button onClick={onSkip}>밤을 건너뛰고 전화 준비하기</button>}</div>
+          <div className="ways"><button className="go" onClick={onNext}>{nextLabel}</button>{onSkip && <button onClick={onSkip}>건너뛰고 바로 전화하기</button>}</div>
         </div>
       )}
       </div>

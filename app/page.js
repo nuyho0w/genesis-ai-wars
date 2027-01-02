@@ -3,12 +3,13 @@ import { facts, reach, splits, spread } from '../lib/facts.mjs';
 import { kind, roster, twins, wreck } from '../lib/kind.mjs';
 import { ask, choices, survey } from '../lib/tower';
 import { buildMap, night } from '../lib/night.mjs';
+import { WHAT } from '../lib/lines.mjs';
 import { after } from 'next/server';
 import Game from './Game';
 
 export const dynamic = 'force-dynamic';
 
-// 지킬 곳을 고르는 계산은 데이터가 바뀔 때만 한 번 한다.
+// 전화할 곳을 고르는 계산은 데이터가 바뀔 때만 한 번 한다.
 const memo = new Map();
 
 export async function generateMetadata({ searchParams }) {
@@ -16,8 +17,8 @@ export async function generateMetadata({ searchParams }) {
   const found = c && (await zones()).find((z) => z.key === c);
   const url = found && found.key !== CATEGORY ? `/?c=${encodeURIComponent(found.key)}` : '/';
   const name = found?.name_ko || (await zones()).find((z) => z.key === CATEGORY)?.name_ko || '';
-  const title = `AI가 부른 ${name} 10곳, 예약할 수 있는 곳만 남기기`;
-  const description = 'AI 답에 자주 나온 이름 열 개를 건물로 세우고, 진료를 예약할 수 없는 곳을 흔들어 무너뜨린 뒤, 남은 곳을 아침까지 지켜 전화 준비까지 하는 게임. GenRank.com 측정 데이터와 근거 링크를 함께 봅니다.';
+  const title = `AI가 알려 준 ${name}, 예약되는 곳만 골라 전화하기`;
+  const description = `${WHAT}. 예약할 수 없는 이름을 흔들어 무너뜨리고, 남은 곳을 밤새 알아본 뒤 전화합니다. GenRank.com 측정 데이터와 근거 링크를 함께 봅니다.`;
   const quiz = q && choices(CATEGORY).find((x) => x.slug === q);
   if (quiz) return { title: `「${quiz.text}」 AI가 부른 곳 중 예약할 수 있는 곳`, description: `AI에게 「${quiz.text}」라고 물은 4주 동안의 답에서 자주 나온 이름을 건물로 세우고, 예약할 수 없는 회사와 제품을 무너뜨립니다.`, alternates: { canonical: `/q/${q}` }, openGraph: { images: [`/q/${q}/opengraph-image`] } };
   return { title, description, alternates: { canonical: url }, openGraph: { title, description, url } };

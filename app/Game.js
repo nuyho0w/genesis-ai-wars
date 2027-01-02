@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { brief } from '../lib/lines.mjs';
+import { WHAT, brief } from '../lib/lines.mjs';
 import { nextRun } from '../lib/facts.mjs';
 import { keep } from '../lib/ics.mjs';
 import { halves } from '../lib/skyline.mjs';
@@ -10,6 +10,7 @@ import Face from './Face';
 import Icon from './Icon';
 import Logo from './Logo';
 import Night from './Night';
+import Steps from './Steps';
 import { useShortlist } from './Shortlist';
 import Towers, { SEEN } from './Towers';
 import Town from './Town';
@@ -57,8 +58,9 @@ export default function Game({ map, notes, quiz, choices, places, plan, info, zo
   if (screen.name === 'street') view = (
     <section className="scene title">
       <h1 className="logo"><Logo /></h1>
+      <p className="what">{WHAT}</p>
       {quiz ? <Towers quiz={quiz} zone={info.name} area={info.category} done={screen.done} onDone={() => setScreen((v) => ({ ...v, done: true }))} onAsk={() => go('ask', { done: screen.done })} news={news} onSkip={places.length ? () => go('morning', { kept: places.slice(0, 3).map((p) => p.slug) }) : null}
-        nextLabel={plan ? (quiz.left ? '남은 곳 지키러 가기' : `예약되는 ${info.name} 지키러 가기`) : '다른 구역 고르기'} onNext={() => (plan ? go('night', { brief: brief(quiz.left) }) : go('ask', { done: true }))} />
+        nextLabel={plan ? (quiz.left ? '남은 곳 알아보기' : `예약되는 ${info.name} 알아보기`) : '다른 구역 고르기'} onNext={() => (plan ? go('night', { brief: brief(quiz.left) }) : go('ask', { done: true }))} />
         : <div className="towers notice"><p>이 질문의 답을 아직 읽지 못했습니다.</p><button className="go" onClick={() => router.refresh()}>다시 불러오기</button><button onClick={() => go('ask')}>다른 질문 고르기</button></div>}
     </section>
   );
@@ -69,7 +71,7 @@ export default function Game({ map, notes, quiz, choices, places, plan, info, zo
   if (screen.name === 'morning') view = (
     <section className="scene morning">
       <Town fill className="town" lit={Array.from({ length: 14 }, (_, i) => i)} aria-hidden="true" />
-      <Call title={screen.kept.length > 1 ? '아침 8시, 어디에 먼저 걸까' : '아침 8시, 전화할 곳'} places={screen.kept.map((slug) => places.find((p) => p.slug === slug)).filter(Boolean)} seen={seen} week={info.to} notes={Object.fromEntries((screen.read || []).map((slug) => [slug, notes[slug]]))}>
+      <Call steps={<Steps at={3} />} title={screen.kept.length > 1 ? '아침 8시, 어디에 먼저 걸까' : '아침 8시, 전화할 곳'} places={screen.kept.map((slug) => places.find((p) => p.slug === slug)).filter(Boolean)} seen={seen} week={info.to} notes={Object.fromEntries((screen.read || []).map((slug) => [slug, notes[slug]]))}>
         <button className="next" onClick={() => go('ask', { done: true })}>다음 밤 고르기</button>
       </Call>
     </section>
@@ -83,7 +85,7 @@ export default function Game({ map, notes, quiz, choices, places, plan, info, zo
           return <li key={c.slug}><button aria-current={c.slug === quiz?.slug} onClick={() => visit(info.category, c.slug)}>{c.text}{r ? <em aria-label={`10곳 중 ${r.left}곳 남음`}>{r.left}<small>곳 남음</small></em> : <em className="new"><small>안 흔듦</small></em>}</button></li>; })}</ul>
         <h2>다른 간판 <small>이번 주에 불을 다 켠 간판 {done} / {zones.length}</small></h2>
         <ul className="zones">{zones.filter((z) => z.key !== info.category).map((z) => { const n = fresh(z.key);
-          return <li key={z.key}><button onClick={() => visit(z.key)} aria-label={`${z.name_ko}, 이번 주 ${n?.kept.length || 0}곳 지킴`}><span>{(z.name_ko.length > 6 ? halves(z.name_ko) : [z.name_ko]).map((t) => <b key={t}>{t}</b>)}</span><i className={n?.hard ? 'deep' : ''}>{[0, 1, 2].map((k) => <i key={k} className={k < (n?.kept.length || 0) ? 'on' : ''} />)}</i></button></li>; })}</ul>
+          return <li key={z.key}><button onClick={() => visit(z.key)} aria-label={`${z.name_ko}, 이번 주 ${n?.kept.length || 0}곳 준비`}><span>{(z.name_ko.length > 6 ? halves(z.name_ko) : [z.name_ko]).map((t) => <b key={t}>{t}</b>)}</span><i className={n?.hard ? 'deep' : ''}>{[0, 1, 2].map((k) => <i key={k} className={k < (n?.kept.length || 0) ? 'on' : ''} />)}</i></button></li>; })}</ul>
         <p className="week">일요일에 AI의 답을 새로 재면 간판 불이 모두 꺼집니다. <button onClick={remind}>일요일에 알림 받기</button>
           <button className="back" onClick={() => go('street', { done: screen.done })}>돌아가기</button></p>
         {note && <p role="status">{note}</p>}
