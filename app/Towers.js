@@ -6,7 +6,7 @@ import Steps from './Steps';
 import { beep, hush, say, setMood } from './sound';
 import { SAY } from '../lib/lines.mjs';
 import { CLUES, RULE, beaten, begin, force, health, judge, kept, look, next, over, wasted } from '../lib/sift.mjs';
-import { redact } from '../lib/kind.mjs';
+import { redact, riddle } from '../lib/kind.mjs';
 import { halves, lettering, skyline } from '../lib/skyline.mjs';
 import STAGE from '../lib/stage.json';
 
@@ -16,7 +16,7 @@ const RING = 1100; // 전화를 걸고 받기까지(밀리초). AI의 대사가 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const CLUE = { mates: '함께 나온 이름', cited: '인용한 사이트', bare: '가린 말 벗기기' };
 // 정체가 드러나는 말은 글자 수만큼 가리고, 벗기거나 답하면 근거로 밝혀 보여 준다
-const File = ({ text, bare }) => (text ? redact(text).map((p, i) => (!p.tell ? p.t : bare ? <mark key={i}>{p.t}</mark> : <s key={i} role="img" aria-label="가려진 말" style={{ '--len': p.t.length }} />)) : 'GenRank에 설명이 없어 가릴 수 없습니다. 무엇을 골라도 벌은 없습니다.');
+const File = ({ text, bare, parts = redact(text), word }) => (text ? parts.map((p, i) => (!p.tell ? p.t : bare ? <mark key={i}>{p.t}</mark> : p.hole ? <span key={i} className={`hole${word ? ' full' : ''}`}>{word || '빈칸'}</span> : <s key={i} role="img" aria-label="가려진 말" />)) : 'GenRank에 설명이 없어 가릴 수 없습니다. 무엇을 골라도 벌은 없습니다.');
 // 가로 화면과 세로 화면은 카메라가 달라 그림과 자리가 다르다. 둘 다 적어 두고 game.css에서 화면 폭에 따라 고른다
 const art = (stage, name) => `url(/stage/${stage}/${name}.webp?v=2)`;
 const both = (key, pc, phone) => ({ [`--${key}-pc`]: pc, [`--${key}-ph`]: phone });
@@ -40,13 +40,14 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
   const [state, setState] = useState(done ? 'done' : 'stand'); // stand 첫 화면 → play 고르는 중 → done 결과
   const [dial, setDial] = useState(false); // 전화가 울리는 동안
   const [facts, setFacts] = useState({}), [busy, setBusy] = useState(''), [none, setNone] = useState(null); // 서버에서 읽은 단서, 읽는 중인 단서, 읽지 못한 단서
+  const [word, setWord] = useState(null); // 빈칸에 넣은 말
   const [down, setDown] = useState([]); // 무너진 이름
   const [peek, setPeek] = useState(null); // 결과에서 팻말을 눌러 들여다보는 이름
   const [auto, setAuto] = useState(done);
   const [before, setBefore] = useState(null);
   const [hp, setHp] = useState(s.hp); // 보이는 체력. 던진 간판이 닿을 때 준다
   const gone = useRef(false), timers = useRef([]), world = useRef(null), ruin = useRef(null);
-  const v = s.names[s.at], how = s.log[s.at], play = state === 'play', won = beaten(s);
+  const v = s.names[s.at], how = s.log[s.at], play = state === 'play', quest = v && riddle(v.text, v.slug), won = beaten(s);
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
   useEffect(() => { gone.current = false; return () => { gone.current = true; timers.current.forEach(clearTimeout); hush(); setMood('street'); }; }, []);
   useEffect(() => { // 마우스를 따라 먼 것은 많이, 가까운 것은 적게 어긋난다
@@ -88,7 +89,7 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
   };
   const answer = async (call) => {
     if (!play || dial || how || busy) return;
-    const t = judge(s, call), told = t.log[s.at];
+    const t = judge(s, call, word?.word === quest?.answer), told = t.log[s.at];
     const settle = () => {
       setDial(false); setS(t); if (t.hurt) strike(v, t);
       beep(told === 'kept' ? 'pickup' : told === 'cut' ? 'right' : told === 'wasted' ? 'busy' : 'wrong', t.hurt);
@@ -108,14 +109,15 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
       localStorage.setItem(SEEN, JSON.stringify({ ...all, [slug]: { week, left, beat: (own && won) || (all[slug]?.week === week && all[slug].beat) || undefined } }));
     } catch {}
   };
-  const go = () => { if (over(s)) finish(kept(s), true); else { beep('click'); setS(next(s)); } };
-  const start = () => { beep('start'); setS(begin(line)); setHp(health(line)); setDown([]); setAuto(false); setState('play'); };
+  const go = () => { if (over(s)) finish(kept(s), true); else { beep('click'); setS(next(s)); setWord(null); } };
+  const start = () => { beep('start'); setS(begin(line)); setWord(null); setHp(health(line)); setDown([]); setAuto(false); setState('play'); };
   const sift = () => { // 게임 없이 골라 보기: 병원이 아닌 이름이 차례로 무너진다
     const out = line.filter((x) => x.kind === 'maker');
     setState('sift'); beep('rumble');
     out.forEach((x, i) => later(() => fall(x), 200 + i * 170));
     later(() => finish(line.filter((x) => x.kind === 'place'), false), 900 + out.length * 170);
   };
+  const fill = (w) => { if (dial || how || busy || s.open.includes('bare')) return; beep('click'); setWord(w); };
   const open = async (clue) => { // 단서는 열 때 서버에서 읽는다. 읽지 못했거나 자료가 없으면 타격을 깎지 않는다
     if (!play || dial || how || busy || s.open.includes(clue)) return;
     beep('look');
@@ -128,16 +130,16 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
       if (info) setFacts((all) => ({ ...all, [v.slug]: info }));
     }
     if (clue === 'bare' ? !v.text : !info?.[clue]?.length && !(clue === 'cited' && v.site)) return setNone({ slug: v.slug, clue, why: info || clue === 'bare' ? '자료 없음' : '다시 누르기' });
+    if (clue === 'bare') setWord(quest?.words.find((w) => w.word === quest.answer) || null);
     setS((now) => (now.names[now.at] === v ? look(now, clue) : now));
   };
 
   useEffect(() => {
     const onKey = (e) => {
       if (!play || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.code === 'ArrowLeft') answer(true);
-      if (e.code === 'ArrowRight') answer(false);
-      const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code);
-      if (n >= 0) open(Object.keys(CLUES)[n]);
+      const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code), k = ['KeyQ', 'KeyW', 'KeyE'].indexOf(e.code);
+      if (n >= 0 && quest) fill(quest.words[n]);
+      if (k >= 0) open(Object.keys(CLUES)[k]);
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
@@ -201,14 +203,14 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
           <p className="wide" role="alert">업체 설명 {names.length}곳 중 {unsure}곳을 아직 읽지 못했습니다. GenRank 호출 한도 때문일 수 있으니 1분 뒤에 <a href="">다시 불러오세요</a>.</p>
         ) : state === 'stand' ? (
           <>
-            <div><h2>이 {names.length}곳에 전화하면 <em>예약이 될까?</em></h2><p>가려진 설명을 추리해서 병원에만 전화하세요. 헛전화 {RULE.wasted}통이면 집니다.</p></div>
+            <div><h2>이 {names.length}곳에 전화하면 <em>예약이 될까?</em></h2><p>설명의 빈칸을 풀어 병원에만 전화하세요. 헛전화 {RULE.wasted}통이면 집니다.</p></div>
             <div className="ways"><button className="go" onClick={start}>추리 시작</button><button onClick={sift}>게임 없이 결과만 보기</button></div>
           </>
         ) : state === 'sift' ? <h2 className="wide">병원이 아닌 이름을 빼는 중</h2> : play ? (
           <>
             <div key={v.slug} className={`file ${how ? TOLD[how][1] : ''}`} role="status">
-              {how ? <h2><strong>{TOLD[how][0]}{s.hurt > 0 && ` 타격 ${s.hurt}`}</strong>{v.name}<small>{v.what}</small></h2> : <h2><strong>AI가 {v.trials}번 중 {v.mentions}번 말한 이름</strong>{v.name}</h2>}
-              <p>{dial ? '신호가 갑니다. ' : ''}<File text={v.text} bare={!!how || s.open.includes('bare')} />{how && <> {source(v)}</>}</p>
+              {how ? <h2><strong>{TOLD[how][0]}{s.hurt > 0 && (word?.word === quest?.answer && !s.open.includes('bare') ? ` 빈칸까지 맞혀 타격 ${s.hurt}` : ` 타격 ${s.hurt}`)}</strong>{v.name}<small>{v.what}</small></h2> : <h2><strong>AI가 {v.trials}번 중 {v.mentions}번 말한 이름</strong>{v.name}</h2>}
+              <p>{dial ? '신호가 갑니다. ' : ''}<File text={v.text} parts={quest?.parts} word={word?.word} bare={!!how || s.open.includes('bare')} />{how && <> {source(v)}</>}</p>
               {!how && s.open.includes('mates') && <p className="clue"><b>함께 나온 이름</b>{facts[v.slug].mates.join(', ')}</p>}
               {!how && s.open.includes('cited') && <p className="clue"><b>인용한 사이트</b>{[v.site && `${v.site.replace(/^https?:\/\/(www\.)?|\/.*$/g, '')} (공식)`, ...(facts[v.slug]?.cited || [])].filter(Boolean).join(', ')}</p>}
             </div>
@@ -216,10 +218,13 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
               <div className="pick">
                 <div className="clues">
                   <p aria-label={`지금 맞히면 타격 ${force(s)}`}>지금 맞히면 타격 <span>{[1, 2, 3].map((n) => <i key={n} className={n <= force(s) ? 'on' : ''} />)}</span></p>
-                  {Object.entries(CLUE).map(([k, name], i) => <button key={k} title={`단축키 ${i + 1}`} disabled={dial || !!busy || s.open.includes(k)} onClick={() => open(k)}>{name}<small>{s.open.includes(k) ? '봤음' : busy === k ? '찾는 중' : none?.slug === v.slug && none.clue === k ? none.why : `타격 -${CLUES[k]}`}</small></button>)}
+                  {Object.entries(CLUE).map(([k, name], i) => <button key={k} title={`단축키 ${'QWE'[i]}`} disabled={dial || !!busy || s.open.includes(k)} onClick={() => open(k)}>{name}<small>{s.open.includes(k) ? '봤음' : busy === k ? '찾는 중' : none?.slug === v.slug && none.clue === k ? none.why : `타격 -${CLUES[k]}`}</small></button>)}
                 </div>
-                <button className="go" disabled={dial} title="단축키 ←" onClick={() => answer(true)}><Shape name="phone" />{dial ? '거는 중' : '전화한다'}</button>
-                <button className="no" disabled={dial} title="단축키 →" onClick={() => answer(false)}><Shape name="cut" />뺀다</button>
+                {quest && <div className="words" role="group" aria-label="빈칸에 들어갈 말">{quest.words.map((w, i) => <button key={w.word} aria-pressed={word?.word === w.word} title={`단축키 ${i + 1}`} disabled={dial || !!busy || s.open.includes('bare')} onClick={() => fill(w)}>{w.word}</button>)}</div>}
+                {/* 빈칸을 풀어야 단추가 열린다. 병원 쪽 말이면 전화, 회사 쪽 말이면 뺀다 */}
+                {(!quest || word?.kind === 'place') && <button key={`c${word?.word}`} className="go" autoFocus={!!word} disabled={dial} onClick={() => answer(true)}><Shape name="phone" />{dial ? '거는 중' : quest ? '병원이다, 전화한다' : '전화한다'}</button>}
+                {(!quest || word?.kind === 'maker') && <button key={`x${word?.word}`} className="no" autoFocus={!!word} disabled={dial} onClick={() => answer(false)}><Shape name="cut" />{quest ? '병원이 아니다, 뺀다' : '뺀다'}</button>}
+                {quest && !word && <button className="lock" disabled>빈칸을 채우면 전화할지 정합니다</button>}
               </div>
             )}
           </>
