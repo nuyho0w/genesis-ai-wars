@@ -55,7 +55,6 @@
   .play .lurk { visibility: hidden; }
   .mug { display: block; position: fixed; z-index: 64; left: 4px; top: 50px; width: 116px; height: 112px; object-fit: cover; object-position: 50% 0; filter: drop-shadow(0 4px 10px #000c); animation: loom 5s ease-in-out infinite alternate; }
   .beat .mug { animation: none; rotate: 11deg; filter: brightness(.35) saturate(.4); transition: filter 500ms, rotate 700ms var(--out); }
-  .game:has(.towers.play) .mute { z-index: 66; }
   .ask b, .reply b, .say > div > b { top: -22px; padding: 6px 9px 5px; font-size: 13px; }
   .picker { width: calc(100% - 16px); padding-top: 74px; }
   .picker .say .face { width: 72px; height: 72px; }
@@ -71,26 +70,60 @@
   /* 첫 화면의 순서: 질문 → 거리 → 설명의 빈칸 → 낱말 넷 → 찾은 사실 → 다른 할 일. 낱말까지가 첫 화면에 들어오게 하늘을 줄이고 AI의 말은 접는다 */
   .stand .stage { height: calc(var(--scene) * 1.282 + var(--sky, 72px)); }
   .game .again { top: calc(var(--scene) * .997 + var(--sky, 72px) - 60px); right: 8px; }
-  .game .ask small { display: inline-block; margin-left: 8px; }
+  .play .stage { height: calc(var(--scene) * 1.282 + var(--sky, 72px) - 130px); }
+  /* 추리하는 동안에는 로고와 질문을 접고 체력, AI, 지금 풀 것만 남긴다 */
+  .title:has(.play) .logo, .play .ask { display: none; }
+  .title:has(.play) .mute { position: fixed; }
+  .hp { background: #0c1115; }
   .stand .chat .reply { display: none; }
   .game .stand .desk { gap: 8px 0; }
   .stand .ways { display: contents; }
   .stand .ways .two { order: 3; }
+  .stand :is(.words, .two) { margin-inline: -4px; }
+  /* 결과: 질문 창을 접고 하늘을 줄여 거리, 팻말, 다음 할 일이 함께 보인다 */
+  .done .stage { height: calc(var(--scene) * 1.282 - 82px); }
+  .title:has(.done) :is(.logo, .what) { display: none; }
+  .done .ask { display: none; }
+  .game .done .chat .reply.reply { top: 30px; right: auto; left: 8px; max-width: 180px; }
   .stand .file p { font-size: 17px; line-height: 1.5; }
   .found { grid-template-columns: 1fr; }
   .desk .found p { grid-column: 1; }
   .game .stand .words button { min-height: 58px; font-size: 18px; }
   .morning .call { margin-top: 68px; }
+  /* 조작이 바뀐다: 글은 위에서 스크롤하고, 고르는 단추는 엄지가 닿는 화면 아래에 붙어 늘 보인다 */
+  .play .pick { position: sticky; bottom: -4px; z-index: 3; padding: 6px 0 4px; background: #192125; box-shadow: 0 -8px 8px #192125; }
   .mine { grid-template-columns: 1fr; padding: 4px; }
   .mine .go { min-width: 0; min-height: 58px; }
 }
 
-/* 세로로 세운 태블릿: 거리가 커져 낱말이 밀리므로 하늘을 접는다 */
-@media (min-width: 641px) and (max-width: 899px) and (orientation: portrait) { .towers { --sky: 20px; } }
+/* 메뉴가 바뀐다: 999px까지는 머리에 자리가 없어 아래 탭이 된다. 아이콘 위, 이름 아래, 누르는 높이 56px. 출처 줄은 탭 위로 올라간다 */
+@media (max-width: 999px) {
+  .menu { position: fixed; left: 0; right: 0; top: auto; bottom: 0; gap: 0; z-index: 70; padding: 0 4px env(safe-area-inset-bottom); background: #0c1115; border-top: 1px solid var(--line); }
+  .game .menu button { flex: 1; flex-direction: column; justify-content: center; gap: 4px; min-height: 56px; padding: 0; font-size: 12px; line-height: 1; color: var(--dim); text-shadow: none; }
+  .menu svg { display: block; width: 20px; height: 20px; fill: currentColor; }
+  .game .menu [aria-current] { color: var(--sign); box-shadow: inset 0 3px var(--sign); }
+  .menu small { margin-left: 3px; }
+  .game:not(:has(.play, .film, .sift)) .ticker { bottom: calc(56px + env(safe-area-inset-bottom)); line-height: 24px; }
+  .game:not(:has(.play, .film, .sift)) .scene { padding-bottom: 92px; }
+}
+
+/* 세로로 세운 태블릿: 거리는 세로 그림이지만 자리가 넉넉하므로 창은 두 칸을 지킨다. 왼쪽에 읽을 것, 오른쪽에 고를 것 */
+@media (min-width: 700px) and (max-width: 899px) and (orientation: portrait) {
+  .towers { --sky: 0px; }
+  .game .desk { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 8px 24px; align-items: start; width: calc(100% - 32px); }
+  .bill .calls i { width: 16px; height: 16px; }
+  .play .pick { position: static; padding: 0; background: none; box-shadow: none; }
+  .stand .ways { display: grid; }
+  .stand .words, .stand .two { margin-inline: 0; }
+  .words { grid-template-columns: 1fr; }
+}
 
 /* 4. 짧은 휴대폰 (높이 760px까지): 로고를 접고 하늘을 줄여 단추가 첫 화면에 들어오게 한다 */
 @media (max-width: 699px) and (max-height: 760px) {
-  .towers { --sky: -10px; }
+  .towers { --sky: -48px; }
+  .play .stage { height: calc(var(--scene) * 1.282 - 110px); }
+  .play .file { min-height: 0; }
+  .game .ask small { display: none; }
   .stand .bar { display: none; }
   .title .logo { display: none; }
   .what { left: 14px; top: 8px; font-size: 12px; }
@@ -132,6 +165,14 @@
 
 /* 7. 눕힌 휴대폰: 높이가 500px이 안 되므로 로고와 소개를 접고 창을 장면 위로 올린다 */
 @media (min-width: 560px) and (max-height: 500px) and (orientation: landscape) {
+  /* 높이가 모자라므로 아래 탭 대신 왼쪽 세로 메뉴가 된다 */
+  .menu { right: auto; top: 0; bottom: 0; flex-direction: column; width: 76px; padding: 4px 0; border-top: 0; border-right: 1px solid var(--line); }
+  .game .menu button { font-size: 11px; }
+  .game .stand .chat .reply.reply { right: 148px; }
+  .game .ways .two button { padding: 0; border-inline-width: 6px; white-space: nowrap; font-size: 13px; }
+  .game .menu [aria-current] { box-shadow: inset 3px 0 var(--sign); }
+  .game:not(:has(.play, .film, .sift)) .scene { left: 76px; padding-bottom: 34px; }
+  .game:not(:has(.play, .film, .sift)) .ticker { left: 76px; bottom: 0; }
   .stage { height: calc(100svh - 16px); }
   .game .desk { margin-top: -168px; min-height: 0; padding: 0 6px; gap: 2px 20px; }
   .desk h2 { font-size: 21px; }

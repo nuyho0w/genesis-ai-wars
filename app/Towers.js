@@ -10,7 +10,7 @@ import { beep, hush, say, setMood } from './sound';
 import { josa } from '../lib/facts.mjs';
 import { NAR, OPER, SAY } from '../lib/lines.mjs';
 import { CLUES, RULE, beaten, begin, force, health, judge, kept, look, next, over, wasted } from '../lib/sift.mjs';
-import { redact, riddle } from '../lib/kind.mjs';
+import { kind, redact, riddle } from '../lib/kind.mjs';
 import { halves, lettering, skyline } from '../lib/skyline.mjs';
 import STAGE from '../lib/stage.json';
 
@@ -19,7 +19,18 @@ const Said = ({ v, slug, own }) => { const said = `AI가 ${v.trials}번 중 ${v.
 export const SEEN = 'genesis-towers';
 const RING = 1100; // 전화를 걸고 받기까지(밀리초). AI의 대사가 더 길면 끝날 때까지 기다린다
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-const CLUE = { record: 'AI 답의 기록', name: '이름', bare: '가린 말' };
+const CLUE = { name: '이름 보기', bare: '답 보기' };
+// 답인 까닭 한 문장. 답한 뒤와 「답 보기」를 열었을 때 같은 말을 쓴다
+const Why = ({ v, word }) => <p className="reason">설명에 <b>「{word}」</b>{josa(word, '이라고', '라고')} 적혀 있으니 {v.kind === 'place' ? '예약할 수 있는 병원입니다.' : '병원이 아닙니다.'}</p>;
+// 네 말을 뜻에 따라 두 묶음으로 둔다. 어느 쪽을 고르는지가 곧 병원인지 아닌지이다
+const Words = ({ quest, now, off, onPick }) => (
+  <div className="words" role="group" aria-label="빈칸에 들어갈 말">
+    {[['place', '병원이라면'], ['maker', '병원이 아니라면']].map(([kind, label]) => (
+      <div key={kind} className={`side ${kind}`}><b>{label}</b>{quest.words.filter((w) => w.kind === kind).map((w) => <button key={w.word} aria-pressed={now === w.word} disabled={off} onClick={() => onPick(w)}><kbd>{order(quest).indexOf(w) + 1}</kbd>{w.word}</button>)}</div>
+    ))}
+  </div>
+);
+const order = (quest) => ['place', 'maker'].flatMap((k) => quest.words.filter((w) => w.kind === k)); // 화면에 선 차례이자 숫자 키
 const ORDER = ['첫', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
 const MARK = { kept: '🟩', cut: '🟩', wasted: '🟥', lost: '🟨', open: '⬜' }; // 결과를 보낼 때의 칸. 이름은 적지 않아 답이 새지 않는다
 // 정체가 드러나는 말은 글자 수만큼 가리고, 벗기거나 답하면 근거로 밝혀 보여 준다
@@ -31,7 +42,7 @@ const box = (key, pc, phone) => Object.assign({}, ...['x', 'y', 'w', 'h'].map((k
 const PHONE = STAGE.tall;
 const brief = (name) => (name.length > 24 ? name.replace(/\s*\([^)]*\)$/, '') : name); // 간판에서만 끝의 괄호를 뺀다. 온전한 이름은 아래 창에 있다
 // 두 줄로 선 거리에서는 뒷줄 팻말을 올려 앞줄과 겹치지 않게 한다
-const back = (lot, all) => (all.filter((l) => l.deep > lot.deep).length < 5 ? '46px' : '0px');
+const back = (lot, all, far = '46px', near = '0px') => (all.filter((l) => l.deep > lot.deep).length < 5 ? far : near);
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const source = (v) => v.trials > 0 && <Origin kind="e" slug={v.slug} name={v.name} />;
 const TOLD = {
@@ -39,7 +50,7 @@ const TOLD = {
 };
 
 // AI가 댄 이름을 하나씩 보고 전화할지 뺄지 고른다. 단서를 적게 열고 맞힐수록 AI가 세게 맞는다.
-export default function Towers({ quiz, zone, area, found, done, onDone, onCall, onAsk, onMine, onDay, news, proof, today }) {
+export default function Towers({ quiz, zone, area, found, done, onDone, onCall, onAsk, onMine, news, proof }) {
   const { names, left, fell, unsure, week, slug, text, mine, day, own, saidFell, saidLeft } = quiz, unread = names.filter((n) => !n.read).length;
   const [round, setRound] = useState(0), [sent, setSent] = useState(''); // 몇 번째 판인지, 결과를 보낸 뒤의 안내
   const { stage, sky, lots } = skyline(names, area, round), here3d = STAGE[stage];
@@ -54,7 +65,6 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
   const [s, setS] = useState(() => begin(line));
   const [state, setState] = useState(done ? 'done' : 'stand'); // stand 첫 화면(첫 이름의 빈칸이 이미 떠 있다) → play 고르는 중 → done 결과
   const [dial, setDial] = useState(''); // 전화를 거는 동안: ring 신호가 가는 중, 그 뒤에는 들리는 안내 음성
-  const [facts, setFacts] = useState({}), [busy, setBusy] = useState(false), [none, setNone] = useState(''); // 서버에서 읽은 기록, 읽는 중인지, 기록이 없는 이름
   const [word, setWord] = useState(null); // 빈칸에 넣은 말
   const [down, setDown] = useState([]); // 무너진 이름
   const [peek, setPeek] = useState(null); // 결과에서 팻말을 눌러 들여다보는 이름
@@ -106,7 +116,7 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
     shot.animate([{ transform: 'none' }, { transform: `${up} rotate(200deg) scale(1.1)`, offset: 0.55 }, { transform: `translate(${fx - x}px, ${fy - y - foe.offsetHeight * 0.12}px) rotate(400deg) scale(.5)` }], { duration: 560, easing: 'cubic-bezier(.3, .1, .7, 1)' }).onfinish = () => { shot.remove(); land(); };
   };
   const answer = async (call) => {
-    if (!play || dial || how || busy) return;
+    if (!play || dial || how) return;
     const t = judge(s, call, word?.word === quest?.answer), told = t.log[s.at];
     const settle = () => {
       setDial(''); setS(t); if (t.hurt) strike(v, t);
@@ -180,21 +190,13 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
     out.forEach((x, i) => later(() => fall(x), 200 + i * 170));
     later(() => finish(line.filter((x) => x.kind === 'place'), false), 900 + out.length * 170);
   };
-  const fill = (w) => { if (dial || how || busy || s.open.includes('bare')) return; beep('click'); setWord(w); };
-  const clue = play && CLUES.find((k) => !s.open.includes(k) && !(k === 'record' && none === v.slug)); // 다음에 열 단서
-  const open = async () => { // 기록은 열 때 서버에서 읽는다. 없거나 읽지 못하면 이름으로 넘어간다
-    if (!clue || dial || how || busy) return;
+  const fill = (w) => { if (dial || how || s.open.includes('bare')) return; beep('click'); setWord(w); };
+  const clue = play && CLUES.find((k) => !s.open.includes(k)); // 다음에 열 단서
+  const open = () => {
+    if (!clue || dial || how) return;
     beep('look');
-    if (clue === 'record' && !v.words && !facts[v.slug]) {
-      setBusy(true);
-      const info = await fetch(`/clue/${encodeURIComponent(v.slug)}`, { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-      if (gone.current) return;
-      setBusy(false);
-      if (!info?.mates?.length && !info?.cited?.length) { setNone(v.slug); return setS((now) => (now.names[now.at] === v ? look(now, 'name') : now)); }
-      setFacts((all) => ({ ...all, [v.slug]: info }));
-    }
-    if (clue === 'bare') setWord(quest.words.find((w) => w.word === quest.answer));
-    setS((now) => (now.names[now.at] === v ? look(now, clue) : now));
+    if (clue === 'bare') setWord(quest.words.find((w) => w.word === quest.answer)); // 답을 빈칸에 넣어 준다
+    setS(look(s, clue));
   };
 
   useEffect(() => {
@@ -202,7 +204,7 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
       if (state === 'film') return e.code === 'Escape' ? end() : undefined;
       if (!(play || stand) || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
-      if (n >= 0 && quest) (stand ? enter : fill)(quest.words[n]);
+      if (n >= 0 && quest) (stand ? enter : fill)(order(quest)[n]);
       if (play && e.code === 'KeyQ') open();
     };
     addEventListener('keydown', onKey);
@@ -213,6 +215,8 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
 
   const out = !auto && wasted(s) >= RULE.wasted; // 헛전화 세 통으로 끝난 판
   const lost = play && wasted(s), total = found.length, full = total >= RULE.goal;
+  // AI가 이 이름을 두고 한 말. 답하기 전에는 맞는 말일 때만 단서로 보인다(회사를 병원이라고 한 말은 답한 뒤에 밝힌다)
+  const told = play && v.words && (how || (s.open.includes('name') && kind(v.words.text) === v.kind));
   const mark = (x) => `${x.kind}${down.includes(x.slug) || (state === 'done' && x.kind === 'maker') ? ' hit' : ''}${(play && v === x) || (film?.shot === 'call' && x === demo) || (stand && x === v) ? ' now' : ''}${play && s.log[s.names.indexOf(x)] ? ' told' : ''}`;
   return (
     <section className={`towers ${state}${film ? ` shot-${film.shot}` : ''}${lost ? ` lost${lost}` : ''}${!auto && state !== 'stand' && !hp && won ? ' beat' : ''} sky-${state === 'done' ? 'dawn' : sky}`} aria-label="AI가 부른 이름 열 곳">
@@ -240,7 +244,7 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
           {stand && lots.map(({ v: x, pc, phone }) => x === v && <i key="ask" className="tag ask-here" aria-hidden="true" style={{ ...both('up', '76px', '0px'), ...box('b', pc.box, phone.box) }}><b>?</b></i>)}
           {/* 답하기 전에는 팻말을 만들지 않는다. 화면 낭독기가 답을 먼저 읽는다 */}
           {lots.map(({ v: x, pc, phone }) => x && (state === 'done' || s.log[s.names.indexOf(x)]) && (
-            <button key={`${slug}-t${pc.i}`} className={`tag ${mark(x)}${peek === x ? ' on' : ''}`} tabIndex={state === 'done' ? 0 : -1} aria-label={`${x.name}, ${x.what}. 설명 보기`} style={{ ...both('up', stage === 'hill' ? back(pc, lots.map((l) => l.pc)) : '0px', back(phone, lots.map((l) => l.phone))), ...box('b', pc.box, phone.box) }} onClick={() => state === 'done' && setPeek(peek === x ? null : x)}><b>{x.what}</b></button>
+            <button key={`${slug}-t${pc.i}`} className={`tag ${mark(x)}${peek === x ? ' on' : ''}`} tabIndex={state === 'done' ? 0 : -1} aria-label={`${x.name}, ${x.what}. 설명 보기`} style={{ ...both('up', stage === 'hill' ? back(pc, lots.map((l) => l.pc)) : '0px', back(phone, lots.map((l) => l.phone), '19cqw', '-5.6cqw')), ...box('b', pc.box, phone.box) }} onClick={() => state === 'done' && setPeek(peek === x ? null : x)}><b>{x.what}</b></button>
           ))}
         </div>
       </div>
@@ -263,7 +267,6 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
       <div className={`chat ${stage}`}>
         <div className="ask">
           <p><b>{day ? '날마다 바뀝니다' : mine ? '내가 AI에게 받았다' : '내가 AI에게 물었다'}</b>{mine ? `이름 ${names.length}개` : text}{!own && <small><Origin kind="q" slug={slug} name={text} /></small>}</p>
-          {state === 'stand' && <button onClick={onAsk}>바꿔 묻기</button>}
         </div>
         <p className="reply" key={`${talk.text}${s.at}`}><b>AI</b>{talk.text}</p>
       </div>
@@ -285,9 +288,9 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
             {fell ? <div className="file"><h2><strong><Said v={v} slug={slug} own={own} /></strong>여기 전화하면 <em>예약이 될까?</em></h2><p><File text={v.text} parts={quest.parts} /></p></div>
               : <div><h2>이 {names.length}곳 중 <em>병원은 {left}곳</em></h2><p>{unsure > 0 && `${unsure}곳은 GenRank에 설명이 없어 가릴 수 없습니다. `}뺄 이름이 없으니 추리하지 않고 바로 전화하면 됩니다.</p></div>}
             <div className="ways">
-              {fell ? <div className="words" role="group" aria-label="빈칸에 들어갈 말"><p>빈칸에 들어갈 말은?</p>{quest.words.map((w, i) => <button key={w.word} title={`단축키 ${i + 1}`} onClick={() => enter(w)}>{w.word}</button>)}</div>
+              {fell ? <Words quest={quest} onPick={enter} />
                 : left ? <button className="go" onClick={() => { finish(line, false); onCall(); }}>전화하러 가기</button> : <button className="go" onClick={onAsk}>다른 질문 고르기</button>}
-              <div className="two">{!day && <button onClick={onDay}>오늘의 문제{today && <small>{today}</small>}</button>}<button onClick={onMine}>내가 받은 답</button>{fell > 0 && <button onClick={sift}>결과만 보기</button>}</div>
+              <div className="two"><button onClick={onMine}>내가 받은 답</button>{fell > 0 && <button onClick={sift}>결과만 보기</button>}</div>
             </div>
             {!own && proof && <div className="found"><b>데이터에서 찾은 사실</b><h3><a href={`/q/${encodeURIComponent(proof.slug)}#fact`}>{proof.head}</a></h3><p>{proof.sub} <a href={`/q/${encodeURIComponent(proof.slug)}#fact`}>근거 보기</a> <Origin kind="q" slug={proof.slug} /></p></div>}
           </>
@@ -297,22 +300,20 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
               {how ? <h2><strong>{TOLD[how][0]}{s.hurt > 0 && (word?.word === quest?.answer && !s.open.includes('bare') ? ` 빈칸까지 맞혀 타격 ${s.hurt}` : ` 타격 ${s.hurt}`)}</strong>{v.name}<small>{v.what}</small></h2> : <h2><strong><Said v={v} slug={slug} own={own} /></strong>{s.open.includes('name') ? v.name : `${ORDER[s.at]} 번째 이름`}</h2>}
               {dial && <p className="voice">{dial === 'ring' ? '신호가 갑니다' : <><b>안내 음성</b> {dial}</>}</p>}<p><File text={v.text} parts={quest?.parts} word={word?.word} bare={!!how || s.open.includes('bare')} />{how && <> {source(v)}</>}</p>
               {how && v.given && <p>적은 이름 「{v.given}」을 GenRank의 이 이름으로 찾았습니다.</p>}
-              {v.words && (how || s.open.includes('record')) && <p className="clue said-it"><b>{v.words.ai}의 실제 답</b><q><File text={v.words.text} parts={redact(v.words.text, v.name)} bare={!!how} /></q> {!!how && !own && <Origin kind="q" slug={slug}>답 전문</Origin>}</p>}
-              {!how && !v.words && s.open.includes('record') && <p className="clue"><b>함께 나온 이름</b>{facts[v.slug].mates.length ? facts[v.slug].mates.map((m, i) => <span key={m.slug}>{i > 0 && ', '}<a href={origin('e', m.slug)} target="_blank" rel="noreferrer">{m.name}</a></span>) : '없음'}<br /><b>인용한 사이트</b>{facts[v.slug].cited.join(', ') || '없음'}</p>}
+              {(how || s.open.includes('bare')) && quest && <Why v={v} word={quest.answer} />}
+              {told && <p className="clue said-it"><b>{v.words.ai}의 실제 답</b><q><File text={v.words.text} bare /></q>{!own && <> <Origin kind="q" slug={slug}>답 전문</Origin></>}</p>}
             </div>
             {how ? <div className="ways">{lesson && !s.at && <p className="coach">노란 말이 근거입니다. 맞히면 AI의 체력이 줄고, 헛전화 {RULE.wasted}통이면 집니다.</p>}<button className="go" autoFocus key={s.at} onClick={go}>{over(s) ? '결과 보기' : '다음 이름'}</button></div> : (
               <div className="pick">
                 <div className="clues">
                   <p aria-label={`맞히면 타격 ${force(s)}`}>맞히면 타격 <span>{[1, 2, 3].map((n) => <i key={n} className={n <= force(s) ? 'on' : ''} />)}</span></p>
-                  <button title="단축키 Q" disabled={dial || busy || !clue} onClick={open}>{busy ? '찾는 중' : clue ? `단서: ${clue === 'record' && v.words ? 'AI가 한 말' : CLUE[clue]}` : '단서를 다 봤습니다'}</button>
+                  <button title="단축키 Q" disabled={!!dial || !clue} onClick={open}>{clue ? `단서: ${CLUE[clue]}` : '답을 봤습니다'}</button>
                 </div>
-                {lesson && !s.at && !word && <p className="coach">남은 설명을 읽고, 빈칸에 들어갈 말을 고르세요. 모르겠으면 단서를 보세요.</p>}
-                <div className="words" role="group" aria-label="빈칸에 들어갈 말"><p>빈칸에 들어갈 말은?</p>{quest.words.map((w, i) => <button key={w.word} aria-pressed={word?.word === w.word} title={`단축키 ${i + 1}`} disabled={dial || busy || s.open.includes('bare')} onClick={() => fill(w)}>{w.word}</button>)}</div>
+                <Words quest={quest} now={word?.word} off={!!dial || s.open.includes('bare')} onPick={fill} />
                 {/* 빈칸을 풀어야 단추가 열린다. 병원 쪽 말이면 전화, 회사 쪽 말이면 뺀다 */}
-                {lesson && !s.at && word && !dial && <p className="coach">{word.kind === 'place' ? `「${word.word}」이면 병원입니다. 맞다고 생각하면 전화하세요.` : `「${word.word}」이면 병원이 아닙니다. 맞다고 생각하면 빼세요.`}</p>}
                 {word?.kind === 'place' && <button key={`c${word.word}`} className="go" autoFocus disabled={dial} onClick={() => answer(true)}><Shape name="phone" />{dial ? '거는 중' : '병원이다, 전화한다'}</button>}
                 {word?.kind === 'maker' && <button key={`x${word.word}`} className="no" autoFocus disabled={dial} onClick={() => answer(false)}><Shape name="cut" />병원이 아니다, 뺀다</button>}
-                {!word && <p className="lock">말을 고르면 전화할지 정합니다</p>}
+                {!word && <p className="lock">빈칸에 들어갈 말을 고르세요</p>}
               </div>
             )}
           </>

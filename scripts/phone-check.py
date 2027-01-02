@@ -14,6 +14,7 @@ LOOK = """() => {
     low: Math.min(...all('.game button:not(.tag)').map((e) => Math.round(e.getBoundingClientRect().height))),
     title: px('.desk h2'), body: px('.desk .file p'),
     words: Math.round(Math.max(0, ...all('.words button').map((e) => e.getBoundingClientRect().bottom))), bar: Math.round(all('.ticker')[0].getBoundingClientRect().top),
+    menu: getComputedStyle(all('.menu')[0] || document.body).position === 'fixed' ? (getComputedStyle(all('.menu')[0]).flexDirection === 'column' ? '왼쪽 세로 메뉴' : '아래 탭') : all('.menu').length ? '위 글자 메뉴' : '숨김',
     cols: getComputedStyle(document.querySelector('.desk') || document.body).gridTemplateColumns.split(' ').length,
     art: getComputedStyle(document.querySelector('.world') || document.body).getPropertyValue('--plate').includes('tall') ? '세로 거리' : '가로 거리',
   };
@@ -61,7 +62,7 @@ with sync_playwright() as p:
         a = got['첫 화면']
         over, low = max(g['over'] for g in got.values()), min(g['low'] for g in got.values())
         cut = [f'{k} {c}' for k, g in got.items() for c in g['cut']]
-        rows.append(f"| {w}×{h} | {a['art']} | {a['cols']}칸 | {a['title']:g}px | {a['body']:g}px | {a['words']}px / {a['bar']}px | {low}px | {max(0, over)}px | {len(cut)}개 |")
+        rows.append(f"| {w}×{h} | {a['art']} | {a['cols']}칸 | {a['menu']} | {a['title']:g}px | {a['body']:g}px | {a['words']}px / {a['bar']}px | {low}px | {max(0, over)}px | {len(cut)}개 |")
         if over > 0 or low < 44 or cut or a['words'] > a['bar']:
             bad.append(f"{w}: 넘침 {over}, 가장 낮은 단추 {low}, 잘림 {cut}, 낱말 {a['words']}/{a['bar']}")
         print(rows[-1])
@@ -80,8 +81,8 @@ out.write_text(f"""# 화면 크기별 확인
 
 {datetime.date.today()}에 크로미움으로 폭마다 첫 화면 → 추리하기 열 번 → 결과 → 전화하기를 끝까지 누르며 잰 값입니다. `python scripts/phone-check.py <주소>`로 다시 잽니다.
 
-| 화면 | 거리 그림 | 아래 창 | 제목 | 설명 글 | 낱말 단추 아래 끝 / 보이는 높이 | 가장 낮은 단추 | 가로 넘침 | 잘린 글 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 화면 | 거리 그림 | 아래 창 | 메뉴 | 제목 | 설명 글 | 낱말 단추 아래 끝 / 보이는 높이 | 가장 낮은 단추 | 가로 넘침 | 잘린 글 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 {chr(10).join(rows)}
 
 「낱말 단추 아래 끝」이 「보이는 높이」보다 작으면, 스크롤하지 않고 첫 화면에서 바로 답을 고를 수 있습니다.

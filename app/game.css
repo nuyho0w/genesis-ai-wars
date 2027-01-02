@@ -14,8 +14,8 @@
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* 창 */
 .game :is(.say, .picker > ul, .ask, .reply, .desk) { border: 13px solid #0000; border-image: url(/ui/frame.webp) 30 fill / 15px; }
-/* 단추. 아래로 옆면이 보여서 아래 테가 더 두껍다 */
-.game button { min-height: 52px; padding: 0 8px; border: solid #0000; border-width: 9px 11px 15px; border-image: url(/ui/key-steel.webp) 30 30 46 30 fill / 12px 12px 18px; background: #333f44 padding-box; color: var(--text); font: 700 17px/1.2 "Pretendard", "Pretendard Full", sans-serif; cursor: pointer; transition: transform 90ms var(--out), filter 120ms ease; }
+/* 단추. 그림에서 글자가 놓일 윗면은 위에서 1px, 아래에서 18px 사이다. 위아래 테를 그만큼 다르게 두어 글자를 윗면 한가운데에 놓는다 */
+.game button { min-height: 52px; padding: 0 8px; border: solid #0000; border-width: 4px 11px 21px; border-image: url(/ui/key-steel.webp) 30 30 46 30 fill / 12px 12px 18px; background: #333f44 padding-box; color: var(--text); font: 700 17px/1.2 "Pretendard", "Pretendard Full", sans-serif; cursor: pointer; transition: transform 90ms var(--out), filter 120ms ease; }
 .game button:active:not(:disabled) { transform: translateY(2px); filter: brightness(.8); }
 .game button:disabled { opacity: 1; cursor: default; filter: grayscale(.7) brightness(.62); }
 .game :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
@@ -23,7 +23,7 @@
 .game .go { min-height: 64px; background-color: #d99c26; background-color: #d99c26; border-image-source: url(/ui/key-amber.webp); color: #1a1205; font: 400 23px/1.2 var(--title); }
 /* 글자나 줄 자체가 누르는 곳 */
 .game :is(.zones button, .tag, .asks button) { border: 0; border-image: none; background: none; }
-.game .icon { flex: none; width: 52px; min-height: 52px; padding: 0; border-width: 8px 8px 13px; }
+.game .icon { flex: none; width: 52px; min-height: 52px; padding: 0; border-width: 4px 8px 21px; }
 .icon svg { display: block; width: 22px; height: 22px; margin: auto; fill: currentColor; }
 /* ───── 장면 공통 ───── */
 .scene { position: fixed; inset: 0; z-index: 10; overflow: hidden auto; padding-bottom: 34px; background: var(--night); }
@@ -36,7 +36,7 @@
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes bump { from { transform: scale(1.25); color: var(--hot); } }
 
-.ticker { position: fixed; z-index: 12; left: 0; right: 0; bottom: 0; margin: 0; padding: 0 12px; font-size: 12px; line-height: 30px; text-align: center; color: var(--dim); background: #0c1115e6; } .ticker a { display: inline-block; padding: 8px 4px; margin: -8px 0; min-height: 44px; }
+.ticker { position: fixed; z-index: 12; left: 0; right: 0; bottom: 0; margin: 0; padding: 0 12px; font-size: 12px; line-height: 30px; text-align: center; color: var(--dim); background: #0c1115; } .ticker a { display: inline-block; padding: 8px 4px; margin: -8px 0; min-height: 44px; }
 .source { font-size: 13px; line-height: 1.6; color: var(--dim); }
 .transit { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; background: #0c1115f2; font: 400 30px/1 var(--title); animation: fade 200ms; }
 .game .scene { scrollbar-width: thin; scrollbar-color: #5b686b #0000; }
@@ -47,7 +47,7 @@
 .what { position: absolute; z-index: 4; left: calc(clamp(20px, 2.6vw, 44px) + 178px); top: 32px; width: 350px; text-wrap: balance; font-size: 16px; font-weight: 700; line-height: 1.5; text-shadow: 0 1px 6px #000; }
 /* 세 단계: 지금 단계만 노랑 */
 .steps { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; line-height: 1; color: var(--dim); } .steps li { display: flex; align-items: center; gap: 6px; } .steps li + li::before { content: ""; width: 18px; height: 1px; background: #ffffff4d; } .steps b { display: grid; place-items: center; width: 20px; height: 20px; font-size: 12px; font-weight: 800; color: var(--text); background: #36434a; border-radius: 3px; } .steps [aria-current] { color: var(--text); } .steps [aria-current] b { color: #14100a; background: var(--sign); } .steps .past b { color: #07170e; background: var(--green); }
-.game .mute { position: fixed; z-index: 12; top: 16px; right: 16px; }
+.game .mute { position: absolute; z-index: 12; top: 16px; right: 16px; }
 
 .towers { container-type: inline-size; position: relative; z-index: 3; }
 /* 장면은 폭에 맞추고 아래를 맞춘다. 위로 남는 자리는 하늘이 채운다 */
@@ -102,7 +102,7 @@
 .hp { position: absolute; z-index: 4; right: 76px; top: 20px; display: grid; gap: 7px; width: clamp(230px, 24vw, 340px); padding: 10px 12px; background: #0c1115d9; border-radius: 4px; box-shadow: inset 0 0 0 1px #ffffff2e; } .hp b { font: 800 14px/1 "Pretendard", "Pretendard Full", sans-serif; } .hp span { display: flex; gap: 3px; } .hp i { flex: 1; height: 14px; background: #2b1714; border-radius: 1px; transition: background-color 300ms steps(3); } .hp .on { background: linear-gradient(#ff6a4d, #c9321b); }
 /* 추리: 가려진 말과 단서 */
 .hole { display: inline-block; min-width: 3.4em; margin: 0 2px; padding: 1px 6px; text-align: center; font-size: .92em; font-weight: 700; line-height: 1.3; color: var(--sign); border: 2px dashed var(--sign); border-radius: 3px; } .hole.full { color: #14100a; background: var(--sign); border-style: solid; }
-.words { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .desk .words p { grid-column: 1 / -1; margin: 0 4px; font-size: 14px; font-weight: 700; line-height: 1; } .game .words button { min-height: 54px; padding: 0; white-space: normal; font-size: 17px; font-weight: 800; line-height: 1.15; } .game .words [aria-pressed='true'] { background-color: #d99c26; border-image-source: url(/ui/key-amber.webp); color: #1a1205; opacity: 1; filter: none; }
+.words { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; } .side { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-content: start; } .side b { grid-column: 1 / -1; margin: 0 4px; font-size: 14px; line-height: 1.2; color: var(--green); } .side.maker b { color: var(--hot); } .words kbd { display: none; } .game .words button { min-height: 54px; padding: 0; white-space: normal; font-size: 17px; font-weight: 800; line-height: 1.15; } .game .words [aria-pressed='true'] { background-color: #d99c26; border-image-source: url(/ui/key-amber.webp); color: #1a1205; opacity: 1; filter: none; }
 .desk .pick > .lock { grid-column: 1 / -1; display: grid; place-items: center; min-height: 70px; margin: 0; font-size: 15px; color: var(--dim); } .pick:has(.words) > :is(.go, .no) { grid-column: 1 / -1; min-height: 70px; }
 .desk s { display: inline-block; width: 2.2em; height: 1.1em; margin: 0 1px; vertical-align: -.18em; background: #050708; border-radius: 1px; box-shadow: inset 0 0 0 1px #ffffff38; } .desk mark { display: inline-block; padding: 1px 3px; line-height: 1.25; color: #14100a; background: var(--sign); border-radius: 2px; animation: press 260ms var(--out); } @keyframes press { from { opacity: 0; transform: scale(1.35) rotate(-3deg); } }
 .desk .clue { margin-top: 4px; font-size: 15px; } .clue b { margin-right: 8px; color: var(--sign); }
@@ -174,7 +174,7 @@ html:has(.towers.film) { overflow: hidden; }
 .ask, .reply { padding: 12px 8px 4px; font: 400 clamp(21px, 1.75vw, 27px)/1.32 var(--title); } .ask p { font: inherit; }
 .ask { left: clamp(20px, 2.6vw, 44px); top: 134px; width: clamp(290px, 26vw, 380px); animation: rise 320ms var(--out) 150ms backwards; }
 .ask b, .reply b, .say > div > b { font: 800 14px/1 "Pretendard", "Pretendard Full", sans-serif; } .ask b, .reply b, .say > div > b { position: absolute; left: 4px; top: -25px; padding: 7px 12px 6px; color: #1a1205; background: linear-gradient(#ffc945, #e0a015); border-radius: 3px; box-shadow: 0 0 0 2px #0a0d0f, 0 3px 6px #0009; } .reply b, .say.foe > div > b { color: #fff; background: linear-gradient(#e24a30, #b02e18); }
-.game .ask button { min-height: 46px; margin: 10px 0 0; border-width: 7px 9px 12px; font-size: 15px; }
+.game .ask button { min-height: 46px; margin: 10px 0 0 -4px; border-width: 4px 9px 21px; font-size: 15px; }
 .game .reply { padding: 14px 10px 6px; max-width: 250px; white-space: normal; animation: rise 320ms var(--out) 700ms backwards; } .towers:not(.stand) .reply { animation-delay: 0ms !important; }
 .hill .ask { width: 21vw; min-width: 250px; } .bend .reply { left: 82%; top: 96px; } .gate .reply { left: 65%; top: 96px; } .hill .reply { left: 51%; top: 44px; } .play .chat .reply { left: calc(clamp(20px, 2.6vw, 44px) + 180px); top: 38px; max-width: 460px; } .done .chat .reply { left: 65%; top: 96px; } /* 결과에서는 가운데로 온 AI를 따라간다 */
 .stage { user-select: none; } .title:has(.play) .what { visibility: hidden; }
@@ -182,7 +182,7 @@ html:has(.towers.film) { overflow: hidden; }
 .game .tag { left: calc(var(--x) + var(--w) / 2 - 36px); --up: var(--up-pc); top: calc(var(--y) + var(--h) - 58px - var(--up)); z-index: 64; display: grid; place-items: center; width: 72px; height: 52px; min-height: 0; padding: 0; border: 0; border-image: none; pointer-events: none; }
 .tag b { position: relative; z-index: 1; padding: 7px 10px 6px; font: 800 15px/1 "Pretendard", "Pretendard Full", sans-serif; white-space: nowrap; color: #e9ecea; background: #1a2226; border-radius: 3px; box-shadow: inset 0 1px 0 #ffffff26, 0 0 0 2px #0a0d0f, 0 4px 8px #000a; } .tag::after { content: ""; position: absolute; left: calc(50% - 2px); top: 36px; width: 4px; height: 18px; background: linear-gradient(90deg, #8c9592, #444d4c); }
 .tag.place b { color: #07170e; background: linear-gradient(#7fe0a8, #45b377); } .done .tag { pointer-events: auto; } .play .tag { animation: fade 260ms 500ms backwards; } .tag.tag.on b { color: #1a1205; background: linear-gradient(#ffc945, #e0a015); }
-.game .towers.notice { display: grid; gap: 14px; justify-items: stretch; align-content: center; width: min(520px, calc(100% - 32px)); min-height: 100svh; margin: 0 auto; padding: 90px 0 60px; color: var(--text); background: none; } .notice h2 { font: 400 clamp(28px, 4vw, 40px)/1.25 var(--title); } .notice p { font-size: 17px; line-height: 1.65; }
+.game .towers.notice { display: grid; gap: 14px; justify-items: stretch; align-content: center; width: min(520px, calc(100% - 32px)); min-height: 100svh; margin: 0 auto; padding: 90px 0 60px; color: var(--text); background: none; } .notice h2 { font: 400 clamp(28px, 4vw, 40px)/1.25 var(--title); } .notice p { font-size: 17px; line-height: 1.65; } .game .towers.notice > button { margin-inline: -4px; }
 
 /* ───── 말하는 창: 얼굴은 왼쪽 칸에, 이름은 창 위에 ───── */
 .say { position: relative; display: flex; align-items: center; gap: 14px; }
@@ -217,12 +217,23 @@ html:has(.towers.film) { overflow: hidden; }
 @media (min-width: 1000px) { .play .file p { font-size: 20px; line-height: 1.6; } .play .file .clue { font-size: 16px; } }
 /* ───── 첫 화면: 첫 이름의 빈칸이 이미 떠 있다 ───── */
 .stand .file p { font-size: 19px; } .stand .lot.now { filter: brightness(1.2); } .game .tag.ask-here { pointer-events: none; animation: nudge 900ms ease-in-out infinite alternate; } .ask-here b { padding: 6px 14px 5px; font: 400 24px/1 var(--title); color: #1a1205; background: var(--sign); }
-.stand .words p { margin-top: 0; } .game .stand .words button { min-height: 62px; background-color: #d99c26; border-image-source: url(/ui/key-amber.webp); color: #1a1205; font: 400 20px/1.15 var(--title); }
+.game .stand .words button { min-height: 62px; background-color: #d99c26; border-image-source: url(/ui/key-amber.webp); color: #1a1205; font: 400 20px/1.15 var(--title); }
 @media (min-width: 1000px) { .game .stand .desk { margin-top: calc(-62.5cqw * .2 - 146px); } }
 .found { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; align-items: baseline; margin: 6px 0 4px; padding-top: 10px; border-top: 1px solid var(--line); } .found > b { font-size: 14px; color: var(--sign); } .found h3 { font: 400 20px/1.35 var(--title); } .found h3 a { text-decoration: none; } .desk .found p { grid-column: 2; margin: 0; font-size: 14px; line-height: 1.6; color: var(--dim); }
 .two small { display: block; margin-top: 3px; font-size: 13px; font-weight: 600; color: var(--sign); } .said-it q { quotes: "「" "」"; } .said-it b { display: block; }
+/* 단추 그림은 좌우로 4px씩 비어 있다. 그만큼 밖으로 내어 단추와 본문의 왼쪽 줄을 맞춘다 */
+.desk :is(.ways, .pick) { margin-inline: -4px; } .desk .goal { padding-inline: 4px; }
+/* 메뉴: PC에서는 머리 오른쪽에 글자로 늘어선다. 추리하는 동안에는 숨겨 한 가지 일만 남긴다 */
+.menu { position: absolute; z-index: 11; right: 148px; top: 18px; display: flex; gap: 4px; } .game .menu button { display: flex; align-items: center; min-height: 48px; padding: 0 12px; border: 0; border-image: none; background: none; font-size: 15px; color: var(--text); text-shadow: 0 1px 4px #000; } .menu svg { display: none; } .game .menu [aria-current] { box-shadow: inset 0 -3px var(--sign); } .game .menu button:disabled { opacity: .55; filter: none; } .menu small { margin-left: 6px; font: inherit; color: var(--sign); } .game:has(.play, .film, .sift) .menu { display: none; } @media (min-width: 1000px) { .scene:is(.morning, .select) > .menu { background: #0c1115d9; border-radius: 4px; } .game .morning .call { margin-top: 84px; } }
+/* 굵은 제목 글꼴은 글자가 칸의 위쪽에 붙어 있어 2px 내려 가운데를 맞춘다 */
+.game :is(.go, .no, .stand .words button) { padding-top: 3px; } .game .words button { display: flex; align-items: center; justify-content: center; } .morning .steps li + li::before { background: #1d1a1466; }
+/* 키보드로 고르는 PC에만 숫자 키를 보인다 */
+@media (hover: hover) and (min-width: 1000px) { .words kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-right: 7px; font: 700 12px/1 "Pretendard", sans-serif; border-radius: 3px; background: #0000002e; } }
+/* 아주 넓은 화면: 설명, 낱말, 찾은 사실이 세 칸으로 나란히 선다 */
+@media (min-width: 1600px) { .game .stand .desk { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, .85fr); width: min(1640px, calc(100% - 80px)); } .stand .desk .found { grid-column: 3; margin: 0; padding: 0 0 0 32px; border-top: 0; border-left: 1px solid var(--line); grid-template-columns: 1fr; } .stand .desk .found p { grid-column: 1; } }
+.desk .reason { margin-top: 8px; font-weight: 700; color: var(--text); } .reason b { color: var(--sign); }
 /* 데이터 옆의 원본 링크는 어디서나 같은 모양이다 */
-.game .src.src { padding: 4px 0; margin: -4px 0; display: inline-block; font: 600 13px/1.4 "Pretendard", "Pretendard Full", sans-serif; color: var(--dim); white-space: nowrap; } .game .ask small { display: block; } .game .ticker .src.src { padding: 8px 4px; margin: -8px 0; font-size: 12px; } .game .asks .src.src { display: grid; margin: 0; text-align: center; } .game .call .src { color: #5a5346; } .zones .src.src { margin: 0; display: grid; place-items: center; min-height: 44px; }
+.game .src.src { display: inline; padding: 0; margin: 0; font: 600 13px/1.4 "Pretendard", "Pretendard Full", sans-serif; color: var(--dim); white-space: nowrap; } .game .ask small { display: block; } .game .ticker .src.src { display: inline-block; padding: 8px 4px; margin: -8px 0; font-size: 12px; } .game .asks .src.src { display: grid; margin: 0; text-align: center; } .game .call .src { color: #5a5346; } .zones .src.src { margin: 0; display: grid; place-items: center; min-height: 44px; }
 .desk .goal { flex-wrap: wrap; } .goal small { flex-basis: 100%; font-size: 14px; font-weight: 600; color: var(--dim); }
 /* 전화를 받은 쪽의 안내 음성 */
 .desk .voice { padding: 8px 12px; font-weight: 700; color: #1a1205; background: #e9e2cf; border-radius: 3px; } .voice b { margin-right: 6px; }

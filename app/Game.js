@@ -9,7 +9,7 @@ import { keep } from '../lib/ics.mjs';
 import { halves } from '../lib/skyline.mjs';
 import Call from './Call';
 import Face from './Face';
-import Icon from './Icon';
+import Icon, { Shape } from './Icon';
 import Logo from './Logo';
 import Origin from './Origin';
 import { useShortlist } from './Shortlist';
@@ -65,12 +65,21 @@ export default function Game({ quiz, choices, places, info, zones, news, seen, l
   };
   const full = (zone) => list(zone).length >= RULE.goal;
 
+  // 장면 안에 두어 글과 함께 스크롤된다. 화면에 붙여 두면 지나가는 글을 가린다
+  const mutes = <Icon className="mute" label={sound ? '소리 끄기' : '소리 켜기'} name={sound ? 'sound-on' : 'sound-off'} onClick={mute} aria-pressed={sound} />;
+  // 어디서나 갈 수 있는 네 곳. PC에서는 머리의 글자 메뉴, 휴대폰에서는 엄지가 닿는 아래 탭이 된다 (game.css, phone.css)
+  const here = screen.name === 'morning' ? 'call' : screen.name === 'ask' ? 'ask' : quiz?.day ? 'day' : 'play';
+  const jump = { play: () => (quiz?.day ? travel(() => router.push('/')) : go('street', { done: screen.done })), ask: () => go('ask', { done: screen.done }), day: () => (quiz?.day ? go('street', { done: screen.done }) : (beep('start'), travel(() => router.push('/?day=1')))), call: () => go('morning') };
+  const nav = <nav className="menu" aria-label="메뉴">{[['play', 'look', '추리'], ['ask', 'talk', '질문 바꾸기'], ['day', 'date', `오늘의 문제`], ['call', 'phone', '전화 수첩']].map(([key, icon, name]) => (
+    <button key={key} aria-current={here === key ? 'page' : undefined} disabled={key === 'call' && !found.length} onClick={jump[key]}><Shape name={icon} /><span>{name}{key === 'day' && <small>{+info.date.slice(5, 7)}.{+info.date.slice(8)}</small>}{key === 'call' && <small>{found.length}</small>}</span></button>
+  ))}</nav>;
   let view;
   if (screen.name === 'street') view = (
     <section className="scene title">
+      {mutes}{nav}
       <h1 className="logo"><Logo /></h1>
       <p className="what">{WHAT}</p>
-      {quiz ? <Towers quiz={quiz} zone={info.name} area={info.category} found={found} done={screen.done} news={news} proof={proof} today={`${+info.date.slice(5, 7)}월 ${+info.date.slice(8)}일`} onDone={collect} onCall={() => go('morning')} onAsk={() => go('ask', { done: screen.done })} onDay={() => { beep('start'); travel(() => router.push('/?day=1')); }} onMine={() => go('ask', { done: screen.done, mine: true })} />
+      {quiz ? <Towers quiz={quiz} zone={info.name} area={info.category} found={found} done={screen.done} news={news} proof={proof} onDone={collect} onCall={() => go('morning')} onAsk={() => go('ask', { done: screen.done })} onMine={() => go('ask', { done: screen.done, mine: true })} />
         : <><i className="street" aria-hidden="true" /><div className="towers notice" role="status">
           <h2>{lost ? '기록에 없는 이름입니다' : '이번 측정에는 결과가 없습니다'}</h2>
           <p>{lost ? `「${lost.join(', ')}」${lost.length > 1 ? '은 모두' : '은'} GenRank의 AI 답변 기록에 없습니다. 병원이 아니라는 뜻은 아닙니다. 철자를 확인해 다시 적어 보세요.` : '이 질문에 AI가 댄 이름이 없거나, 답을 아직 읽지 못했습니다.'} <Origin kind="c" slug={info.category} name={info.name} /></p>
@@ -81,6 +90,7 @@ export default function Game({ quiz, choices, places, info, zones, news, seen, l
   );
   if (screen.name === 'morning') view = (
     <section className="scene morning">
+      {mutes}{nav}
       <Town className="town" aria-hidden="true" />
       <Call steps={<Steps at={3} />} title={found.length > 1 ? '아침 8시, 어디에 먼저 걸까' : '아침 8시, 전화할 곳'} places={found} seen={seen} week={info.to}>
         <button className="next" onClick={() => go('ask', { done: true })}>다른 것 더 묻기</button>
@@ -89,6 +99,7 @@ export default function Game({ quiz, choices, places, info, zones, news, seen, l
   );
   if (screen.name === 'ask') view = (
     <section className="scene select">
+      {mutes}{nav}
       <i className="street" aria-hidden="true" />
       <div className="picker">
         <div className="say foe"><Face /><div><b>AI</b><h1>뭐가 궁금하세요?</h1></div></div>
@@ -111,7 +122,6 @@ export default function Game({ quiz, choices, places, info, zones, news, seen, l
     <div className="game">
       <div key={screen.id || 'first'} className="screen">
         {view}
-        <Icon className="mute" label={sound ? '소리 끄기' : '소리 켜기'} name={sound ? 'sound-on' : 'sound-off'} onClick={mute} aria-pressed={sound} />
         <p className="ticker">출처: <Origin kind="c" slug={info.category}>GenRank.com</Origin><span> · 측정 <span className="long">{info.from?.slice(0, 4)}.</span>{info.from?.slice(5).replace('-', '.')}~{info.to?.slice(5).replace('-', '.')}</span><span className="long"> · AI 답변에 나온 기록</span><span className="not"> · 진료 평가가 아닙니다</span> · <a href="/rules">규칙</a></p>
         {screen.id && <div className="wipe" aria-hidden="true" />}
         {pending && <p className="transit" role="status">AI의 답을 가져오는 중</p>}
