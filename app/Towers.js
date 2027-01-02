@@ -62,7 +62,7 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
   const [auto, setAuto] = useState(done);
   const [before, setBefore] = useState(null);
   const [hp, setHp] = useState(s.hp); // 보이는 체력. 던진 간판이 닿을 때 준다
-  const after = useRef(null), fresh = useRef(false); // 예고편이 끝나면 할 일, 아직 끝까지 본 적이 없는지
+  const after = useRef(null), fresh = useRef(false); // 예고편이 끝나면 할 일, 처음 온 사람인지
   const gone = useRef(false), timers = useRef([]), world = useRef(null), ruin = useRef(null);
   const v = s.names[s.at], how = s.log[s.at], play = state === 'play', quest = play && riddle(v.text, `${v.slug}${round}`, v.name), won = beaten(s);
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
@@ -93,7 +93,7 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
     const land = () => {
       if (gone.current || id !== take.current) return;
       beep(beaten(t) ? 'down' : 'hit', t.hurt); navigator.vibrate?.(t.hurt > 1 ? [40, 30, 60] : 30);
-      if (!calm()) foe.animate([{ filter: 'brightness(3)', transform: 'none' }, { filter: 'brightness(.6)', transform: `translate(${t.hurt * 4}%, -3%) rotate(${t.hurt * 4}deg)` }, { filter: 'none', transform: 'rotate(-2deg)' }, { transform: 'none' }], { duration: 480, easing: 'ease-out' });
+      if (!calm()) foe.animate([{ filter: `brightness(${world.current.closest('.film') ? 1.4 : 2})`, transform: 'none' }, { filter: 'brightness(.6)', transform: `translate(${t.hurt * 4}%, -3%) rotate(${t.hurt * 4}deg)` }, { filter: 'none', transform: 'rotate(-2deg)' }, { transform: 'none' }], { duration: 480, easing: 'ease-out' });
       setHp(t.hp);
     };
     if (calm()) return land();
@@ -140,7 +140,7 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
   // 예고편: 첫 화면의 거리를 그대로 무대로 쓴다. 끝나면 눌렀던 일로 이어진다
   const mid = (x) => Math.abs(lots.find((l) => l.v === x).pc.x - 0.5);
   const demo = line.filter((x) => x.kind === 'maker').sort((a, b) => (b.what === '회사') - (a.what === '회사') || mid(a) - mid(b))[0]; // 가운데에 선 회사를 비춘다
-  const end = () => { take.current++; hush(); watched = true; try { localStorage.setItem(FILM, '1'); } catch {} setFilm(null); setDown([]); if (fresh.current) taught = false; setState('stand'); after.current(); };
+  const end = (skip) => { take.current++; hush(); watched = true; taught = skip || !fresh.current; try { localStorage.setItem(FILM, '1'); } catch {} setFilm(null); setDown([]); setState('stand'); after.current(); };
   const roll = async () => {
     const id = ++take.current, ask = own ? '병원 좀 추천해 줘' : text, cut = (ms) => wait(ms).then(() => { if (id !== take.current) throw 0; });
     const show = (more) => id === take.current && setFilm((f) => ({ ...f, ...more }));
@@ -166,10 +166,10 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
       await hit; await speak(SAY.cut(3));
       setMood('still'); beep('down'); show({ shot: 'black', sub: '' }); await cut(1300);
       beep('braam'); show({ shot: 'title' }); await cut(700); await tell(NAR.title); await cut(1200);
-      end();
+      end(false);
     } catch (e) { if (e !== 0) throw e; } // 건너뛰면 남은 장면을 버린다
   };
-  // 사이트를 열고 처음 누르면 무엇을 눌렀든 예고편부터 본다. 한 번 끝까지 본 사람에게만 건너뛰기를 준다
+  // 사이트를 열고 처음 누르면 무엇을 눌렀든 예고편부터 본다. 건너뛰면 첫 수업도 없이 바로 쓴다
   const first = (then) => () => {
     after.current = then;
     try { fresh.current = !localStorage.getItem(FILM); } catch {}
@@ -200,7 +200,7 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
 
   useEffect(() => {
     const onKey = (e) => {
-      if (state === 'film') return e.code === 'Escape' && !fresh.current ? end() : undefined;
+      if (state === 'film') return e.code === 'Escape' ? end(true) : undefined;
       if (!play || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
       if (n >= 0 && quest) fill(quest.words[n]);
@@ -254,7 +254,7 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
         {film.call && <div className={`calling ${film.call}`} aria-hidden="true"><Shape name="phone" /></div>}
         {film.shot === 'title' && <div className="logo-card"><Logo /></div>}
         {film.sub && <p className={film.foe ? 'sub foe' : 'sub'} role="status" key={film.sub}>{film.foe && <b>AI</b>}{film.sub}</p>}
-        {!fresh.current && <button onClick={end}>건너뛰기</button>}
+        <button onClick={() => end(true)}>건너뛰고 바로 시작</button>
       </div>}
       {play && <div className="hp" role="img" aria-label={`AI 체력 ${hp}, 처음 ${health(line)}`}><b>AI 체력</b><span>{Array.from({ length: health(line) }, (_, i) => <i key={i} className={i < hp ? 'on' : ''} />)}</span></div>}
 
