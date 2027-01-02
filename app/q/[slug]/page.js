@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { SITE, profiles, soon } from '../../../lib/genrank';
+import { found } from '../../../lib/facts.mjs';
 import { roster } from '../../../lib/kind.mjs';
 import { PROOF, firsts, isShown } from '../../../lib/tower';
 import { question } from '../../../lib/question';
@@ -16,7 +17,7 @@ const read = async (slug) => {
 };
 const load = async (params) => soon(read(decodeURIComponent((await params).slug)));
 const KIND = { place: '예약할 수 있는 곳', maker: '진료하는 곳이 아님', unknown: '확인 안 됨' };
-const summary = (d) => (d.roster ? `자주 나온 ${d.roster.names.length}곳 중 예약할 수 있는 곳은 ${d.roster.left}곳. 이름마다 GenRank 설명과 근거 링크를 답니다.` : d.often[0] ? `4주 동안 「${d.often[0].name}」 ${d.often[0].mentions}회, AI ${d.models.length}곳의 답을 그대로 비교합니다.` : `AI ${d.models.length}곳의 답을 비교합니다.`);
+const summary = (d) => (d.proof ? found({ ...d.proof, text: d.text }) : d.roster ? `자주 나온 ${d.roster.names.length}곳 중 예약할 수 있는 곳은 ${d.roster.left}곳. 이름마다 GenRank 설명과 근거 링크를 답니다.` : d.often[0] ? `4주 동안 「${d.often[0].name}」 ${d.often[0].mentions}회, AI ${d.models.length}곳의 답을 그대로 비교합니다.` : `AI ${d.models.length}곳의 답을 비교합니다.`);
 
 export async function generateMetadata({ params }) {
   const d = await load(params).catch(() => null);
@@ -43,9 +44,9 @@ export default async function Question({ params }) {
       {d.roster && <p className="lead">자주 나온 {d.roster.names.length}곳 중 예약할 수 있는 곳은 <b>{d.roster.left}곳</b>입니다.</p>}
       <p><a className="cta" href={d.roster ? `/?q=${encodeURIComponent(d.slug)}` : `/?c=${encodeURIComponent(d.key)}`}>{d.roster ? '전화하기 전에 골라 보기' : '이 진료의 이름 골라 보기'}</a> <a href={`/c/${encodeURIComponent(d.key)}`}>구역 기록</a></p>
       {d.proof && <section id="fact">
-        <h2>「치과」를 물었는데, AI가 맨 처음 댄 이름</h2>
-        <p className="lead">{d.proof.weeks.length}주 동안의 답 {d.proof.total}건 중 병원을 맨 처음 댄 답은 <b>{d.proof.place}건</b>, 회사나 제품을 맨 처음 댄 답은 {d.proof.maker}건입니다.{d.proof.unknown > 0 && ` ${d.proof.unknown}건은 설명으로 가릴 수 없었습니다.`}</p>
-        {d.proof.odd && <p>{d.proof.odd.ai}의 {d.proof.odd.week} 답에는 이름이 {d.proof.odd.all}개 나오는데, 그중 {d.proof.odd.blank.length}개({d.proof.odd.blank.join(', ')})에는 <b>AI 스스로 정보가 없거나 확인하기 어렵다고 적었습니다.</b> <Origin kind="q" slug={d.slug}>GenRank에서 답 전문 보기</Origin></p>}
+        <h2>치과를 물었는데, AI가 댄 이름</h2>
+        {d.proof.odd && <p className="lead">{d.proof.odd.ai}의 {d.proof.odd.week} 답에는 이름이 {d.proof.odd.all}개 나오는데, 그중 {d.proof.odd.blank.length}개({d.proof.odd.blank.join(', ')})에는 <b>AI 스스로 정보가 없거나 확인하기 어렵다고 적었습니다.</b> <Origin kind="q" slug={d.slug}>GenRank에서 답 전문 보기</Origin></p>}
+        <p>{d.proof.weeks.length}주 동안의 답 {d.proof.total}건 중 병원을 맨 처음 댄 답은 <b>{d.proof.place}건</b>, 회사나 제품을 맨 처음 댄 답은 {d.proof.maker}건입니다.{d.proof.unknown > 0 && ` ${d.proof.unknown}건은 설명으로 가릴 수 없었습니다.`}</p>
         <div className="wide"><table><thead><tr><th>AI</th>{d.proof.weeks.map((w) => <th key={w}>{w.slice(5).replace('-', '.')}</th>)}</tr></thead>
           <tbody>{[...new Set(d.proof.rows.map((r) => r.ai))].map((ai) => <tr key={ai}><th>{ai}</th>{d.proof.weeks.map((w) => { const r = d.proof.rows.find((x) => x.ai === ai && x.week === w); return <td key={w}>{r ? <><Origin kind="e" slug={r.first.slug}>{r.first.name}</Origin><small className={r.kind}>{{ place: '병원', maker: '회사·제품', unknown: '모름' }[r.kind]}</small></> : '이름 없음'}</td>; })}</tr>)}</tbody></table></div>
         <p className="meta">「치과 브랜드」는 제품 상표로도 읽히므로 AI가 틀렸다는 뜻은 아닙니다. 예약할 곳을 찾는 데는 맞지 않는다는 뜻입니다. 구분은 GenRank 업체 설명만 보고 합니다(<a href="/rules">구분하는 법</a>).</p>

@@ -112,7 +112,7 @@ export default function Game({ quiz, choices, places, info, zones, news, seen, l
       <div key={screen.id || 'first'} className="screen">
         {view}
         <Icon className="mute" label={sound ? '소리 끄기' : '소리 켜기'} name={sound ? 'sound-on' : 'sound-off'} onClick={mute} aria-pressed={sound} />
-        <p className="ticker">출처: <Origin kind="c" slug={info.category} name={info.name}>GenRank.com</Origin><span> · 측정 <span className="long">{info.from?.slice(0, 4)}.</span>{info.from?.slice(5).replace('-', '.')}~{info.to?.slice(5).replace('-', '.')}</span><span className="long"> · AI 답변에 나온 기록</span><span className="not"> · 진료 평가가 아닙니다</span> · <a href="/rules">규칙</a></p>
+        <p className="ticker">출처: <Origin kind="c" slug={info.category}>GenRank.com</Origin><span> · 측정 <span className="long">{info.from?.slice(0, 4)}.</span>{info.from?.slice(5).replace('-', '.')}~{info.to?.slice(5).replace('-', '.')}</span><span className="long"> · AI 답변에 나온 기록</span><span className="not"> · 진료 평가가 아닙니다</span> · <a href="/rules">규칙</a></p>
         {screen.id && <div className="wipe" aria-hidden="true" />}
         {pending && <p className="transit" role="status">AI의 답을 가져오는 중</p>}
       </div>

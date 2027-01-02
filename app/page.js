@@ -1,5 +1,5 @@
 import { CATEGORY, graph, matrix, profiles, questions, soon, zones } from '../lib/genrank';
-import { reach, spread } from '../lib/facts.mjs';
+import { found, reach, spread } from '../lib/facts.mjs';
 import { roster } from '../lib/kind.mjs';
 import { ask, choices, firsts, mine, mixed, survey } from '../lib/tower';
 import { buildMap } from '../lib/map.mjs';
@@ -67,5 +67,5 @@ export default async function Page({ searchParams }) {
     const id = nodes.find((n) => n.slug === v.slug)?.id;
     return { slug: v.slug, name: v.name, text: v.text, site: v.site, said: `${own ? '4주 동안 AI' : '이 질문의'} 답 ${v.trials}건 중 ${v.mentions}건`, cited: Object.keys(byDomain).filter((x) => byDomain[x].has(id)) };
   });
-  return <Game key={`${category}/${quiz?.slug}/${quiz?.mine || ''}/${quiz?.slug}`} lost={own && !own.known ? names : null} news={news} proof={proof ? { total: proof.total, place: proof.place, slug: proof.slug, text: proof.text } : null} seen={reach(m)} quiz={quiz} choices={[...open, ...mixed(category)]} places={places} info={info} zones={list.map((z) => ({ key: z.key, name_ko: z.name_ko }))} />;
+  return <Game key={`${category}/${quiz?.slug}/${quiz?.mine || ''}/${quiz?.slug}`} lost={own && !own.known ? names : null} news={news} proof={proof ? { total: proof.total, slug: proof.slug, text: found(proof) } : null} seen={reach(m)} quiz={quiz} choices={[...open, ...mixed(category)]} places={places} info={info} zones={list.map((z) => ({ key: z.key, name_ko: z.name_ko }))} />;
 }

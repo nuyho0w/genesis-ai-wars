@@ -287,7 +287,7 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
                 : left ? <button className="go" onClick={() => { finish(line, false); onCall(); }}>전화하러 가기</button> : <button className="go" onClick={onAsk}>다른 질문 고르기</button>}
               <div className="two">{!day && <button onClick={onDay}>오늘의 문제</button>}<button onClick={onMine}>내가 받은 답</button>{fell > 0 && <button onClick={sift}>결과만 보기</button>}</div>
             </div>
-            {!own && proof && <p className="found"><b>데이터에서 찾은 사실</b> 「{proof.text}」라고 물었더니, AI의 답 {proof.total}건 중 맨 처음 병원 이름을 댄 답은 <em>{proof.place ? `${proof.place}건` : '하나도 없었습니다'}</em>{proof.place > 0 && '이었습니다'}. <a href={`/q/${encodeURIComponent(proof.slug)}#fact`}>근거 {proof.total}건 보기</a> <Origin kind="q" slug={proof.slug} name={proof.text} /></p>}
+            {!own && proof && <p className="found"><b>데이터에서 찾은 사실</b> {proof.text} <a href={`/q/${encodeURIComponent(proof.slug)}#fact`}>근거 {proof.total}건 보기</a> <Origin kind="q" slug={proof.slug} /></p>}
           </>
         ) : state === 'sift' ? <h2 className="wide">병원이 아닌 이름을 빼는 중</h2> : play ? (
           <>
@@ -325,7 +325,7 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
               </div>
             )}
             <div className="ways">
-              <p className="goal">전화할 {own ? '곳' : zone} <span>{Array.from({ length: RULE.goal }, (_, i) => <i key={i} className={i < total ? 'on' : ''}><Shape name="phone" /></i>)}</span> {Math.min(total, RULE.goal)}/{RULE.goal}{total > 0 && <small>{found.slice(-RULE.goal).map((f) => f.name).join(', ')}</small>}</p>
+              <p className="goal">전화할 {own ? '곳' : zone} <span>{Array.from({ length: RULE.goal }, (_, i) => <i key={i} className={i < total ? 'on' : ''}><Shape name="phone" /></i>)}</span> {Math.min(total, RULE.goal)}/{RULE.goal}{total > 0 && <small>{found.slice(0, RULE.goal).map((f) => f.name).join(', ')}</small>}</p>
               {full ? <button className="go" onClick={onCall}>{total}곳에 전화하러 가기</button> : out ? <button className="go" onClick={start}>다시 추리하기</button> : <button className="go" onClick={onAsk}>다르게 물어서 더 찾기</button>}
               <div className="two">{full || out ? <button onClick={onAsk}>바꿔 묻기</button> : total ? <button onClick={onCall}>{total}곳만 전화하기</button> : null}{(full || !out) && fell > 0 && <button onClick={start}>다시 추리하기</button>}<button onClick={send}>결과 보내기</button></div>
             </div>
