@@ -147,7 +147,7 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
     const speak = (l) => { show({ sub: l.text, foe: true }); return Promise.race([say(l.text), wait(3500)]); };
     const tell = (text, sub = text) => { show({ sub, foe: false }); return Promise.race([say(text, false, 'nar'), wait(4500)]); };
     const foes = line.filter((x) => x.kind === 'maker' && x !== demo).slice(-3);
-    setDown([]); setState('film'); setMood('still'); setFilm({ shot: 'ask', typed: '' });
+    scrollTo(0, 0); setDown([]); setState('film'); setMood('still'); setFilm({ shot: 'ask', typed: '' });
     try {
       beep('rain'); await cut(900); const first = tell(NAR.ask); await cut(500);
       for (let i = 1; i <= ask.length; i++) { show({ typed: ask.slice(0, i) }); beep('type'); await cut(60); }
