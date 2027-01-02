@@ -2,5 +2,5 @@
 import { SAY } from '../lib/lines.mjs';
 
 const { hello, ...heard } = SAY;
-const all = [...Object.values(heard).map((line) => line(10)), SAY.offer(0)];
+const all = [...Object.values(heard).map((line) => line(10)), SAY.offer(0), SAY.cut(1), SAY.cut(2)];
 console.log(JSON.stringify([...new Set(all.map((l) => l.voice || l.text))].map((text) => ['foe', text])));

@@ -49,6 +49,8 @@ const SOUND = {
   start: () => { [697, 770, 852].forEach((hz, i) => line(hz, 1209 + i * 130, 0.11, i * 0.15)); noise(0.5, 400, 0.12, 0.4, 'lowpass'); }, // 번호를 누른다
   rumble: () => { noise(0.35, 120, 0.3, 0, 'lowpass'); tone(64, 40, 0.3, 0.16); },
   crash: () => { noise(0.6, 260, 0.4, 0, 'lowpass'); tone(95, 34, 0.5, 0.24); noise(0.25, 1500, 0.08, 0.05); },
+  hit: (n) => { noise(0.12, n > 1 ? 900 : 1600, 0.4); tone(n > 1 ? 150 : 210, 50, 0.28, 0.3, 0, 'sawtooth'); noise(0.3, 5200, n > 1 ? 0.2 : 0.1, 0.04, 'highpass'); }, // 간판이 화면에 부딪힌다. 이어 맞히면 더 크다
+  down: () => { tone(900, 40, 1.1, 0.2, 0, 'sawtooth'); noise(0.9, 600, 0.3, 0.1, 'lowpass'); [0.3, 0.5, 0.62].forEach((at) => noise(0.05, 4200, 0.2, at)); }, // 화면이 꺼진다
   win: () => [60, 64, 67, 72].forEach((n, i) => tone(midi(n), midi(n), 0.9, 0.1, i * 0.12, 'triangle')),
   fail: () => [62, 58, 55].forEach((n, i) => tone(midi(n), midi(n) * 0.99, 0.7, 0.11, i * 0.22, 'triangle')),
 };
@@ -60,18 +62,18 @@ export function beep(kind, n = 0) {
   } catch {}
 }
 
-// 미리 만든 음성 파일(scripts/voice.py)을 재생한다. 녹음이 없는 문장은 자막만 보여 주고 읽는 시간만큼 기다린다.
+// 미리 만든 음성 파일(scripts/voice.py)을 재생하고, 끝나면 알린다. soft는 앞 대사를 끊지 않고 자막만 남긴다.
 let playing;
-export function say(text, who = 'foe') {
+export function say(text, soft = false) {
+  if (soft && playing && !playing.ended) return Promise.resolve();
   hush();
-  const id = VOICES[`${who}|${text}`];
+  const id = VOICES[`foe|${text}`];
   return new Promise((done) => {
-    const wait = () => setTimeout(done, 900 + text.length * 75);
-    if (!on || !id) return wait();
+    if (!on || !id) return done();
     const a = (playing = new Audio(`/voice/${id}.mp3`));
     duck(0.35);
     a.onended = () => { duck(1); done(); };
-    a.play().catch(wait);
+    a.play().catch(done);
   });
 }
 export const hush = () => { playing?.pause(); playing = null; duck(1); };

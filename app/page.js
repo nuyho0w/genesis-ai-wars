@@ -14,10 +14,10 @@ export async function generateMetadata({ searchParams }) {
   const found = c && (await zones()).find((z) => z.key === c);
   const url = found && found.key !== CATEGORY ? `/?c=${encodeURIComponent(found.key)}` : '/';
   const name = found?.name_ko || (await zones()).find((z) => z.key === CATEGORY)?.name_ko || '';
-  const title = `AI가 알려 준 ${name}, 전화하기 전에 걸러 보기`;
-  const description = `${WHAT}. 이름마다 「전화한다」와 「거른다」를 고르고, 진료를 예약할 수 있는 곳만 모아 전화합니다. GenRank.com 측정 데이터와 근거 링크를 함께 봅니다.`;
+  const title = `AI가 알려 준 ${name}, 전화하기 전에 추리하기`;
+  const description = `${WHAT}. 가려진 업체 설명과 단서로 병원인지 추리하고, 진료를 예약할 수 있는 곳만 모아 전화합니다. GenRank.com 측정 데이터와 근거 링크를 함께 봅니다.`;
   const quiz = q && choices(CATEGORY).find((x) => x.slug === q);
-  if (quiz) return { title: `「${quiz.text}」 AI가 부른 곳 중 예약할 수 있는 곳`, description: `AI에게 「${quiz.text}」라고 물은 4주 동안의 답에서 자주 나온 이름에서, 예약할 수 없는 회사와 제품을 걸러 봅니다.`, alternates: { canonical: `/q/${q}` }, openGraph: { images: [`/q/${q}/opengraph-image`] } };
+  if (quiz) return { title: `「${quiz.text}」 AI가 부른 곳 중 예약할 수 있는 곳`, description: `AI에게 「${quiz.text}」라고 물은 4주 동안의 답에서 자주 나온 이름에서, 예약할 수 없는 회사와 제품을 빼 봅니다.`, alternates: { canonical: `/q/${q}` }, openGraph: { images: [`/q/${q}/opengraph-image`] } };
   return { title, description, alternates: { canonical: url }, openGraph: { title, description, url } };
 }
 

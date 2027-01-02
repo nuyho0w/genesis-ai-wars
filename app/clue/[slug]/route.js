@@ -1,0 +1,11 @@
+import { brand } from '../../../lib/brand';
+
+// 추리 단서. 플레이어가 단서를 열 때만 읽는다. 게임에 쓰는 구역의 이름이 아니면 404다.
+export async function GET(_, { params }) {
+  try {
+    const d = await brand((await params).slug);
+    if (!d) return Response.json({}, { status: 404 });
+    const mates = (d.o.co_mentions || []).slice(0, 4).map((c) => c.name), cited = (d.o.sources || []).slice(0, 4).map((s) => s.domain);
+    return Response.json({ mates, cited }, { headers: { 'Cache-Control': 'public, s-maxage=86400' } });
+  } catch { return Response.json({}, { status: 503 }); }
+}

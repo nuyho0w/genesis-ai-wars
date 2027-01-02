@@ -21,7 +21,7 @@ const SAVE = 'genesis-calls'; // { 진료: { week, list: [전화할 곳] } }
 const SITE = 'https://www.genrank.com/ko-kr';
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
 
-// 묻기 → 거르기 → 전화하기. 한 질문에서 모자라면 다르게 물어 전화할 곳을 채운다. 한 화면에는 지금 할 일 하나만 둔다.
+// 묻기 → 추리하기 → 전화하기. 한 질문에서 모자라면 다르게 물어 전화할 곳을 채운다. 한 화면에는 지금 할 일 하나만 둔다.
 export default function Game({ quiz, choices, places, info, zones, news, seen }) {
   const [, add] = useShortlist();
   const [calls, setCalls] = useState({});
@@ -41,7 +41,7 @@ export default function Game({ quiz, choices, places, info, zones, news, seen })
   const go = (name, extra) => { beep('click'); ambient(); setNote(''); setScreen({ name, ...extra, id: Date.now() }); };
   const mute = () => { setSound(!sound); setOn(!sound); };
   const visit = (zone, slug) => { beep('start'); travel(() => router.push(`/?c=${encodeURIComponent(zone)}${slug ? `&q=${encodeURIComponent(slug)}` : ''}`)); };
-  const list = (zone) => (calls[zone]?.week === info.to ? calls[zone].list : []); // 지난주에 모은 곳은 새로 잰 답으로 다시 거른다
+  const list = (zone) => (calls[zone]?.week === info.to ? calls[zone].list : []); // 지난주에 모은 곳은 새로 잰 답으로 다시 고른다
   const found = list(info.category);
   const collect = (slugs) => {
     const more = places.filter((p) => slugs.includes(p.slug)), all = [...found.filter((p) => !slugs.includes(p.slug)), ...more];
@@ -79,11 +79,11 @@ export default function Game({ quiz, choices, places, info, zones, news, seen })
         <div className="say foe"><Face /><div><b>AI</b><h1>뭐가 궁금하세요?</h1></div></div>
         <div className="lead"><Steps at={1} /><p>묻는 말에 따라 AI가 대는 이름이 바뀝니다. 지금 모은 {info.name} {found.length}/{RULE.goal}곳</p></div>
         <ul className="asks">{choices.map((c) => { const r = sifted[c.slug];
-          return <li key={c.slug}><button aria-current={c.slug === quiz?.slug} onClick={() => visit(info.category, c.slug)}>{c.text}{r ? <em aria-label={`10곳 중 예약되는 곳 ${r.left}곳`}>{r.left}<small>곳 예약됨</small></em> : <em className="new"><small>안 물어봄</small></em>}</button></li>; })}</ul>
+          return <li key={c.slug}><button aria-current={c.slug === quiz?.slug} onClick={() => visit(info.category, c.slug)}>{c.text}{r ? <em aria-label={`10곳 중 예약되는 곳 ${r.left}곳${r.beat ? ', AI를 이김' : ''}`}>{r.left}<small>곳 예약됨{r.beat && <b>이김</b>}</small></em> : <em className="new"><small>안 물어봄</small></em>}</button></li>; })}</ul>
         <h2>다른 진료 <small>이번 주에 전화할 곳을 다 모은 진료 {zones.filter((z) => full(z.key)).length} / {zones.length}</small></h2>
         <ul className="zones">{zones.filter((z) => z.key !== info.category).map((z) => { const n = Math.min(list(z.key).length, RULE.goal);
           return <li key={z.key}><button onClick={() => visit(z.key)}><span>{(z.name_ko.length > 6 ? halves(z.name_ko) : [z.name_ko]).map((t) => <b key={t}>{t}</b>)}</span><i>{[0, 1, 2].map((k) => <i key={k} className={k < n ? 'on' : ''} />)}</i><small className="sr">전화할 곳 {n}곳 모음</small></button></li>; })}</ul>
-        <p className="week">일요일에 AI의 답을 새로 재면 모은 곳도 새로 거릅니다. <button onClick={remind}>일요일에 알림 받기</button>
+        <p className="week">일요일에 AI의 답을 새로 재면 모은 곳도 새로 고릅니다. <button onClick={remind}>일요일에 알림 받기</button>
           <button className="back" onClick={() => go('street', { done: screen.done })}>돌아가기</button></p>
         {note && <p role="status">{note}</p>}
       </div>

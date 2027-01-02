@@ -12,7 +12,7 @@ tts = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.Offl
     vocoder=d + 'vocoder.int8.onnx', tts_json=d + 'tts.json', unicode_indexer=d + 'unicode_indexer.bin', voice_style=d + 'voice.bin'))))
 
 # 화자 번호, 속도, ffmpeg 음향 처리. 목소리는 하나, 낡은 TV에서 나오는 AI다
-CAST = {'foe': (7, 1.04, 'asetrate=44100*0.96,aresample=44100,vibrato=f=5:d=0.06')}
+CAST = {'foe': (7, 1.06, 'asetrate=44100*0.96,aresample=44100,vibrato=f=5:d=0.06')}
 RATE = 44100
 # TV 스피커: 좁은 대역, 강한 압축. 앞뒤 '치익'과 잡음은 radio()에서 붙인다.
 BAND = 'highpass=f=330,highpass=f=330,lowpass=f=3300,lowpass=f=3300'
@@ -22,7 +22,7 @@ WIRE = BAND + ',equalizer=f=1800:t=q:w=1.2:g=4,acompressor=threshold=-24dB:ratio
 def mood(text):
     """(연기 태그, 속도 배율)"""
     if re.search(r'그렇죠|다 예약되는|열 곳', text): return '<laugh> ', 1.0
-    if re.search(r'앗|들켰', text): return '<breath> ', 1.1
+    if re.search(r'앗|들켰', text): return '<breath> ', 1.05
     return '<breath> ', 1.0
 
 
@@ -52,13 +52,14 @@ for who, text in lines:
     sid, speed, chain = CAST[who]
     tag, pace = mood(text)
     spoken = tag + text
-    name = hashlib.sha1(f'{who}|{text}|{spoken}|{sid}|{speed * pace}|{chain}|{WIRE}|tv1'.encode()).hexdigest()[:10]
+    name = hashlib.sha1(f'{who}|{text}|{spoken}|{sid}|{speed * pace}|{chain}|{WIRE}|tv3'.encode()).hexdigest()[:10]
     manifest[f'{who}|{text}'] = name
     if (out / f'{name}.mp3').exists():
         continue
     g = sherpa_onnx.GenerationConfig(); g.sid = sid; g.num_steps = 12; g.speed = speed * pace; g.extra = {'lang': 'ko'}
     a = tts.generate(spoken, g)
-    wired = ffmpeg(np.array(a.samples), f'{chain},{WIRE}', a.sample_rate, '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-')
+    loud = np.flatnonzero(np.abs(a.samples) > 0.006); cut = np.array(a.samples)[max(0, loud[0] - 3000):loud[-1] + 3000]  # 앞뒤의 빈 시간을 없앤다
+    wired = ffmpeg(cut, f'{chain},{WIRE}', a.sample_rate, '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-')
     mixed = radio(np.frombuffer(wired, dtype=np.float32), int(name, 16))
     ffmpeg(mixed, BAND + ',loudnorm=I=-16:TP=-1.5', RATE, '-ar', str(RATE), '-b:a', '64k', str(out / f'{name}.mp3'))
 for f in out.glob('*.mp3'):

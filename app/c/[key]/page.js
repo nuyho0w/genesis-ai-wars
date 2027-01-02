@@ -28,7 +28,7 @@ export default async function Zone({ params }) {
     <>
       <h1>{d.name}: AI 답변에 함께 나온 곳</h1>
       <p className="meta">{week} · <a href={src}>GenRank.com 원본</a></p>
-      <p><a className="cta" href={`/?c=${encodeURIComponent(d.key)}`}>이 진료의 이름 걸러 보기</a></p>
+      <p><a className="cta" href={`/?c=${encodeURIComponent(d.key)}`}>이 진료의 이름 골라 보기</a></p>
       <h2>데이터에서 확인한 사실</h2>
       {d.found.length ? <ul>{d.found.map((f) => <li key={f.text}>{f.text} <span className="refs">{f.refs.map((r) => <span key={r.slug} className="both">{brand(r)}{ext('e', r.slug, r.name)}</span>)}{!f.refs.length && <a className="src" href={src}>GenRank 원본</a>}</span></li>)}</ul>
         : <p>이번 측정에는 문장으로 옮길 만한 기록이 없습니다.</p>}
