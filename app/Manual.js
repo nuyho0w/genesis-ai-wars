@@ -1,6 +1,6 @@
 import { MOST } from '../lib/mine.mjs';
 import { WHAT } from '../lib/lines.mjs';
-import { CLUES, RULE } from '../lib/sift.mjs';
+import { RULE } from '../lib/sift.mjs';
 
 // /rules의 글. 수치는 규칙 코드에서 읽는다.
 export default function Manual() {
@@ -23,7 +23,7 @@ export default function Manual() {
         <dt>병원을 뺀다</dt><dd>그 병원을 놓칩니다. 건물은 무너지지 않습니다.</dd>
         <dt>빈칸</dt><dd>GenRank의 업체 설명에서 정체가 드러나는 말을 가리고, 하나를 빈칸으로 둡니다. 네 말 가운데 들어갈 말을 고르면, 병원 쪽 말이면 「전화한다」, 회사 쪽 말이면 「뺀다」가 열립니다. 답하면 원문을 그대로 보여 줍니다.</dd>
         <dt>가린 이름</dt><dd>유명한 이름에 속지 않게, 답하기 전에는 이름을 가립니다. 이름과 건물의 짝도 판마다 섞습니다.</dd>
-        <dt>단서</dt><dd>AI 답의 기록(같은 답에 함께 나온 이름과 인용한 사이트), 이름 보기, 가린 말 벗기기. 열 때마다 타격이 {CLUES.record}, {CLUES.name}, {CLUES.bare}씩 줄고, 1보다 작아지지는 않습니다.</dd>
+        <dt>단서</dt><dd>하나씩 차례로 열립니다. AI 답의 기록(같은 답에 함께 나온 이름과 인용한 사이트), 이름, 가린 말. 열 때마다 타격이 1씩 줄고, 1보다 작아지지는 않습니다.</dd>
         <dt>AI 체력</dt><dd>맞히면 타격만큼 줄어듭니다. 단서 없이 맞히면 {RULE.force}이고, 가린 말을 벗기지 않고 빈칸의 말까지 맞히면 1 더 셉니다. 0이 되면 AI를 꺾습니다.</dd>
       </dl>
       <p>전화할 곳을 {RULE.goal}곳 모으면 전화하러 갑니다. 한 질문에서 모자라면 다르게 물어 더 찾습니다. 모은 곳은 이 브라우저에 남고, AI의 답을 새로 재는 일요일에 비워집니다. 게임을 하지 않고 결과만 볼 수도 있습니다.</p>

@@ -2,11 +2,12 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon, { Shape } from './Icon';
 import Logo from './Logo';
+import Rain from './Rain';
 import Ruin from './Ruin';
 import Steps from './Steps';
 import { beep, hush, say, setMood } from './sound';
 import { josa } from '../lib/facts.mjs';
-import { SAY } from '../lib/lines.mjs';
+import { NAR, SAY } from '../lib/lines.mjs';
 import { CLUES, RULE, beaten, begin, force, health, judge, kept, look, next, over, wasted } from '../lib/sift.mjs';
 import { redact, riddle } from '../lib/kind.mjs';
 import { halves, lettering, skyline } from '../lib/skyline.mjs';
@@ -19,7 +20,7 @@ const FILM = 'genesis-film'; // 예고편을 본 적이 있는지
 export const SEEN = 'genesis-towers';
 const RING = 1100; // 전화를 걸고 받기까지(밀리초). AI의 대사가 더 길면 끝날 때까지 기다린다
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-const CLUE = { record: 'AI 답의 기록', name: '이름 보기', bare: '가린 말 벗기기' };
+const CLUE = { record: 'AI 답의 기록', name: '이름', bare: '가린 말' };
 const ORDER = ['첫', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
 const MARK = { kept: '🟩', cut: '🟩', wasted: '🟥', lost: '🟨', open: '⬜' }; // 결과를 보낼 때의 칸. 이름은 적지 않아 답이 새지 않는다
 // 정체가 드러나는 말은 글자 수만큼 가리고, 벗기거나 답하면 근거로 밝혀 보여 준다
@@ -38,6 +39,8 @@ const TOLD = {
   kept: ['맞다! 예약되는 병원', 'good'], cut: ['잘 뺐다!', 'good'], wasted: ['헛전화!', 'bad'], lost: ['아깝다! 병원이었다', 'bad'], open: ['알 수 없는 곳', ''],
 };
 
+let watched = false, taught = true; // 사이트를 연 뒤 예고편을 봤는지(새로 열면 다시 튼다), 첫 이름을 풀며 배웠는지
+
 // AI가 댄 이름을 하나씩 보고 전화할지 뺄지 고른다. 단서를 적게 열고 맞힐수록 AI가 세게 맞는다.
 export default function Towers({ quiz, zone, area, found, done, onDone, onCall, onAsk, onMine, onDay, news }) {
   const { names, left, fell, unsure, week, slug, text, mine, day, own, saidFell, saidLeft } = quiz, unread = names.filter((n) => !n.read).length;
@@ -52,13 +55,14 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
   const [s, setS] = useState(() => begin(line));
   const [state, setState] = useState(done ? 'done' : 'stand'); // stand 첫 화면 → play 고르는 중 → done 결과
   const [dial, setDial] = useState(false); // 전화가 울리는 동안
-  const [facts, setFacts] = useState({}), [busy, setBusy] = useState(''), [none, setNone] = useState(null); // 서버에서 읽은 단서, 읽는 중인 단서, 읽지 못한 단서
+  const [facts, setFacts] = useState({}), [busy, setBusy] = useState(false), [none, setNone] = useState(''); // 서버에서 읽은 기록, 읽는 중인지, 기록이 없는 이름
   const [word, setWord] = useState(null); // 빈칸에 넣은 말
   const [down, setDown] = useState([]); // 무너진 이름
   const [peek, setPeek] = useState(null); // 결과에서 팻말을 눌러 들여다보는 이름
   const [auto, setAuto] = useState(done);
   const [before, setBefore] = useState(null);
   const [hp, setHp] = useState(s.hp); // 보이는 체력. 던진 간판이 닿을 때 준다
+  const after = useRef(null), fresh = useRef(false); // 예고편이 끝나면 할 일, 아직 끝까지 본 적이 없는지
   const gone = useRef(false), timers = useRef([]), world = useRef(null), ruin = useRef(null);
   const v = s.names[s.at], how = s.log[s.at], play = state === 'play', quest = play && riddle(v.text, `${v.slug}${round}`, v.name), won = beaten(s);
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
@@ -73,7 +77,7 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
   // AI가 지금 하는 말
   const talk = state === 'done' ? (won && !auto ? SAY.win() : fell ? SAY.mixed() : SAY.clean()) : !play ? SAY.hello(names.length) : dial ? SAY.dial() : how ? (won && s.hurt ? SAY.down() : SAY[how](s.hurt)) : s.open.length ? (s.open.includes('bare') ? SAY.bare() : SAY.peek()) : SAY.offer(v.mentions >= v.trials / 2 ? v.mentions : 0);
   useEffect(() => { if (state !== 'stand' && state !== 'film' && !dial) say(talk.voice || talk.text, play && !how && !s.open.length); }, [talk.text, s.at]); // 걸 때의 대사는 answer가 말한다
-  useEffect(() => { setMood(play && wasted(s) === RULE.wasted - 1 ? 'tense' : state === 'done' ? 'dawn' : 'street'); }, [state, s]);
+  useEffect(() => { if (state !== 'film') setMood(play && wasted(s) === RULE.wasted - 1 ? 'tense' : play ? 'case' : state === 'done' ? 'dawn' : 'street'); }, [state, s]);
 
   const fall = (who) => {
     setDown((list) => [...list, who.slug]);
@@ -130,36 +134,47 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
     try { if (navigator.share) await navigator.share({ text: note }); else { await navigator.clipboard.writeText(note); setSent('결과를 복사했습니다. 붙여 넣어 보내세요.'); } }
     catch (e) { if (e.name !== 'AbortError') setSent(note); }
   };
-  const go = () => { if (over(s)) finish(kept(s), true); else { beep('click'); setS(next(s)); setWord(null); } };
+  const go = () => { taught = true; if (over(s)) finish(kept(s), true); else { beep('click'); setS(next(s)); setWord(null); } };
   // 판마다 이름과 건물의 짝, 묻는 차례, 보기 자리가 달라진다
-  const start = () => { take.current++; const turn = 1 + (Date.now() % 99991), next = row(turn); beep('start'); setRound(turn); setS(begin(next)); setSent(''); setWord(null); setHp(health(next)); setDown([]); setAuto(false); setState('play'); };
-  // 예고편: 첫 화면의 거리를 그대로 무대로 쓴다. 끝나거나 건너뛰면 첫 이름을 풀며 배운다
-  const demo = line.find((x) => x.what === '회사') || line.find((x) => x.kind === 'maker');
-  const learn = () => { hush(); try { localStorage.setItem(FILM, '1'); } catch {} setFilm(null); setLesson(true); start(); };
+  const start = () => { take.current++; const turn = 1 + (Date.now() % 99991), next = row(turn); beep('start'); setRound(turn); setS(begin(next)); setSent(''); setWord(null); setHp(health(next)); setDown([]); setAuto(false); setLesson(!taught); setState('play'); };
+  // 예고편: 첫 화면의 거리를 그대로 무대로 쓴다. 끝나면 눌렀던 일로 이어진다
+  const mid = (x) => Math.abs(lots.find((l) => l.v === x).pc.x - 0.5);
+  const demo = line.filter((x) => x.kind === 'maker').sort((a, b) => (b.what === '회사') - (a.what === '회사') || mid(a) - mid(b))[0]; // 가운데에 선 회사를 비춘다
+  const end = () => { take.current++; hush(); watched = true; try { localStorage.setItem(FILM, '1'); } catch {} setFilm(null); setDown([]); if (fresh.current) taught = false; setState('stand'); after.current(); };
   const roll = async () => {
     const id = ++take.current, ask = own ? '병원 좀 추천해 줘' : text, cut = (ms) => wait(ms).then(() => { if (id !== take.current) throw 0; });
-    const show = (more) => setFilm((f) => ({ ...f, ...more })), speak = (l) => { show({ sub: l.text, foe: true }); return Promise.race([say(l.text), wait(3000)]); };
-    setDown([]); setState('film'); setFilm({ shot: 1, typed: '', sub: 'AI에게 병원을 물었다.' });
+    const show = (more) => id === take.current && setFilm((f) => ({ ...f, ...more }));
+    const speak = (l) => { show({ sub: l.text, foe: true }); return Promise.race([say(l.text), wait(3500)]); };
+    const tell = (text, sub = text) => { show({ sub, foe: false }); return Promise.race([say(text, false, 'nar'), wait(4500)]); };
+    const foes = line.filter((x) => x.kind === 'maker' && x !== demo).slice(-3);
+    setDown([]); setState('film'); setMood('still'); setFilm({ shot: 'ask', typed: '' });
     try {
-      await cut(700);
-      for (let i = 1; i <= ask.length; i++) { show({ typed: ask.slice(0, i) }); beep('type'); await cut(70); }
-      await cut(800);
-      beep('boom'); show({ shot: 2, sub: '' }); await cut(900); await speak(SAY.boast()); await cut(700);
-      beep('click'); show({ shot: 3, sub: '그래서 전화했다.', foe: false }); await cut(700); beep('ring'); show({ call: 'ring' }); await cut(1700); beep('busy');
-      show({ call: 'busy', sub: `${demo.name}${josa(demo.name, '은', '는')} ${demo.what}${josa(demo.what, '이었다.', '였다.')}` }); await cut(1700);
-      show({ call: '' }); fall(demo); quake(); await cut(700); await speak(SAY.wasted()); await cut(500);
-      show({ shot: 4, sub: '유명한 이름에 또 속지 않게, 이름을 가렸다.', foe: false });
+      beep('rain'); await cut(900); const first = tell(NAR.ask); await cut(500);
+      for (let i = 1; i <= ask.length; i++) { show({ typed: ask.slice(0, i) }); beep('type'); await cut(60); }
+      await first; await cut(700);
+      setMood('film'); beep('thunder'); beep('braam'); show({ shot: 'city', sub: '' }); await cut(3000);
+      beep('whoosh'); show({ shot: 'eye' }); await cut(500); await speak(SAY.boast()); await cut(300);
+      setMood('still'); beep('whoosh'); show({ shot: 'call', sub: '' }); await cut(300); await tell(NAR.call);
+      show({ call: 'ring' }); beep('ring'); await cut(1500); beep('ring'); await cut(1500); beep('busy');
+      show({ call: 'busy', stamp: demo.what }); await tell(NAR.wrong, `${NAR.wrong} ${demo.name}${josa(demo.name, '은', '는')} ${demo.what}${josa(demo.what, '이었다.', '였다.')}`); await cut(200);
+      show({ call: '', stamp: '', sub: '' }); fall(demo); quake(); beep('thunder'); await cut(900); await speak(SAY.wasted()); await cut(300);
+      setMood('film'); show({ shot: 'dark', sub: '' }); const dark = tell(NAR.dark);
       for (let i = 0; i < 10; i++) { beep('off'); await cut(130); }
-      await cut(900); await speak(SAY.blind()); await cut(400);
-      beep('boom'); show({ shot: 5, sub: '정체를 맞힐 때마다, AI가 한 대 맞는다.', foe: false }); await cut(900);
-      for (const [i, x] of line.filter((x) => x.kind === 'maker' && x !== demo).slice(-3).entries()) { strike(x, { hurt: i + 1, hits: 1, hp: 9 }); await cut(620); }
-      await cut(300); await speak(SAY.cut(3)); await cut(300);
-      beep('down'); show({ shot: 6, sub: '가려진 설명을 추리해, 병원에만 전화하라.', foe: false }); await cut(500); beep('boom'); await cut(3000);
-      learn();
+      await dark; beep('whoosh'); show({ shot: 'eye', sub: '' }); await cut(250); await speak(SAY.blind()); await cut(200);
+      beep('riser'); show({ shot: 'fight', sub: '' }); const hit = tell(NAR.hit); await cut(1100);
+      for (const [i, x] of foes.entries()) { strike(x, { hurt: i + 1, hits: 1, hp: 9 }); await cut(620); }
+      await hit; await speak(SAY.cut(3));
+      setMood('still'); beep('down'); show({ shot: 'black', sub: '' }); await cut(1300);
+      beep('braam'); show({ shot: 'title' }); await cut(700); await tell(NAR.title); await cut(1200);
+      end();
     } catch (e) { if (e !== 0) throw e; } // 건너뛰면 남은 장면을 버린다
   };
-  // 처음 온 사람에게만 저절로 튼다. 움직임 줄이기 설정에서는 예고편 없이 바로 배운다
-  const open1st = () => { let seen = true; try { seen = !!localStorage.getItem(FILM); } catch {} if (seen) start(); else if (calm()) learn(); else roll(); };
+  // 사이트를 열고 처음 누르면 무엇을 눌렀든 예고편부터 본다. 한 번 끝까지 본 사람에게만 건너뛰기를 준다
+  const first = (then) => () => {
+    after.current = then;
+    try { fresh.current = !localStorage.getItem(FILM); } catch {}
+    if (watched || !demo) then(); else roll();
+  };
   const sift = () => { // 게임 없이 골라 보기: 병원이 아닌 이름이 차례로 무너진다
     const out = line.filter((x) => x.kind === 'maker');
     setState('sift'); beep('rumble');
@@ -167,29 +182,29 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
     later(() => finish(line.filter((x) => x.kind === 'place'), false), 900 + out.length * 170);
   };
   const fill = (w) => { if (dial || how || busy || s.open.includes('bare')) return; beep('click'); setWord(w); };
-  const open = async (clue) => { // 단서는 열 때 서버에서 읽는다. 읽지 못했거나 자료가 없으면 타격을 깎지 않는다
-    if (!play || dial || how || busy || s.open.includes(clue)) return;
+  const clue = play && CLUES.find((k) => !s.open.includes(k) && !(k === 'record' && none === v.slug)); // 다음에 열 단서
+  const open = async () => { // 기록은 열 때 서버에서 읽는다. 없거나 읽지 못하면 이름으로 넘어간다
+    if (!clue || dial || how || busy) return;
     beep('look');
-    let info = facts[v.slug];
-    if (clue === 'record' && !info) {
-      setBusy(clue);
-      info = await fetch(`/clue/${encodeURIComponent(v.slug)}`, { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok || r.status === 404 ? r.json() : null)).catch(() => null);
+    if (clue === 'record' && !facts[v.slug]) {
+      setBusy(true);
+      const info = await fetch(`/clue/${encodeURIComponent(v.slug)}`, { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       if (gone.current) return;
-      setBusy('');
-      if (info) setFacts((all) => ({ ...all, [v.slug]: info }));
+      setBusy(false);
+      if (!info?.mates?.length && !info?.cited?.length) { setNone(v.slug); return setS((now) => (now.names[now.at] === v ? look(now, 'name') : now)); }
+      setFacts((all) => ({ ...all, [v.slug]: info }));
     }
-    if (clue === 'record' && !info?.mates?.length && !info?.cited?.length) return setNone({ slug: v.slug, clue, why: info ? '자료 없음' : '다시 누르기' });
-    if (clue === 'bare') setWord(quest?.words.find((w) => w.word === quest.answer) || null);
+    if (clue === 'bare') setWord(quest.words.find((w) => w.word === quest.answer));
     setS((now) => (now.names[now.at] === v ? look(now, clue) : now));
   };
 
   useEffect(() => {
     const onKey = (e) => {
-      if (state === 'film' && e.code === 'Escape') return learn();
+      if (state === 'film') return e.code === 'Escape' && !fresh.current ? end() : undefined;
       if (!play || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code), k = ['KeyQ', 'KeyW', 'KeyE'].indexOf(e.code);
+      const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
       if (n >= 0 && quest) fill(quest.words[n]);
-      if (k >= 0) open(Object.keys(CLUES)[k]);
+      if (e.code === 'KeyQ') open();
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
@@ -199,12 +214,12 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
 
   const out = !auto && wasted(s) >= RULE.wasted; // 헛전화 세 통으로 끝난 판
   const lost = play && wasted(s), total = found.length, full = total >= RULE.goal;
-  const mark = (x) => `${x.kind}${down.includes(x.slug) || (state === 'done' && x.kind === 'maker') ? ' hit' : ''}${(play && v === x) || (film?.shot === 3 && x === demo) ? ' now' : ''}${play && s.log[s.names.indexOf(x)] ? ' told' : ''}`;
+  const mark = (x) => `${x.kind}${down.includes(x.slug) || (state === 'done' && x.kind === 'maker') ? ' hit' : ''}${(play && v === x) || (film?.shot === 'call' && x === demo) ? ' now' : ''}${play && s.log[s.names.indexOf(x)] ? ' told' : ''}`;
   return (
-    <section className={`towers ${state}${film ? ` shot${film.shot}` : ''}${lost ? ` lost${lost}` : ''}${!auto && state !== 'stand' && !hp && won ? ' beat' : ''} sky-${state === 'done' ? 'dawn' : sky}`} aria-label="AI가 부른 이름 열 곳">
+    <section className={`towers ${state}${film ? ` shot-${film.shot}` : ''}${lost ? ` lost${lost}` : ''}${!auto && state !== 'stand' && !hp && won ? ' beat' : ''} sky-${state === 'done' ? 'dawn' : sky}`} aria-label="AI가 부른 이름 열 곳">
       <div className="stage">
         {/* 카메라 하나로 그린 거리를 먼 것부터 겹친다 (scripts/stage.py) */}
-        <div className="world" ref={world} style={{ '--near': play && !how ? RULE.force - force(s) : 0, ...both('at', `${((lots.find((l) => l.v === (film ? demo : v))?.pc.x ?? 0.5) * 100).toFixed(1)}%`, `${((lots.find((l) => l.v === (film ? demo : v))?.phone.x ?? 0.5) * 100).toFixed(1)}%`), ...both('plate', art(stage, 'plate'), art('tall', 'plate')), ...both('bare', art(stage, 'bare'), art('tall', 'bare')), ...both('front', art(stage, 'front'), art('tall', 'front')) }}>
+        <div className="world" ref={world} style={{ '--near': play && !how ? RULE.force - force(s) : 0, ...both('at', `${((lots.find((l) => l.v === (film ? demo : v))?.pc.x ?? 0.5) * 100).toFixed(1)}%`, `${((lots.find((l) => l.v === (film ? demo : v))?.phone.x ?? 0.5) * 100).toFixed(1)}%`), ...both('fx', `${((here3d.foe[0] + here3d.foe[2] / 2) * 100).toFixed(1)}%`, `${((PHONE.foe[0] + PHONE.foe[2] / 2) * 100).toFixed(1)}%`), ...both('fy', `${((here3d.foe[1] + here3d.foe[3] * 0.36) * 100).toFixed(1)}%`, `${((PHONE.foe[1] + PHONE.foe[3] * 0.36) * 100).toFixed(1)}%`), ...both('plate', art(stage, 'plate'), art('tall', 'plate')), ...both('bare', art(stage, 'bare'), art('tall', 'bare')), ...both('front', art(stage, 'front'), art('tall', 'front')) }}>
           <i className="layer plate" />
           <div className="lurk" style={{ ...both('art', art(stage, 'foe'), art('tall', 'foe')), ...box('b', here3d.foe, PHONE.foe) }}><i /></div>
           {lots.map(({ v: x, pc, phone }) => (
@@ -230,20 +245,23 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
         </div>
       </div>
 
-      {state === 'stand' && fell > 0 && <Icon className="again" label="예고편 보기" name="film" onClick={roll} />}
+      {state !== 'done' && <Rain heavy={!!film} />}
+      {state === 'stand' && fell > 0 && <Icon className="again" label="예고편 보기" name="film" onClick={() => { after.current = start; roll(); }} />}
       {film && <div className="film">
-        {film.shot === 1 && <p className="typed"><b>내가 AI에게 물었다</b>{film.typed}<i /></p>}
+        {film.shot === 'city' && <i className="flash" />}
+        {film.stamp && <strong className="stamp">{film.stamp}</strong>}
+        {film.shot === 'ask' && <p className="typed"><b>내가 AI에게 물었다</b>{film.typed}<i /></p>}
         {film.call && <div className={`calling ${film.call}`} aria-hidden="true"><Shape name="phone" /></div>}
-        {film.shot === 6 && <div className="logo-card"><Logo /></div>}
+        {film.shot === 'title' && <div className="logo-card"><Logo /></div>}
         {film.sub && <p className={film.foe ? 'sub foe' : 'sub'} role="status" key={film.sub}>{film.foe && <b>AI</b>}{film.sub}</p>}
-        <button onClick={learn}>건너뛰기</button>
+        {!fresh.current && <button onClick={end}>건너뛰기</button>}
       </div>}
       {play && <div className="hp" role="img" aria-label={`AI 체력 ${hp}, 처음 ${health(line)}`}><b>AI 체력</b><span>{Array.from({ length: health(line) }, (_, i) => <i key={i} className={i < hp ? 'on' : ''} />)}</span></div>}
 
       <div className={`chat ${stage}`}>
         <div className="ask">
           <p><b>{day ? '날마다 바뀝니다' : mine ? '내가 AI에게 받았다' : '내가 AI에게 물었다'}</b>{mine ? `이름 ${names.length}개` : text}</p>
-          {state === 'stand' && <button onClick={onAsk}>바꿔 묻기</button>}
+          {state === 'stand' && <button onClick={first(onAsk)}>바꿔 묻기</button>}
         </div>
         <p className="reply" key={`${talk.text}${s.at}`}><b>AI</b>{talk.text}</p>
       </div>
@@ -265,8 +283,8 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
             {fell ? <div><h2>이 {names.length}곳에 전화하면 <em>예약이 될까?</em></h2><p>유명한 이름에 속지 않게 이름을 가립니다. 설명의 빈칸을 풀어 병원에만 전화하세요. 헛전화 {RULE.wasted}통이면 집니다.</p></div>
               : <div><h2>이 {names.length}곳 중 <em>병원은 {left}곳</em></h2><p>{unsure > 0 && `${unsure}곳은 GenRank에 설명이 없어 가릴 수 없습니다. `}뺄 이름이 없으니 추리하지 않고 바로 전화하면 됩니다.</p></div>}
             <div className="ways">
-              {fell ? <button className="go" onClick={open1st}>추리 시작</button> : left ? <button className="go" onClick={() => { finish(line, false); onCall(); }}>전화하러 가기</button> : <button className="go" onClick={onAsk}>다른 질문 고르기</button>}
-              <div className="two">{!day && <button onClick={onDay}>오늘의 문제</button>}<button onClick={onMine}>내가 받은 답</button>{fell > 0 && <button onClick={sift}>결과만 보기</button>}</div>
+              {fell ? <button className="go" onClick={first(start)}>추리 시작</button> : left ? <button className="go" onClick={() => { finish(line, false); onCall(); }}>전화하러 가기</button> : <button className="go" onClick={onAsk}>다른 질문 고르기</button>}
+              <div className="two">{!day && <button onClick={first(onDay)}>오늘의 문제</button>}<button onClick={first(onMine)}>내가 받은 답</button>{fell > 0 && <button onClick={first(sift)}>결과만 보기</button>}</div>
             </div>
           </>
         ) : state === 'sift' ? <h2 className="wide">병원이 아닌 이름을 빼는 중</h2> : play ? (
@@ -280,16 +298,16 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
             {how ? <div className="ways">{lesson && !s.at && <p className="coach">노란 말이 근거입니다. 맞히면 AI의 체력이 줄고, 헛전화 {RULE.wasted}통이면 집니다.</p>}<button className="go" autoFocus key={s.at} onClick={go}>{over(s) ? '결과 보기' : '다음 이름'}</button></div> : (
               <div className="pick">
                 <div className="clues">
-                  <p aria-label={`지금 맞히면 타격 ${force(s)}`}>지금 맞히면 타격 <span>{[1, 2, 3].map((n) => <i key={n} className={n <= force(s) ? 'on' : ''} />)}</span></p>
-                  {Object.entries(CLUE).map(([k, name], i) => <button key={k} title={`단축키 ${'QWE'[i]}`} disabled={dial || !!busy || s.open.includes(k)} onClick={() => open(k)}>{name}<small>{s.open.includes(k) ? '봤음' : busy === k ? '찾는 중' : none?.slug === v.slug && none.clue === k ? none.why : `타격 -${CLUES[k]}`}</small></button>)}
+                  <p aria-label={`맞히면 타격 ${force(s)}`}>맞히면 타격 <span>{[1, 2, 3].map((n) => <i key={n} className={n <= force(s) ? 'on' : ''} />)}</span></p>
+                  <button title="단축키 Q" disabled={dial || busy || !clue} onClick={open}>{busy ? '찾는 중' : clue ? `단서: ${CLUE[clue]}` : '단서를 다 봤습니다'}</button>
                 </div>
-                {lesson && !s.at && !word && <p className="coach">남은 설명을 읽고, 빈칸에 들어갈 말을 고르세요. 모르겠으면 위의 단서를 여세요.</p>}
-                <div className="words" role="group" aria-label="빈칸에 들어갈 말"><p>빈칸에 들어갈 말은?</p>{quest.words.map((w, i) => <button key={w.word} aria-pressed={word?.word === w.word} title={`단축키 ${i + 1}`} disabled={dial || !!busy || s.open.includes('bare')} onClick={() => fill(w)}>{w.word}</button>)}</div>
+                {lesson && !s.at && !word && <p className="coach">남은 설명을 읽고, 빈칸에 들어갈 말을 고르세요. 모르겠으면 단서를 보세요.</p>}
+                <div className="words" role="group" aria-label="빈칸에 들어갈 말"><p>빈칸에 들어갈 말은?</p>{quest.words.map((w, i) => <button key={w.word} aria-pressed={word?.word === w.word} title={`단축키 ${i + 1}`} disabled={dial || busy || s.open.includes('bare')} onClick={() => fill(w)}>{w.word}</button>)}</div>
                 {/* 빈칸을 풀어야 단추가 열린다. 병원 쪽 말이면 전화, 회사 쪽 말이면 뺀다 */}
                 {lesson && !s.at && word && !dial && <p className="coach">{word.kind === 'place' ? `「${word.word}」이면 병원입니다. 맞다고 생각하면 전화하세요.` : `「${word.word}」이면 병원이 아닙니다. 맞다고 생각하면 빼세요.`}</p>}
                 {word?.kind === 'place' && <button key={`c${word.word}`} className="go" autoFocus disabled={dial} onClick={() => answer(true)}><Shape name="phone" />{dial ? '거는 중' : '병원이다, 전화한다'}</button>}
                 {word?.kind === 'maker' && <button key={`x${word.word}`} className="no" autoFocus disabled={dial} onClick={() => answer(false)}><Shape name="cut" />병원이 아니다, 뺀다</button>}
-                {!word && <button className="lock" disabled>말을 고르면 전화할지 정합니다</button>}
+                {!word && <p className="lock">말을 고르면 전화할지 정합니다</p>}
               </div>
             )}
           </>

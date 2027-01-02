@@ -38,24 +38,31 @@ function noise(len, hz, peak, at = 0, type = 'bandpass') {
 
 // 전화기 소리: 두 음을 함께 울린다
 const line = (a, b, len, at) => [a, b].forEach((hz) => tone(hz, hz, len, 0.07, at));
+// 밤의 수사물 하나로 맞춘다: 쇠, 종이, 전화선, 낮은 현. 밝게 튀는 소리는 쓰지 않는다
+const thud = (peak = 0.3, at = 0) => { tone(92, 38, 0.34, peak, at); noise(0.07, 420, peak * 0.7, at, 'lowpass'); };
+const ping = (n, peak = 0.07, at = 0, len = 1.3) => [1, 2.76, 5.4].forEach((k, i) => tone(midi(n) * k, midi(n) * k, len / (i + 1), peak / (i * 2 + 1), at)); // 쇠를 울린 소리
 const SOUND = {
-  click: () => { noise(0.03, 3200, 0.12); tone(900, 500, 0.05, 0.05); },
-  look: () => { noise(0.16, 2600, 0.16); noise(0.1, 4200, 0.1, 0.12); }, // 종이를 넘긴다
-  ring: () => { noise(0.04, 1800, 0.2); line(440, 480, 0.85, 0.1); }, // 뚜르르
-  pickup: (n) => { noise(0.05, 1500, 0.25); [0, 4, 7].forEach((k, i) => tone(midi(67 + k + Math.min(n, 6)), midi(67 + k + Math.min(n, 6)), 0.5, 0.1, 0.06 + i * 0.07, 'triangle')); }, // 딸깍, 밝은 화음. 연달아 맞힐수록 높아진다
-  right: (n) => [0, 5].forEach((k, i) => tone(midi(62 + k + Math.min(n, 8)), midi(62 + k + Math.min(n, 8)), 0.3, 0.11, i * 0.08, 'triangle')),
-  busy: () => [0, 0.5, 1].forEach((at) => line(480, 620, 0.3, at)), // 뚜, 뚜, 뚜
-  wrong: () => { tone(233, 220, 0.3, 0.12, 0, 'triangle'); tone(185, 165, 0.5, 0.12, 0.22, 'triangle'); },
-  start: () => { [697, 770, 852].forEach((hz, i) => line(hz, 1209 + i * 130, 0.11, i * 0.15)); noise(0.5, 400, 0.12, 0.4, 'lowpass'); }, // 번호를 누른다
-  rumble: () => { noise(0.35, 120, 0.3, 0, 'lowpass'); tone(64, 40, 0.3, 0.16); },
-  crash: () => { noise(0.6, 260, 0.4, 0, 'lowpass'); tone(95, 34, 0.5, 0.24); noise(0.25, 1500, 0.08, 0.05); },
-  type: () => noise(0.02, 2600, 0.14), // 글자를 친다
-  boom: () => { tone(70, 28, 1.6, 0.34); noise(1.1, 180, 0.34, 0, 'lowpass'); noise(0.08, 1800, 0.16); }, // 예고편의 장면이 바뀐다
-  off: () => { noise(0.04, 1400, 0.3); tone(180, 90, 0.08, 0.14); }, // 간판이 꺼진다
-  hit: (n) => { noise(0.12, n > 1 ? 900 : 1600, 0.4); tone(n > 1 ? 150 : 210, 50, 0.28, 0.3, 0, 'sawtooth'); noise(0.3, 5200, n > 1 ? 0.2 : 0.1, 0.04, 'highpass'); }, // 간판이 화면에 부딪힌다. 이어 맞히면 더 크다
-  down: () => { tone(900, 40, 1.1, 0.2, 0, 'sawtooth'); noise(0.9, 600, 0.3, 0.1, 'lowpass'); [0.3, 0.5, 0.62].forEach((at) => noise(0.05, 4200, 0.2, at)); }, // 화면이 꺼진다
-  win: () => [60, 64, 67, 72].forEach((n, i) => tone(midi(n), midi(n), 0.9, 0.1, i * 0.12, 'triangle')),
-  fail: () => [62, 58, 55].forEach((n, i) => tone(midi(n), midi(n) * 0.99, 0.7, 0.11, i * 0.22, 'triangle')),
+  click: () => { noise(0.018, 1900, 0.3); thud(0.1); }, // 계전기가 붙는다
+  look: () => { noise(0.2, 2100, 0.16); noise(0.12, 3400, 0.09, 0.14); thud(0.08, 0.2); }, // 서류를 넘긴다
+  ring: () => { noise(0.04, 1500, 0.2); line(440, 480, 0.95, 0.06); },
+  pickup: () => { noise(0.05, 1300, 0.3); thud(0.12); [57, 64, 69].forEach((n, i) => tone(midi(n), midi(n), 1.4, 0.07, 0.1 + i * 0.05, 'triangle')); }, // 수화기를 든다
+  right: () => { thud(0.26); ping(69, 0.06, 0.04); },
+  busy: () => [0, 0.5, 1].forEach((at) => line(480, 620, 0.3, at)),
+  wrong: () => { thud(0.3); [45, 46, 51].forEach((n) => tone(midi(n), midi(n) * 0.98, 1.3, 0.07, 0.02, 'sawtooth')); },
+  start: () => { thud(0.32); noise(0.5, 500, 0.12, 0.05, 'lowpass'); ping(57, 0.05, 0.1, 2); },
+  rumble: () => { noise(0.7, 120, 0.34, 0, 'lowpass'); tone(62, 34, 0.6, 0.2); },
+  crash: () => { noise(1.1, 240, 0.44, 0, 'lowpass'); tone(88, 30, 0.7, 0.28); noise(0.5, 1300, 0.12, 0.06); noise(0.8, 2600, 0.04, 0.3); },
+  type: () => { noise(0.014, 1700, 0.24); tone(150, 90, 0.03, 0.06); }, // 자판
+  off: () => { noise(0.03, 900, 0.34); thud(0.14); }, // 간판 전원이 내려간다
+  whoosh: () => { noise(0.45, 700, 0.2); noise(0.3, 1600, 0.08, 0.1); },
+  thunder: () => { noise(0.14, 1500, 0.3); noise(2.4, 110, 0.5, 0.05, 'lowpass'); tone(55, 26, 1.8, 0.2, 0.05); },
+  rain: () => noise(5, 5200, 0.035, 0, 'highpass'),
+  braam: () => { [33, 40, 45, 45.12, 52].forEach((n, i) => tone(midi(n), midi(n) * 0.985, 2.4, 0.085 - i * 0.008, i * 0.012, 'sawtooth')); tone(60, 27, 1.5, 0.3); noise(1.2, 160, 0.26, 0, 'lowpass'); }, // 낮은 금관이 한꺼번에
+  riser: () => { tone(midi(45), midi(69), 1.5, 0.05, 0, 'sawtooth'); [0, 0.3, 0.6, 0.85, 1.05, 1.2].forEach((at, i) => noise(0.28, 900 + i * 700, 0.05 + i * 0.02, at)); },
+  hit: (n) => { thud(0.3 + n * 0.05); noise(0.16, n > 1 ? 800 : 1300, 0.36); ping(52, 0.05, 0.01, 0.9); noise(0.25, 4200, n > 1 ? 0.12 : 0.06, 0.03, 'highpass'); }, // 간판이 쇠 상자에 부딪힌다
+  down: () => { tone(420, 30, 1.5, 0.16, 0, 'sawtooth'); noise(1.1, 400, 0.3, 0.05, 'lowpass'); [0.25, 0.42, 0.5].forEach((at) => noise(0.04, 3200, 0.16, at)); thud(0.34, 1.1); }, // 전원이 꺼진다
+  win: () => { thud(0.3); [45, 57, 61, 64, 69].forEach((n, i) => tone(midi(n), midi(n), 2.4, 0.06, 0.05 + i * 0.09, 'triangle')); }, // 단조가 장조로 풀린다
+  fail: () => { thud(0.3); [57, 56, 52, 45].forEach((n, i) => tone(midi(n), midi(n) * 0.99, 1.2, 0.08, i * 0.28, 'triangle')); },
 };
 
 export function beep(kind, n = 0) {
@@ -67,10 +74,10 @@ export function beep(kind, n = 0) {
 
 // 미리 만든 음성 파일(scripts/voice.py)을 재생하고, 끝나면 알린다. soft는 앞 대사를 끊지 않고 자막만 남긴다.
 let playing;
-export function say(text, soft = false) {
+export function say(text, soft = false, who = 'foe') {
   if (soft && playing && !playing.ended) return Promise.resolve();
   hush();
-  const id = VOICES[`foe|${text}`];
+  const id = VOICES[`${who}|${text}`];
   return new Promise((done) => {
     if (!on || !id) return done();
     const a = (playing = new Audio(`/voice/${id}.mp3`));
@@ -81,13 +88,14 @@ export function say(text, soft = false) {
 }
 export const hush = () => { playing?.pause(); playing = null; duck(1); };
 
-// 배경음악을 직접 연주한다. street: 늦은 밤 골목의 느린 재즈, tense: 헛전화 한 통이면 끝날 때, dawn: 동이 틀 때.
+// 배경음악을 직접 연주한다. 네 음(라 도 미 레#)이 모든 장면을 잇는다.
+// street 비 오는 거리, case 추리하는 동안, tense 헛전화 한 통이면 끝날 때, film 예고편, still 숨을 죽인 장면, dawn 동이 틀 때
 const midi = (n) => 440 * 2 ** ((n - 69) / 12);
-const NIGHT = [[45, 55, 60, 64], [41, 57, 60, 64], [38, 53, 57, 60], [40, 56, 59, 62]]; // Am7 F^7 Dm7 E7: 낮은 음, 화음 셋
-const DAWN = [[48, 60, 64, 67], [43, 59, 62, 67], [45, 60, 64, 69], [41, 57, 60, 65]]; // C G Am F
-const VIBES = { 4: 76, 7: 74, 10: 72, 22: 69, 36: 72, 39: 74, 42: 77, 54: 76, 58: 71 }; // 16분음표 위치: 비브라폰 음
-const MORNING = { 0: 72, 4: 76, 8: 79, 14: 76, 20: 74, 24: 79, 32: 76, 36: 72, 40: 81, 46: 79, 52: 77, 56: 72 };
-const STEP = { street: 0.19, tense: 0.15, dawn: 0.17 }; // 16분음표 길이(초)
+const NIGHT = [[45, 52, 57, 60], [41, 48, 57, 60], [38, 50, 57, 62], [40, 52, 56, 59]]; // Am F Dm E
+const DAWN = [[45, 57, 61, 64], [43, 55, 59, 62], [38, 54, 57, 62], [45, 57, 61, 64]]; // A G D A: 같은 으뜸음의 장조
+const MOTIF = { 0: 69, 6: 72, 12: 76, 20: 75, 32: 69, 38: 72, 44: 75, 52: 71 }; // 라 도 미 레#
+const MORNING = { 0: 69, 8: 73, 16: 76, 26: 74, 32: 73, 40: 76, 48: 81, 58: 76 };
+const STEP = { street: 0.23, case: 0.17, tense: 0.15, film: 0.145, still: 0.17, dawn: 0.2 }; // 16분음표 길이(초)
 
 // 음 하나를 t 시각에 예약한다. attack이 길면 서서히 부풀어 오른다.
 function play(hz, t, len, peak, type, cut, attack = 0.01) {
@@ -112,18 +120,23 @@ function drum(t, from, peak, len = 0.45) {
   hit(t, 0.08, 400, peak * 0.6, 'lowpass');
 }
 
+const keys = (k, t, len, peak) => [1, 2, 3.01].forEach((h, i) => play(midi(k) * h, t, len / (i + 1), peak / (i * 2.4 + 1), i ? 'sine' : 'triangle', 2600)); // 낡은 피아노
 function step(n, t) {
-  const i = n % 16, dawn = mood === 'dawn', tense = mood === 'tense', chord = (dawn ? DAWN : NIGHT)[Math.floor(n / 16) % 4], len = STEP[mood];
-  const note = (dawn ? MORNING : VIBES)[n % 64];
-  if (i === 0) chord.slice(1).forEach((k) => play(midi(k), t, len * 15, 0.02, 'triangle', dawn ? 1800 : 900, len * 3)); // 깔리는 화음
-  if (i % 4 === 0) play(midi(chord[0] + [0, 7, 12, 7][i / 4]), t, len * 3.4, 0.13, 'triangle', 420); // 콘트라베이스
-  if (note) [1, 4].forEach((k) => play(midi(note) * k, t, len * (k > 1 ? 2 : 9), k > 1 ? 0.007 : 0.035, 'sine', 6000)); // 비브라폰
-  if (i % 4 === 2 || (i % 8 === 7 && !dawn)) hit(t, 0.07, 7000, dawn ? 0.02 : 0.035, 'highpass'); // 브러시
-  if (i % 8 === 4) hit(t, 0.12, 2200, dawn ? 0.03 : 0.05, 'bandpass');
-  if (!dawn && i === 0) hit(t, len * 16, 900, 0.02, 'bandpass'); // 멀리서 차가 지나간다
-  if (tense && (i % 8 === 0 || i % 8 === 2)) drum(t, 75, i % 8 ? 0.18 : 0.28, 0.18); // 심장 박동
-  if (tense && i % 4 === 0) play(midi(81), t, len, 0.012, 'square', 2400);
-  if (dawn && n % 48 === 30) [0, 0.09, 0.2].forEach((at, k) => play(3200 + k * 420, t + at, 0.07, 0.012, 'sine', 9000)); // 새소리
+  const i = n % 16, bar = Math.floor(n / 16), len = STEP[mood], dawn = mood === 'dawn', film = mood === 'film', chase = mood === 'case' || mood === 'tense';
+  if (mood === 'still' || mood === 'tense') { if (i % 8 === 0 || i % 8 === 2) drum(t, 68, i % 8 ? 0.16 : 0.28, 0.2); } // 심장 박동
+  if (mood === 'still') return;
+  const chord = (dawn ? DAWN : NIGHT)[bar % 4], note = (dawn ? MORNING : MOTIF)[n % 64];
+  if (i === 0) chord.slice(1).forEach((k) => play(midi(k), t, len * 17, film ? 0.03 : 0.022, 'sawtooth', dawn ? 900 : film ? 760 : 420, len * 5)); // 낮은 현
+  if (!dawn && i === 0) hit(t, len * 16, 5200, 0.012, 'highpass'); // 빗소리
+  if (note && !film) keys(note - (chase ? 12 : 0), t, len * 10, chase ? 0.03 : 0.045);
+  if (chase && i % 2 === 0) play(midi(chord[0] + [0, 0, 7, 0, 12, 0, 7, 10][i / 2]), t, len * 1.7, 0.1, 'triangle', 360); // 걷는 저음
+  if (chase && i % 4 === 0) hit(t, 0.025, i % 8 ? 2600 : 3400, 0.06, 'bandpass'); // 시계 초침
+  if (!chase && !film && i % 8 === 0) play(midi(chord[0]), t, len * 7, 0.11, 'triangle', 300);
+  if (film) {
+    play(midi(chord[0] + [12, 12, 15, 12, 19, 12, 18, 12][i % 8]), t, len * 0.9, i % 4 ? 0.035 : 0.06, 'sawtooth', 1100); // 쫓기는 현
+    if (i % 8 === 0 || i === 6) drum(t, 82, 0.34, 0.4);
+    if (i % 4 === 2) hit(t, 0.05, 3000, 0.05, 'bandpass');
+  }
 }
 
 export function ambient() {
