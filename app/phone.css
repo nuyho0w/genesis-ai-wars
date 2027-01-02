@@ -69,14 +69,16 @@
   .towers.film .world > :is(.lot, .sign:not(.shot), .lurk) { translate: none; }
   .towers.film .world { bottom: clamp(54px, 11svh, 110px); }
   /* 첫 화면의 순서: 질문 → 거리 → 설명의 빈칸 → 낱말 넷 → 찾은 사실 → 다른 할 일. 낱말까지가 첫 화면에 들어오게 하늘을 줄이고 AI의 말은 접는다 */
-  .stand .stage { height: calc(var(--scene) * 1.282 + var(--sky, 90px)); }
-  .game .again { top: calc(var(--scene) * .997 + var(--sky, 90px) - 60px); right: 8px; }
+  .stand .stage { height: calc(var(--scene) * 1.282 + var(--sky, 72px)); }
+  .game .again { top: calc(var(--scene) * .997 + var(--sky, 72px) - 60px); right: 8px; }
   .game .ask small { display: inline-block; margin-left: 8px; }
   .stand .chat .reply { display: none; }
   .game .stand .desk { gap: 8px 0; }
   .stand .ways { display: contents; }
   .stand .ways .two { order: 3; }
   .stand .file p { font-size: 17px; line-height: 1.5; }
+  .found { grid-template-columns: 1fr; }
+  .desk .found p { grid-column: 1; }
   .game .stand .words button { min-height: 58px; font-size: 18px; }
   .morning .call { margin-top: 68px; }
   .mine { grid-template-columns: 1fr; padding: 4px; }

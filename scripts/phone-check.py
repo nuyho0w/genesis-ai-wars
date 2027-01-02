@@ -47,7 +47,8 @@ def play(page, note):
     note('전화하기')
 
 
-rows, bad = [], []
+PAGES = ['/q/health-dental-best-implant-3', '/q/dental-network-brands-affordable', '/c/services-health-dental', '/rules']
+rows, bad, pages = [], [], {}
 with sync_playwright() as p:
     browser = p.chromium.launch()
     for w, h in SIZES:
@@ -64,6 +65,13 @@ with sync_playwright() as p:
         if over > 0 or low < 44 or cut or a['words'] > a['bar']:
             bad.append(f"{w}: 넘침 {over}, 가장 낮은 단추 {low}, 잘림 {cut}, 낱말 {a['words']}/{a['bar']}")
         print(rows[-1])
+        for path in PAGES:
+            page.goto(URL + path)
+            page.wait_for_timeout(700)
+            out = page.evaluate("() => [document.documentElement.scrollWidth - innerWidth, [...document.querySelectorAll('main *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).length]")
+            pages[path] = [max(a, b) for a, b in zip(pages.get(path, [0, 0]), out)]
+            if max(out) > 0:
+                bad.append(f'{w} {path}: 넘침 {out}')
         page.close()
     browser.close()
 
@@ -77,6 +85,8 @@ out.write_text(f"""# 화면 크기별 확인
 {chr(10).join(rows)}
 
 「낱말 단추 아래 끝」이 「보이는 높이」보다 작으면, 스크롤하지 않고 첫 화면에서 바로 답을 고를 수 있습니다.
+
+기록 페이지({', '.join(f'`{p}`' for p in PAGES)})도 같은 아홉 크기에서 열었고, 화면 밖으로 나간 요소는 {sum(v[1] for v in pages.values())}개입니다.
 
 배치를 바꾸는 규칙은 `app/phone.css`에 폭별로 나누어 적었습니다. 실제 아이폰과 안드로이드 기기로는 확인하지 않았습니다.
 """, encoding='utf-8')

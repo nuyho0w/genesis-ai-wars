@@ -70,7 +70,7 @@ export default function Game({ quiz, choices, places, info, zones, news, seen, l
     <section className="scene title">
       <h1 className="logo"><Logo /></h1>
       <p className="what">{WHAT}</p>
-      {quiz ? <Towers quiz={quiz} zone={info.name} area={info.category} found={found} done={screen.done} news={news} proof={proof} onDone={collect} onCall={() => go('morning')} onAsk={() => go('ask', { done: screen.done })} onDay={() => { beep('start'); travel(() => router.push('/?day=1')); }} onMine={() => go('ask', { done: screen.done, mine: true })} />
+      {quiz ? <Towers quiz={quiz} zone={info.name} area={info.category} found={found} done={screen.done} news={news} proof={proof} today={`${+info.date.slice(5, 7)}월 ${+info.date.slice(8)}일`} onDone={collect} onCall={() => go('morning')} onAsk={() => go('ask', { done: screen.done })} onDay={() => { beep('start'); travel(() => router.push('/?day=1')); }} onMine={() => go('ask', { done: screen.done, mine: true })} />
         : <><i className="street" aria-hidden="true" /><div className="towers notice" role="status">
           <h2>{lost ? '기록에 없는 이름입니다' : '이번 측정에는 결과가 없습니다'}</h2>
           <p>{lost ? `「${lost.join(', ')}」${lost.length > 1 ? '은 모두' : '은'} GenRank의 AI 답변 기록에 없습니다. 병원이 아니라는 뜻은 아닙니다. 철자를 확인해 다시 적어 보세요.` : '이 질문에 AI가 댄 이름이 없거나, 답을 아직 읽지 못했습니다.'} <Origin kind="c" slug={info.category} name={info.name} /></p>

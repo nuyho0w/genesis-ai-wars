@@ -39,13 +39,15 @@ const TOLD = {
 };
 
 // AI가 댄 이름을 하나씩 보고 전화할지 뺄지 고른다. 단서를 적게 열고 맞힐수록 AI가 세게 맞는다.
-export default function Towers({ quiz, zone, area, found, done, onDone, onCall, onAsk, onMine, onDay, news, proof }) {
+export default function Towers({ quiz, zone, area, found, done, onDone, onCall, onAsk, onMine, onDay, news, proof, today }) {
   const { names, left, fell, unsure, week, slug, text, mine, day, own, saidFell, saidLeft } = quiz, unread = names.filter((n) => !n.read).length;
   const [round, setRound] = useState(0), [sent, setSent] = useState(''); // 몇 번째 판인지, 결과를 보낸 뒤의 안내
   const { stage, sky, lots } = skyline(names, area, round), here3d = STAGE[stage];
   // 왼쪽 건물부터 묻는다. 설명이 없어 답을 알 수 없는 이름은 묻지 않고 결과에서 「모름」으로 보인다
   const row = (turn) => skyline(names, area, turn).lots.flatMap((l) => (l.v && l.v.kind !== 'unknown' ? [l.v] : []));
-  const line = row(round);
+  // 첫 화면에 뜨는 첫 이름은 가린 말이 적고 짧은 것으로 고른다. 나머지는 왼쪽부터 묻는다
+  const easy = (list) => { const hard = (v) => redact(v.text, v.name).filter((p) => p.tell).length * 40 + v.text.length, one = [...list].sort((a, b) => hard(a) - hard(b))[0]; return one ? [one, ...list.filter((v) => v !== one)] : list; };
+  const line = round ? row(round) : easy(row(0));
   const [film, setFilm] = useState(null); // 예고편의 지금 장면 { shot, typed, sub, foe }
   const [lesson, setLesson] = useState(false); // 첫 이름을 풀며 배우는 중
   const take = useRef(0);
@@ -183,7 +185,7 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
   const open = async () => { // 기록은 열 때 서버에서 읽는다. 없거나 읽지 못하면 이름으로 넘어간다
     if (!clue || dial || how || busy) return;
     beep('look');
-    if (clue === 'record' && !facts[v.slug]) {
+    if (clue === 'record' && !v.words && !facts[v.slug]) {
       setBusy(true);
       const info = await fetch(`/clue/${encodeURIComponent(v.slug)}`, { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       if (gone.current) return;
@@ -285,9 +287,9 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
             <div className="ways">
               {fell ? <div className="words" role="group" aria-label="빈칸에 들어갈 말"><p>빈칸에 들어갈 말은?</p>{quest.words.map((w, i) => <button key={w.word} title={`단축키 ${i + 1}`} onClick={() => enter(w)}>{w.word}</button>)}</div>
                 : left ? <button className="go" onClick={() => { finish(line, false); onCall(); }}>전화하러 가기</button> : <button className="go" onClick={onAsk}>다른 질문 고르기</button>}
-              <div className="two">{!day && <button onClick={onDay}>오늘의 문제</button>}<button onClick={onMine}>내가 받은 답</button>{fell > 0 && <button onClick={sift}>결과만 보기</button>}</div>
+              <div className="two">{!day && <button onClick={onDay}>오늘의 문제{today && <small>{today}</small>}</button>}<button onClick={onMine}>내가 받은 답</button>{fell > 0 && <button onClick={sift}>결과만 보기</button>}</div>
             </div>
-            {!own && proof && <p className="found"><b>데이터에서 찾은 사실</b> {proof.text} <a href={`/q/${encodeURIComponent(proof.slug)}#fact`}>근거 {proof.total}건 보기</a> <Origin kind="q" slug={proof.slug} /></p>}
+            {!own && proof && <div className="found"><b>데이터에서 찾은 사실</b><h3><a href={`/q/${encodeURIComponent(proof.slug)}#fact`}>{proof.head}</a></h3><p>{proof.sub} <a href={`/q/${encodeURIComponent(proof.slug)}#fact`}>근거 보기</a> <Origin kind="q" slug={proof.slug} /></p></div>}
           </>
         ) : state === 'sift' ? <h2 className="wide">병원이 아닌 이름을 빼는 중</h2> : play ? (
           <>
@@ -295,13 +297,14 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
               {how ? <h2><strong>{TOLD[how][0]}{s.hurt > 0 && (word?.word === quest?.answer && !s.open.includes('bare') ? ` 빈칸까지 맞혀 타격 ${s.hurt}` : ` 타격 ${s.hurt}`)}</strong>{v.name}<small>{v.what}</small></h2> : <h2><strong><Said v={v} slug={slug} own={own} /></strong>{s.open.includes('name') ? v.name : `${ORDER[s.at]} 번째 이름`}</h2>}
               {dial && <p className="voice">{dial === 'ring' ? '신호가 갑니다' : <><b>안내 음성</b> {dial}</>}</p>}<p><File text={v.text} parts={quest?.parts} word={word?.word} bare={!!how || s.open.includes('bare')} />{how && <> {source(v)}</>}</p>
               {how && v.given && <p>적은 이름 「{v.given}」을 GenRank의 이 이름으로 찾았습니다.</p>}
-              {!how && s.open.includes('record') && <p className="clue"><b>함께 나온 이름</b>{facts[v.slug].mates.length ? facts[v.slug].mates.map((m, i) => <span key={m.slug}>{i > 0 && ', '}<a href={origin('e', m.slug)} target="_blank" rel="noreferrer">{m.name}</a></span>) : '없음'}<br /><b>인용한 사이트</b>{facts[v.slug].cited.join(', ') || '없음'}</p>}
+              {v.words && (how || s.open.includes('record')) && <p className="clue said-it"><b>{v.words.ai}가 실제로 한 말</b><q><File text={v.words.text} parts={redact(v.words.text, v.name)} bare={!!how} /></q> {!!how && !own && <Origin kind="q" slug={slug}>답 전문</Origin>}</p>}
+              {!how && !v.words && s.open.includes('record') && <p className="clue"><b>함께 나온 이름</b>{facts[v.slug].mates.length ? facts[v.slug].mates.map((m, i) => <span key={m.slug}>{i > 0 && ', '}<a href={origin('e', m.slug)} target="_blank" rel="noreferrer">{m.name}</a></span>) : '없음'}<br /><b>인용한 사이트</b>{facts[v.slug].cited.join(', ') || '없음'}</p>}
             </div>
             {how ? <div className="ways">{lesson && !s.at && <p className="coach">노란 말이 근거입니다. 맞히면 AI의 체력이 줄고, 헛전화 {RULE.wasted}통이면 집니다.</p>}<button className="go" autoFocus key={s.at} onClick={go}>{over(s) ? '결과 보기' : '다음 이름'}</button></div> : (
               <div className="pick">
                 <div className="clues">
                   <p aria-label={`맞히면 타격 ${force(s)}`}>맞히면 타격 <span>{[1, 2, 3].map((n) => <i key={n} className={n <= force(s) ? 'on' : ''} />)}</span></p>
-                  <button title="단축키 Q" disabled={dial || busy || !clue} onClick={open}>{busy ? '찾는 중' : clue ? `단서: ${CLUE[clue]}` : '단서를 다 봤습니다'}</button>
+                  <button title="단축키 Q" disabled={dial || busy || !clue} onClick={open}>{busy ? '찾는 중' : clue ? `단서: ${clue === 'record' && v.words ? 'AI가 한 말' : CLUE[clue]}` : '단서를 다 봤습니다'}</button>
                 </div>
                 {lesson && !s.at && !word && <p className="coach">남은 설명을 읽고, 빈칸에 들어갈 말을 고르세요. 모르겠으면 단서를 보세요.</p>}
                 <div className="words" role="group" aria-label="빈칸에 들어갈 말"><p>빈칸에 들어갈 말은?</p>{quest.words.map((w, i) => <button key={w.word} aria-pressed={word?.word === w.word} title={`단축키 ${i + 1}`} disabled={dial || busy || s.open.includes('bare')} onClick={() => fill(w)}>{w.word}</button>)}</div>

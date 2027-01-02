@@ -62,3 +62,5 @@ main > .call { margin: 40px 0; }
 @media (max-width: 899px) { .call { padding: 20px 16px 18px; } .call .leaf + .leaf { margin-top: 22px; } }
 /* 근거 표: 좁은 화면에서는 표만 옆으로 밀어 본다 */
 .wide { overflow-x: auto; } .wide td, .wide .src { white-space: normal; overflow-wrap: anywhere; font-size: 14px; vertical-align: top; } .wide .src { color: var(--ink); } .wide small { white-space: nowrap; } @media (max-width: 480px) { .wide :is(th, td), .wide .src { font-size: 12.5px; padding-right: 4px; } } #fact { scroll-margin-top: 16px; }
+/* 기록 페이지의 표: 휴대폰에서는 원본 링크를 줄 바꿔 넣어 오른쪽이 잘리지 않게 한다 */
+@media (max-width: 560px) { table { table-layout: auto; } td .src { white-space: normal; } td small { font-size: 12px; } td:last-child > .src:only-child { display: block; width: 5.2em; text-align: right; margin-left: auto; } th { overflow-wrap: anywhere; } .lot { gap: 8px; } .lot img { width: 34px; height: 46px; } }
