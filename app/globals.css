@@ -64,3 +64,6 @@ main > .call { margin: 40px 0; }
 .wide { overflow-x: auto; } .wide td, .wide .src { white-space: normal; overflow-wrap: anywhere; font-size: 14px; vertical-align: top; } .wide .src { color: var(--ink); } .wide small { white-space: nowrap; } @media (max-width: 480px) { .wide :is(th, td), .wide .src { font-size: 12.5px; padding-right: 4px; } } #fact { scroll-margin-top: 16px; }
 /* 기록 페이지의 표: 휴대폰에서는 원본 링크를 줄 바꿔 넣어 오른쪽이 잘리지 않게 한다 */
 @media (max-width: 560px) { table { table-layout: auto; } td .src { white-space: normal; } td small { font-size: 12px; } td:last-child > .src:only-child { display: block; width: 5.2em; text-align: right; margin-left: auto; } th { overflow-wrap: anywhere; } .lot { gap: 8px; } .lot img { width: 34px; height: 46px; } }
+/* AI가 실제로 한 말과, 그것이 왜 틀렸는지 */
+blockquote { margin: 14px 0 20px; font: 400 clamp(22px, 5.4vw, 30px)/1.45 var(--title); } blockquote cite { display: block; margin-top: 8px; font: 500 14px/1.6 "Pretendard", "Pretendard Full", sans-serif; color: var(--ink2); }
+.why { padding-left: 24px; } .why b { color: var(--sign); }

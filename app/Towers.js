@@ -237,7 +237,7 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
           <i className="layer front-row" />
           <i className="ride" style={{ ...both('art', art(stage, 'ride'), art('tall', 'ride')), ...box('b', here3d.ride, PHONE.ride) }} />
           <Ruin ref={ruin} />
-          {stand && lots.map(({ v: x, pc, phone }) => x === v && <i key="ask" className="tag ask-here" aria-hidden="true" style={{ ...both('up', '0px', '0px'), ...box('b', pc.box, phone.box) }}><b>?</b></i>)}
+          {stand && lots.map(({ v: x, pc, phone }) => x === v && <i key="ask" className="tag ask-here" aria-hidden="true" style={{ ...both('up', '76px', '0px'), ...box('b', pc.box, phone.box) }}><b>?</b></i>)}
           {/* 답하기 전에는 팻말을 만들지 않는다. 화면 낭독기가 답을 먼저 읽는다 */}
           {lots.map(({ v: x, pc, phone }) => x && (state === 'done' || s.log[s.names.indexOf(x)]) && (
             <button key={`${slug}-t${pc.i}`} className={`tag ${mark(x)}${peek === x ? ' on' : ''}`} tabIndex={state === 'done' ? 0 : -1} aria-label={`${x.name}, ${x.what}. 설명 보기`} style={{ ...both('up', stage === 'hill' ? back(pc, lots.map((l) => l.pc)) : '0px', back(phone, lots.map((l) => l.phone))), ...box('b', pc.box, phone.box) }} onClick={() => state === 'done' && setPeek(peek === x ? null : x)}><b>{x.what}</b></button>

@@ -1,8 +1,8 @@
 import { notFound } from 'next/navigation';
 import { SITE, profiles, soon } from '../../../lib/genrank';
-import { found } from '../../../lib/facts.mjs';
+import { found, josa, mistake } from '../../../lib/facts.mjs';
 import { roster } from '../../../lib/kind.mjs';
-import { PROOF, firsts, isShown } from '../../../lib/tower';
+import { PROOF, firsts, isShown, mixup } from '../../../lib/tower';
 import { question } from '../../../lib/question';
 import Call from '../../Call';
 import Origin from '../../Origin';
@@ -13,11 +13,12 @@ const read = async (slug) => {
   const d = await question(slug);
   if (!d || !isShown(d.slug)) return d;
   const about = await profiles(d.often.map((e) => e.slug));
-  return { ...d, roster: roster(d.often, about), proof: d.slug === PROOF.slug ? await firsts().catch(() => null) : null };
+  const names = roster(d.often, about);
+  return { ...d, roster: names, mix: await mixup(d.slug, names.names).catch(() => null), proof: d.slug === PROOF.slug ? await firsts().catch(() => null) : null };
 };
 const load = async (params) => soon(read(decodeURIComponent((await params).slug)));
 const KIND = { place: '예약할 수 있는 곳', maker: '진료하는 곳이 아님', unknown: '확인 안 됨' };
-const summary = (d) => (d.proof ? `${found({ ...d.proof, text: d.text }).head}. ${found({ ...d.proof, text: d.text }).sub}` : d.roster ? `자주 나온 ${d.roster.names.length}곳 중 예약할 수 있는 곳은 ${d.roster.left}곳. 이름마다 GenRank 설명과 근거 링크를 답니다.` : d.often[0] ? `4주 동안 「${d.often[0].name}」 ${d.often[0].mentions}회, AI ${d.models.length}곳의 답을 그대로 비교합니다.` : `AI ${d.models.length}곳의 답을 비교합니다.`);
+const summary = (d) => (d.mix ? `${mistake(d.mix).head}. ${mistake(d.mix).sub}` : d.proof ? `${found({ ...d.proof, text: d.text }).head}. ${found({ ...d.proof, text: d.text }).sub}` : d.roster ? `자주 나온 ${d.roster.names.length}곳 중 예약할 수 있는 곳은 ${d.roster.left}곳. 이름마다 GenRank 설명과 근거 링크를 답니다.` : d.often[0] ? `4주 동안 「${d.often[0].name}」 ${d.often[0].mentions}회, AI ${d.models.length}곳의 답을 그대로 비교합니다.` : `AI ${d.models.length}곳의 답을 비교합니다.`);
 
 export async function generateMetadata({ params }) {
   const d = await load(params).catch(() => null);
@@ -43,6 +44,16 @@ export default async function Question({ params }) {
       <p className="meta">{week} · <a href={src}>GenRank.com 원본과 AI 답변 전문</a></p>
       {d.roster && <p className="lead">자주 나온 {d.roster.names.length}곳 중 예약할 수 있는 곳은 <b>{d.roster.left}곳</b>입니다.</p>}
       <p><a className="cta" href={d.roster ? `/?q=${encodeURIComponent(d.slug)}` : `/?c=${encodeURIComponent(d.key)}`}>{d.roster ? '전화하기 전에 골라 보기' : '이 진료의 이름 골라 보기'}</a> <a href={`/c/${encodeURIComponent(d.key)}`}>구역 기록</a></p>
+      {d.mix && <section id={d.proof ? undefined : 'fact'}>
+        <h2>{mistake(d.mix).head}</h2>
+        <blockquote>「{d.mix.text}」<cite>{d.mix.ai}, {d.mix.week} 답. <Origin kind="q" slug={d.slug}>답 전문 보기</Origin></cite></blockquote>
+        <ol className="why">
+          <li><b>{d.mix.kind}로 추천했습니다.</b> 위 문장에서 「{d.mix.name}」{josa(d.mix.name, '을', '를')} 병원들과 나란히 댔습니다.</li>
+          <li><b>그곳은 병원이 아닙니다.</b> GenRank의 업체 설명: 「{d.mix.about}」 <Origin kind="e" slug={d.mix.slug} name={d.mix.name} /></li>
+          {d.mix.loop > 0 && <li><b>근거가 다른 AI들의 답입니다.</b> 이 답이 인용한 출처 {d.mix.cites}개 중 {d.mix.loop}개가 AI 답변에 나온 횟수를 모은 GenRank.com입니다. 진료 정보가 아니라 「AI가 많이 말했다」는 기록입니다.</li>}
+        </ol>
+        <p>AI가 많이 말한 이름을 다른 AI가 다시 추천하면, 병원이 아닌 곳도 병원 목록에 남을 수 있습니다. 그래서 횟수가 아니라 업체 설명을 보고 가립니다.</p>
+      </section>}
       {d.proof && <section id="fact">
         <h2>치과를 물었는데, AI가 댄 이름</h2>
         {d.proof.odd && <p className="lead">{d.proof.odd.ai}의 {d.proof.odd.week} 답에는 이름이 {d.proof.odd.all}개 나오는데, 그중 {d.proof.odd.blank.length}개({d.proof.odd.blank.join(', ')})에는 <b>AI 스스로 정보가 없거나 확인하기 어렵다고 적었습니다.</b> <Origin kind="q" slug={d.slug}>GenRank에서 답 전문 보기</Origin></p>}

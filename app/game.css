@@ -218,7 +218,7 @@ html:has(.towers.film) { overflow: hidden; }
 /* ───── 첫 화면: 첫 이름의 빈칸이 이미 떠 있다 ───── */
 .stand .file p { font-size: 19px; } .stand .lot.now { filter: brightness(1.2); } .game .tag.ask-here { pointer-events: none; animation: nudge 900ms ease-in-out infinite alternate; } .ask-here b { padding: 6px 14px 5px; font: 400 24px/1 var(--title); color: #1a1205; background: var(--sign); }
 .stand .words p { margin-top: 0; } .game .stand .words button { min-height: 62px; background-color: #d99c26; border-image-source: url(/ui/key-amber.webp); color: #1a1205; font: 400 20px/1.15 var(--title); }
-@media (min-width: 1000px) { .game .stand .desk { margin-top: calc(-62.5cqw * .2 - 128px); } }
+@media (min-width: 1000px) { .game .stand .desk { margin-top: calc(-62.5cqw * .2 - 146px); } }
 .found { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; align-items: baseline; margin: 6px 0 4px; padding-top: 10px; border-top: 1px solid var(--line); } .found > b { font-size: 14px; color: var(--sign); } .found h3 { font: 400 20px/1.35 var(--title); } .found h3 a { text-decoration: none; } .desk .found p { grid-column: 2; margin: 0; font-size: 14px; line-height: 1.6; color: var(--dim); }
 .two small { display: block; margin-top: 3px; font-size: 13px; font-weight: 600; color: var(--sign); } .said-it q { quotes: "「" "」"; } .said-it b { display: block; }
 /* 데이터 옆의 원본 링크는 어디서나 같은 모양이다 */
