@@ -51,10 +51,10 @@ export default function Game({ quiz, choices, places, info, zones, news, seen, l
     beep('start'); setNote(''); travel(() => router.push(`/?mine=${encodeURIComponent(names.join('|'))}`));
   };
   const list = (zone) => (calls[zone]?.week === info.to ? calls[zone].list : []); // 지난주에 모은 곳은 새로 잰 답으로 다시 고른다
-  const found = list(info.category);
+  const box = quiz?.own ? quiz.slug.slice(0, 3) : info.category, found = list(box); // 내가 받은 이름과 오늘의 문제에서 모은 곳은 진료별로 모은 곳과 섞지 않는다
   const collect = (slugs) => {
     const more = places.filter((p) => slugs.includes(p.slug)), all = [...found.filter((p) => !slugs.includes(p.slug)), ...more];
-    const next = { ...calls, [info.category]: { week: info.to, list: all } };
+    const next = { ...calls, [box]: { week: info.to, list: all } };
     setCalls(next); try { localStorage.setItem(SAVE, JSON.stringify(next)); } catch {}
     add(more.map((p) => ({ ...p, in: seen[p.slug]?.in })));
   };
@@ -69,7 +69,7 @@ export default function Game({ quiz, choices, places, info, zones, news, seen, l
     <section className="scene title">
       <h1 className="logo"><Logo /></h1>
       <p className="what">{WHAT}</p>
-      {quiz ? <Towers quiz={quiz} zone={info.name} area={info.category} found={found} done={screen.done} news={news} onDone={collect} onCall={() => go('morning')} onAsk={() => go('ask', { done: screen.done })} onMine={() => go('ask', { done: screen.done, mine: true })} />
+      {quiz ? <Towers quiz={quiz} zone={info.name} area={info.category} found={found} done={screen.done} news={news} onDone={collect} onCall={() => go('morning')} onAsk={() => go('ask', { done: screen.done })} onDay={() => { beep('start'); travel(() => router.push('/?day=1')); }} onMine={() => go('ask', { done: screen.done, mine: true })} />
         : <div className="towers notice"><p>{lost ? `「${lost.join(', ')}」을 GenRank 기록에서 찾지 못했습니다. 정확한 이름으로 다시 적어 보세요.` : '이 질문의 답을 아직 읽지 못했습니다.'}</p>{!lost && <button className="go" onClick={() => router.refresh()}>다시 불러오기</button>}<button className={lost ? 'go' : ''} onClick={() => go('ask', { mine: !!lost })}>{lost ? '이름 다시 적기' : '다른 질문 고르기'}</button></div>}
     </section>
   );
@@ -86,7 +86,7 @@ export default function Game({ quiz, choices, places, info, zones, news, seen, l
       <i className="street" aria-hidden="true" />
       <div className="picker">
         <div className="say foe"><Face /><div><b>AI</b><h1>뭐가 궁금하세요?</h1></div></div>
-        <div className="lead"><Steps at={1} /><p>묻는 말에 따라 AI가 대는 이름이 바뀝니다. 지금 모은 {info.name} {found.length}/{RULE.goal}곳</p></div>
+        <div className="lead"><Steps at={1} /><p>묻는 말에 따라 AI가 대는 이름이 바뀝니다. 지금 모은 곳 {found.length}/{RULE.goal}</p></div>
         <form className="mine" onSubmit={check}><label htmlFor="mine">내가 AI에게 받은 답 붙여 넣기</label><textarea id="mine" rows={3} value={paste} autoFocus={screen.mine} onChange={(e) => setPaste(e.target.value)} placeholder={'1. 오스템임플란트\n2. 유디치과\n3. 플란치과'} /><button className="go">이 이름으로 추리하기</button>{note && <p role="status">{note}</p>}</form>
         <h2>AI에게 물은 질문 고르기 <small>{info.name}</small></h2>
         <ul className="asks">{choices.map((c) => { const r = sifted[c.slug];

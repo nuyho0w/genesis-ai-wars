@@ -1,7 +1,9 @@
+import { allow, visitor } from '../../../lib/limit.mjs';
 import { brand } from '../../../lib/brand';
 
 // 추리 단서. 플레이어가 단서를 열 때만 읽는다. 게임에 쓰는 구역의 이름이 아니면 404다.
-export async function GET(_, { params }) {
+export async function GET(req, { params }) {
+  if (!allow(`clue ${visitor(req.headers)}`, 20, 60000)) return Response.json({}, { status: 429 });
   try {
     const d = await brand((await params).slug);
     if (!d) return Response.json({}, { status: 404 });
