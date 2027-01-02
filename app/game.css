@@ -193,7 +193,7 @@
 @media (max-width: 699px) { .ticker .long { display: none; } }
 /* 세로 화면은 세로로 잡은 카메라로 바꾼다 */
 @media (max-width: 699px), (max-width: 899px) and (orientation: portrait) {
-  .towers { --scene: min(100cqw, 640px); } .stage { height: calc(var(--scene) * 1.282 + 176px); } .stage::before { inset: 0 0 26%; }
+  .towers { --scene: min(100cqw, 640px); } .stage { height: min(var(--scene) * 1.282 + 176px, 100svh - 106px); } .stage::before { inset: 0 0 26%; }
   .world { width: var(--scene); aspect-ratio: 1170 / 1500; --plate: var(--plate-ph); --bare: var(--bare-ph); --front: var(--front-ph); --at: var(--at-ph); }
   :is(.lurk, .lot, .sign, .ride, .tag) { --art: var(--art-ph); --z: var(--z-ph); --x: var(--bx-ph); --y: var(--by-ph); --w: var(--bw-ph); --h: var(--bh-ph); --ink: var(--ink-ph); --size: var(--size-ph); --wrap: var(--wrap-ph); } .waste { --mid: var(--mid-ph); } .game .tag { --up: var(--up-ph); } .tag b { padding: 6px 7px 5px; font-size: 14px; }
   .game .desk { grid-template-columns: minmax(0, 1fr); width: min(640px, calc(100% - 16px)); min-height: 0; margin-top: calc(var(--scene) * -.285); padding: 2px 4px; }
