@@ -1,3 +1,4 @@
+import { MOST } from '../lib/mine.mjs';
 import { WHAT } from '../lib/lines.mjs';
 import { CLUES, RULE } from '../lib/sift.mjs';
 
@@ -25,10 +26,12 @@ export default function Manual() {
         <dt>AI 체력</dt><dd>맞히면 타격만큼 줄어듭니다. 단서 없이 맞히면 {RULE.force}이고, 가린 말을 벗기지 않고 빈칸의 말까지 맞히면 1 더 셉니다. 0이 되면 AI를 꺾습니다.</dd>
       </dl>
       <p>전화할 곳을 {RULE.goal}곳 모으면 전화하러 갑니다. 한 질문에서 모자라면 다르게 물어 더 찾습니다. 모은 곳은 이 브라우저에 남고, AI의 답을 새로 재는 일요일에 비워집니다. 게임을 하지 않고 결과만 볼 수도 있습니다.</p>
+      <h2>내가 받은 이름 넣기</h2>
+      <p>AI에게 받은 답을 그대로 붙여 넣으면 이름만 골라 {MOST}개까지 같은 방법으로 추리합니다. 글 전체는 보내지 않고 이름만 보냅니다. GenRank에 기록이 없는 이름은 「모름」으로 두고 묻지 않습니다.</p>
       <h2>병원인지 가리는 법</h2>
-      <p>GenRank의 업체 설명 문장만 봅니다. 회사, 제품, 시술, 앱으로 적힌 이름은 예약할 수 없는 곳으로 나눕니다. 설명이 없거나 둘이 섞이면 「모름」으로 두고, 무엇을 골라도 벌이 없습니다.</p>
+      <p>GenRank의 업체 설명 문장만 봅니다. 회사, 제품, 시술, 앱으로 적힌 이름은 예약할 수 없는 곳으로 나눕니다. 설명이 없거나 둘이 섞이면 「모름」으로 두고 묻지 않습니다. 병원이 아닌 이름이 하나도 없는 질문은 추리 없이 바로 전화로 이어집니다.</p>
       <h2>데이터</h2>
-      <p>이름과 횟수는 <a href="https://www.genrank.com/ko-kr">GenRank.com</a>의 /questions/&#123;slug&#125;/results, 설명은 /entities/&#123;slug&#125;, 인용한 출처는 /categories/&#123;key&#125;/graph 응답입니다. 서버에서 받아 하루 동안 보관하며, API 키는 브라우저로 보내지 않습니다.</p>
+      <p>이름과 횟수는 <a href="https://www.genrank.com/ko-kr">GenRank.com</a>의 /questions/&#123;slug&#125;/results, 이름 찾기는 /entities/search, 설명은 /entities/&#123;slug&#125;, 단서는 /entities/&#123;id&#125;/overview, 인용한 출처는 /categories/&#123;key&#125;/graph 응답입니다. 서버에서 받아 하루 동안 보관하며, API 키는 브라우저로 보내지 않습니다.</p>
       <p>AI가 많이 말한 이름이라고 좋은 병원이라는 뜻은 아닙니다. 이 게임은 병원을 평가하지 않습니다.</p>
     </>
   );

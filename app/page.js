@@ -1,8 +1,9 @@
 import { CATEGORY, graph, matrix, profiles, questions, soon, zones } from '../lib/genrank';
 import { reach, spread } from '../lib/facts.mjs';
 import { roster } from '../lib/kind.mjs';
-import { ask, choices, survey } from '../lib/tower';
+import { ask, choices, mine, mixed, survey } from '../lib/tower';
 import { buildMap } from '../lib/map.mjs';
+import { clean } from '../lib/mine.mjs';
 import { WHAT } from '../lib/lines.mjs';
 import { after } from 'next/server';
 import Game from './Game';
@@ -10,7 +11,8 @@ import Game from './Game';
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ searchParams }) {
-  const { c, q } = await searchParams;
+  const { c, q, mine: given } = await searchParams;
+  if (given) return { title: '내가 AI에게 받은 이름, 전화하기 전에 추리하기', description: WHAT, robots: { index: false }, alternates: { canonical: '/' } };
   const found = c && (await zones()).find((z) => z.key === c);
   const url = found && found.key !== CATEGORY ? `/?c=${encodeURIComponent(found.key)}` : '/';
   const name = found?.name_ko || (await zones()).find((z) => z.key === CATEGORY)?.name_ko || '';
@@ -21,24 +23,27 @@ export async function generateMetadata({ searchParams }) {
   return { title, description, alternates: { canonical: url }, openGraph: { title, description, url } };
 }
 
-async function load(c, slug) {
+async function load(c, slug, given) {
+  const own = given.length ? await mine(given) : null;
+  if (own) { slug = ''; c = (await zones()).find((z) => own.keys.includes(z.key))?.key || CATEGORY; }
   const list = zones();
-  const early = !c && ask(choices(CATEGORY).find((x) => x.slug === slug)?.slug || choices(CATEGORY)[0].slug); // 기본 구역이면 질문도 함께 부른다
+  const early = !own && !c && ask(choices(CATEGORY).find((x) => x.slug === slug)?.slug || choices(CATEGORY)[0].slug); // 기본 구역이면 질문도 함께 부른다
   const category = c && (await list).some((z) => z.key === c) ? c : CATEGORY; // 목록에 있는 구역만 받는다
   const [g, m, q] = await Promise.all([graph(category), ...[matrix, questions].map((read) => read(category).catch(() => null))]);
   const asks = (q?.questions || []).filter((x) => x.slug && x.text && !x.retired_at);
   const open = choices(category, asks);
-  const asked = (await early) || await ask((open.find((x) => x.slug === slug) || open[0])?.slug);
-  const ten = (asked?.often || []).slice(0, 10).map((e) => e.slug), about = await profiles(ten);
-  return { list: await list, category, g, m, open, asked, about };
+  const asked = own ? null : (await early) || await ask((open.find((x) => x.slug === slug) || open[0])?.slug);
+  const ten = (asked?.often || []).slice(0, 10).map((e) => e.slug), about = own?.about || await profiles(ten);
+  return { own, list: await list, category, g, m, open, asked, about };
 }
 
 export default async function Page({ searchParams }) {
-  const { c, q: slug } = await searchParams;
+  const { c, q: slug, mine: given } = await searchParams;
+  const names = clean(String(given || '').split('|'));
   let d;
-  try { d = await soon(load(c, slug)); }
+  try { d = await soon(load(c, slug, names)); }
   catch (e) { return <p className="notice" role="alert">{e.message} <a href="">다시 불러오기</a></p>; }
-  const { list, category, g, m, open, asked, about } = d;
+  const { own, list, category, g, m, open, asked, about } = d;
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
 
   const info = {
@@ -49,12 +54,12 @@ export default async function Page({ searchParams }) {
   const poll = category === CATEGORY ? survey().catch(() => null) : null;
   after(() => poll);
   const news = spread(poll && await Promise.race([poll, new Promise((done) => setTimeout(done, 1500))]), info.name);
-  const quiz = asked?.often.length ? { ...roster(asked.often, about), slug: asked.slug, text: asked.text, week: asked.week } : null;
+  const quiz = own ? own.known && { ...roster(own.often, own.about), slug: 'mine', mine: names.join('|'), text: names.join(', '), week: info.to } : asked?.often.length ? { ...roster(asked.often, about), slug: asked.slug, text: asked.text, week: asked.week } : null;
   // 전화할 수 있는 곳에는 AI가 답하며 인용한 출처까지 붙인다
   const { nodes, byDomain } = buildMap(g);
   const places = (quiz?.names || []).filter((v) => v.kind === 'place').map((v) => {
     const id = nodes.find((n) => n.slug === v.slug)?.id;
-    return { slug: v.slug, name: v.name, text: v.text, site: v.site, said: `이 질문의 답 ${v.trials}건 중 ${v.mentions}건`, cited: Object.keys(byDomain).filter((x) => byDomain[x].has(id)) };
+    return { slug: v.slug, name: v.name, text: v.text, site: v.site, said: `${own ? '4주 동안 AI' : '이 질문의'} 답 ${v.trials}건 중 ${v.mentions}건`, cited: Object.keys(byDomain).filter((x) => byDomain[x].has(id)) };
   });
-  return <Game key={`${category}/${quiz?.slug}`} news={news} seen={reach(m)} quiz={quiz} choices={open} places={places} info={info} zones={list.map((z) => ({ key: z.key, name_ko: z.name_ko }))} />;
+  return <Game key={`${category}/${quiz?.slug}/${quiz?.mine || ''}`} lost={own && !own.known ? names : null} news={news} seen={reach(m)} quiz={quiz} choices={[...open, ...mixed(category)]} places={places} info={info} zones={list.map((z) => ({ key: z.key, name_ko: z.name_ko }))} />;
 }
