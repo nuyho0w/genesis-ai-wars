@@ -1,0 +1,147 @@
+/* 화면 크기에 따라 바뀌는 배치. game.css가 PC 배치이고, 여기서는 좁아질 때 달라지는 것만 적는다.
+   지키는 것: 첫 화면에 낱말 네 개가 스크롤 없이 보인다 · 누르는 곳은 44px 이상 · 본문 15px 이상 · 가로 스크롤 없음.
+   폭마다 잰 값은 docs/phone-check.md에 있다 (python scripts/phone-check.py). */
+/* 1. 태블릿과 좁은 창 (999px까지): 머리를 작게, 창을 화면 폭에 맞춘다 */
+@media (max-width: 999px) {
+  .logo { left: 16px; top: 8px; width: 108px; }
+  .game .mute { top: 8px; right: 8px; }
+  .stage { height: calc(62.5cqw + 110px); }
+  .world { width: 100%; }
+  .what { left: 140px; top: 14px; width: 300px; font-size: 14px; }
+  .game .desk { width: calc(100% - 24px); gap: 8px 24px; margin-top: calc(-62.5cqw * .19); padding: 4px 8px; }
+  .pick :is(.go, .no) { min-height: 72px; font-size: 22px; }
+  .ways .go { min-height: 62px; font-size: 22px; }
+  .ask { top: 96px; }
+}
+
+/* 2. 휴대폰 (699px까지): 긴 설명을 줄이고 단추 높이는 지킨다 */
+@media (max-width: 699px) {
+  .ticker .long, .desk .how:has(+ a) { display: none; }
+  .bill .calls i { width: 16px; height: 16px; }
+  .bill .calls svg { width: 10px; height: 10px; }
+  .stand .ways .go { min-height: 62px; }
+}
+
+/* 3. 세로 화면: 가로로 찍은 거리 대신 세로로 찍은 거리(public/stage/tall)로 바꾸고, 두 칸이던 창을 한 칸으로 쌓는다.
+      악당은 화면 왼쪽 위에 얼굴만 붙여 두어, 아래 단추를 누르면서도 맞는 모습이 보인다 */
+@media (max-width: 699px), (max-width: 899px) and (orientation: portrait) {
+  .towers { --scene: min(100cqw, 640px); }
+  .stage { height: min(var(--scene) * 1.282 + 176px, 100svh - 106px); }
+  .stage::before { inset: 0 0 26%; }
+  .world { width: var(--scene); aspect-ratio: 1170 / 1500; --plate: var(--plate-ph); --bare: var(--bare-ph); --front: var(--front-ph); --at: var(--at-ph); --fx: var(--fx-ph); --fy: var(--fy-ph); }
+  :is(.lurk, .lot, .sign, .ride, .tag) { --art: var(--art-ph); --z: var(--z-ph); --x: var(--bx-ph); --y: var(--by-ph); --w: var(--bw-ph); --h: var(--bh-ph); --ink: var(--ink-ph); --size: var(--size-ph); --wrap: var(--wrap-ph); }
+  .waste { --mid: var(--mid-ph); }
+  .game .tag { --up: var(--up-ph); }
+  .tag b { padding: 6px 7px 5px; font-size: 14px; }
+  .game .desk { grid-template-columns: minmax(0, 1fr); width: min(640px, calc(100% - 16px)); min-height: 0; margin-top: calc(var(--scene) * -.285); padding: 2px 4px; }
+  .desk h2 { font-size: 24px; }
+  .desk h2 strong { font-size: 14px; }
+  .file:is(.good, .bad) h2 strong { font-size: 19px; }
+  .desk p { font-size: 15px; }
+  .bar { flex-wrap: wrap; gap: 8px 12px; }
+  .tally { gap: 12px; width: 100%; justify-content: space-between; font-size: 13px; }
+  .pips { gap: 2px; }
+  .pips i { width: 9px; }
+  .play .file { min-height: 152px; }
+  .play .ways { min-height: 150px; align-content: end; }
+  .hp { position: fixed; left: 8px; right: 66px; top: 8px; width: auto; grid-template-columns: auto 1fr; align-items: center; gap: 10px; min-height: 40px; padding: 6px 10px; }
+  .what { left: 134px; right: 68px; top: 12px; width: auto; font-size: 13px; line-height: 1.38; }
+  .ask, .hill .ask { left: 8px; right: 8px; top: 90px; width: auto; min-width: 0; padding: 8px 4px 0; font-size: 20px; }
+  .ask { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .game .ask button { flex: none; margin: 0; }
+  .game .reply, .chat .reply.reply { left: auto; right: 8px; top: 184px; max-width: 200px; padding: 6px 4px 0; font-size: 18px; }
+  .play .ask.ask { top: 78px; }
+  .play .chat .reply.reply { position: fixed; top: 88px; max-width: calc(100% - 132px); }
+  .play .lurk { visibility: hidden; }
+  .mug { display: block; position: fixed; z-index: 64; left: 4px; top: 50px; width: 116px; height: 112px; object-fit: cover; object-position: 50% 0; filter: drop-shadow(0 4px 10px #000c); animation: loom 5s ease-in-out infinite alternate; }
+  .beat .mug { animation: none; rotate: 11deg; filter: brightness(.35) saturate(.4); transition: filter 500ms, rotate 700ms var(--out); }
+  .game:has(.towers.play) .mute { z-index: 66; }
+  .ask b, .reply b, .say > div > b { top: -22px; padding: 6px 9px 5px; font-size: 13px; }
+  .picker { width: calc(100% - 16px); padding-top: 74px; }
+  .picker .say .face { width: 72px; height: 72px; }
+  .game .asks button { padding: 8px 4px; font-size: 17px; gap: 10px; }
+  .asks em { font-size: 21px; }
+  .game .zones button { height: 178px; }
+  .zones b { font-size: 20px; }
+  .week button { flex: 1; }
+  .game .week .back { margin: 0; }
+  .game .ways .two button { padding: 0; border-inline-width: 6px; white-space: nowrap; font-size: 14px; }
+  .towers.film .world > :is(.lot, .sign:not(.shot), .lurk) { translate: none; }
+  .towers.film .world { bottom: clamp(54px, 11svh, 110px); }
+  /* 첫 화면의 순서: 질문 → 거리 → 설명의 빈칸 → 낱말 넷 → 찾은 사실 → 다른 할 일. 낱말까지가 첫 화면에 들어오게 하늘을 줄이고 AI의 말은 접는다 */
+  .stand .stage { height: calc(var(--scene) * 1.282 + var(--sky, 90px)); }
+  .game .again { top: calc(var(--scene) * .997 + var(--sky, 90px) - 60px); right: 8px; }
+  .game .ask small { display: inline-block; margin-left: 8px; }
+  .stand .chat .reply { display: none; }
+  .game .stand .desk { gap: 8px 0; }
+  .stand .ways { display: contents; }
+  .stand .ways .two { order: 3; }
+  .stand .file p { font-size: 17px; line-height: 1.5; }
+  .game .stand .words button { min-height: 58px; font-size: 18px; }
+  .morning .call { margin-top: 68px; }
+  .mine { grid-template-columns: 1fr; padding: 4px; }
+  .mine .go { min-width: 0; min-height: 58px; }
+}
+
+/* 세로로 세운 태블릿: 거리가 커져 낱말이 밀리므로 하늘을 접는다 */
+@media (min-width: 641px) and (max-width: 899px) and (orientation: portrait) { .towers { --sky: 20px; } }
+
+/* 4. 짧은 휴대폰 (높이 760px까지): 로고를 접고 하늘을 줄여 단추가 첫 화면에 들어오게 한다 */
+@media (max-width: 699px) and (max-height: 760px) {
+  .towers { --sky: -10px; }
+  .stand .bar { display: none; }
+  .title .logo { display: none; }
+  .what { left: 14px; top: 8px; font-size: 12px; }
+  .towers:not(.stand) .stage { height: calc(var(--scene) * 1.282 + 60px); }
+  .ask.ask { top: 62px; }
+  .play .ask.ask { top: 22px; right: 68px; }
+  .game .chat .reply.reply { top: 150px; }
+  .desk h2 { font-size: 21px; }
+}
+
+/* 5. 폭 389px까지: 네 낱말이 한 줄에 서도록 단추 테를 줄인다 */
+@media (max-width: 389px) {
+  .game .words button { border-inline-width: 6px; font-size: 15px; }
+}
+
+/* 6. 폭 359px까지 (320px 휴대폰) */
+@media (max-width: 359px) {
+  .ticker .not { display: none; }
+  .clues span i { width: 13px; }
+  .game .clues button { padding: 0; font-size: 13px; }
+  .game .ways .two button { white-space: normal; }
+  .steps { gap: 5px; font-size: 13px; }
+  .steps li + li::before { width: 6px; }
+  .tally { gap: 9px; }
+  .pips i { width: 7px; }
+  .calls i { width: 19px; }
+  .pick :is(.go, .no) { gap: 6px; padding: 0; font-size: 20px; white-space: nowrap; }
+  .pick svg { width: 20px; height: 20px; }
+}
+@media (max-width: 699px) and (max-height: 700px) {
+  .play .reply { display: none; }
+  .mug.mug { top: 46px; width: 76px; height: 72px; }
+}
+
+/* 장면보다 넓은 화면에서는 양옆을 어둠 속으로 지운다 */
+@media (min-aspect-ratio: 181 / 100), (min-width: 641px) and (max-width: 899px) and (orientation: portrait) {
+  .world { mask-image: linear-gradient(90deg, #0000, #000 5%, #000 95%, #0000); }
+}
+
+/* 7. 눕힌 휴대폰: 높이가 500px이 안 되므로 로고와 소개를 접고 창을 장면 위로 올린다 */
+@media (min-width: 560px) and (max-height: 500px) and (orientation: landscape) {
+  .stage { height: calc(100svh - 16px); }
+  .game .desk { margin-top: -168px; min-height: 0; padding: 0 6px; gap: 2px 20px; }
+  .desk h2 { font-size: 21px; }
+  .desk h2 strong { margin: 0; font-size: 13px; }
+  .desk p { margin-top: 2px; font-size: 14px; line-height: 1.45; }
+  .pick :is(.go, .no), .ways .go { min-height: 56px; font-size: 20px; }
+  .title :is(.logo, .what) { display: none; }
+  .game .words button { border-inline-width: 6px; font-size: 15px; }
+  .hp { left: 50%; right: auto; top: 10px; width: 210px; translate: -50% 0; }
+  .play .chat .reply.reply { top: 84px; }
+  .desk .fuse { font-size: 13px; }
+  .ask.ask { top: 22px; font-size: 17px; }
+  .chat .reply.reply { top: 22px; left: auto; right: 76px; font-size: 17px; }
+  .play .world { scale: 1.08; }
+}

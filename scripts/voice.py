@@ -14,7 +14,9 @@ tts = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.Offl
 # 화자 번호, 속도, ffmpeg 음향 처리. foe는 낡은 TV에서 나오는 AI, nar는 예고편의 해설이다
 CAST = {'foe': (7, 1.0, 'asetrate=44100*0.9,aresample=44100,atempo=1.06'),
         # 예고편의 해설: 낮고 가까운 목소리
-        'nar': (9, 0.94, 'asetrate=44100*0.88,aresample=44100,atempo=1.04,highpass=f=70,equalizer=f=140:t=q:w=1:g=4,equalizer=f=3200:t=q:w=1.2:g=2,acompressor=threshold=-20dB:ratio=4:attack=5:release=90:makeup=3,aecho=0.9:0.5:55|90:0.14|0.08')}
+        'nar': (9, 0.94, 'asetrate=44100*0.88,aresample=44100,atempo=1.04,highpass=f=70,equalizer=f=140:t=q:w=1:g=4,equalizer=f=3200:t=q:w=1.2:g=2,acompressor=threshold=-20dB:ratio=4:attack=5:release=90:makeup=3,aecho=0.9:0.5:55|90:0.14|0.08'),
+        # 전화 안내 음성: 수화기로 듣는 좁은 소리
+        'oper': (0, 0.96, 'highpass=f=300,lowpass=f=3400,lowpass=f=3400,acompressor=threshold=-22dB:ratio=5:attack=4:release=80:makeup=4')}
 RATE = 44100
 # TV 스피커: 좁은 대역, 강한 압축. 앞뒤 '치익'과 잡음은 radio()에서 붙인다.
 BAND = 'highpass=f=330,highpass=f=330,lowpass=f=3300,lowpass=f=3300'
@@ -59,7 +61,7 @@ for who, text in lines:
     g = sherpa_onnx.GenerationConfig(); g.sid = sid; g.num_steps = 12; g.speed = speed * pace; g.extra = {'lang': 'ko'}
     a = tts.generate(spoken, g)
     loud = np.flatnonzero(np.abs(a.samples) > 0.006); cut = np.array(a.samples)[max(0, loud[0] - 3000):loud[-1] + 3000]  # 앞뒤의 빈 시간을 없앤다
-    if who == 'nar':
+    if who != 'foe':
         ffmpeg(cut, chain + ',loudnorm=I=-15:TP=-1.5', a.sample_rate, '-ar', str(RATE), '-b:a', '80k', str(out / f'{name}.mp3')); continue
     wired = ffmpeg(cut, f'{chain},{WIRE}', a.sample_rate, '-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-')
     mixed = radio(np.frombuffer(wired, dtype=np.float32), int(name, 16))

@@ -23,7 +23,7 @@ export default async function Brand({ params }) {
   const points = (o.trend || []).find((t) => t.category?.key === category.key)?.points || [];
   const week = d.matrix?.window ? `측정 ${d.matrix.window.from_week} ~ ${d.matrix.window.to_week}` : points.length ? `측정 주 ${points.at(-1).week_start}` : '';
   const ext = (slug, name) => <a href={`${SITE}/e/${encodeURIComponent(slug)}`}>{name}</a>;
-  const meta = <p className="meta">{week} · <a href={src}>GenRank.com 원본</a></p>;
+  const meta = <p className="meta">{week} · <a href={src}>GenRank 브랜드 원본</a></p>;
   return (
     <>
       <h1>{o.entity.name}</h1>

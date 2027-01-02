@@ -7,7 +7,7 @@ export async function GET(req, { params }) {
   try {
     const d = await brand((await params).slug);
     if (!d) return Response.json({}, { status: 404 });
-    const mates = (d.o.co_mentions || []).slice(0, 4).map((c) => c.name), cited = (d.o.sources || []).slice(0, 4).map((s) => s.domain);
+    const mates = (d.o.co_mentions || []).slice(0, 4).map((c) => ({ name: c.name, slug: c.slug })), cited = (d.o.sources || []).slice(0, 4).map((s) => s.domain);
     return Response.json({ mates, cited }, { headers: { 'Cache-Control': 'public, s-maxage=86400' } });
   } catch { return Response.json({}, { status: 503 }); }
 }

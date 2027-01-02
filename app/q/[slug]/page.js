@@ -1,9 +1,10 @@
 import { notFound } from 'next/navigation';
 import { SITE, profiles, soon } from '../../../lib/genrank';
 import { roster } from '../../../lib/kind.mjs';
-import { isShown } from '../../../lib/tower';
+import { PROOF, firsts, isShown } from '../../../lib/tower';
 import { question } from '../../../lib/question';
 import Call from '../../Call';
+import Origin from '../../Origin';
 
 export const dynamic = 'force-dynamic';
 // 첫 화면에 세우는 질문만 업체 설명까지 읽는다 (호출 한도)
@@ -11,7 +12,7 @@ const read = async (slug) => {
   const d = await question(slug);
   if (!d || !isShown(d.slug)) return d;
   const about = await profiles(d.often.map((e) => e.slug));
-  return { ...d, roster: roster(d.often, about) };
+  return { ...d, roster: roster(d.often, about), proof: d.slug === PROOF.slug ? await firsts().catch(() => null) : null };
 };
 const load = async (params) => soon(read(decodeURIComponent((await params).slug)));
 const KIND = { place: '예약할 수 있는 곳', maker: '진료하는 곳이 아님', unknown: '확인 안 됨' };
@@ -31,7 +32,7 @@ export default async function Question({ params }) {
   if (!d) notFound();
   const src = `${SITE}/q/${encodeURIComponent(d.slug)}`;
   const brand = (e) => <a href={`/b/${encodeURIComponent(e.slug)}`}>{e.name}</a>;
-  const ext = (kind, slug, name) => <a className="src" href={`${SITE}/${kind}/${encodeURIComponent(slug)}`} aria-label={`GenRank 원본: ${name}`}>GenRank 원본</a>;
+  const ext = (kind, slug, name) => <Origin kind={kind} slug={slug} name={name} />;
   const kinds = Object.fromEntries((d.roster?.names || []).map((n) => [n.slug, n]));
   const places = d.often.filter((e) => !kinds[e.slug] || kinds[e.slug].kind === 'place').map((e) => ({ slug: e.slug, name: e.name, said: `이 질문의 답 ${e.trials}건 중 ${e.mentions}건`, site: kinds[e.slug]?.site || '' }));
   const week = `측정 주 ${d.week}${d.version ? ` · 방법론 ${d.version}` : ''}`;
@@ -41,6 +42,14 @@ export default async function Question({ params }) {
       <p className="meta">{week} · <a href={src}>GenRank.com 원본과 AI 답변 전문</a></p>
       {d.roster && <p className="lead">자주 나온 {d.roster.names.length}곳 중 예약할 수 있는 곳은 <b>{d.roster.left}곳</b>입니다.</p>}
       <p><a className="cta" href={d.roster ? `/?q=${encodeURIComponent(d.slug)}` : `/?c=${encodeURIComponent(d.key)}`}>{d.roster ? '전화하기 전에 골라 보기' : '이 진료의 이름 골라 보기'}</a> <a href={`/c/${encodeURIComponent(d.key)}`}>구역 기록</a></p>
+      {d.proof && <section id="fact">
+        <h2>「치과」를 물었는데, AI가 맨 처음 댄 이름</h2>
+        <p className="lead">{d.proof.weeks.length}주 동안의 답 {d.proof.total}건 중 병원을 맨 처음 댄 답은 <b>{d.proof.place}건</b>, 회사나 제품을 맨 처음 댄 답은 {d.proof.maker}건입니다.{d.proof.unknown > 0 && ` ${d.proof.unknown}건은 설명으로 가릴 수 없었습니다.`}</p>
+        {d.proof.odd && <p>{d.proof.odd.ai}의 {d.proof.odd.week} 답에는 이름이 {d.proof.odd.all}개 나오는데, 그중 {d.proof.odd.blank.length}개({d.proof.odd.blank.join(', ')})에는 <b>AI 스스로 정보가 없거나 확인하기 어렵다고 적었습니다.</b> <Origin kind="q" slug={d.slug}>GenRank에서 답 전문 보기</Origin></p>}
+        <div className="wide"><table><thead><tr><th>AI</th>{d.proof.weeks.map((w) => <th key={w}>{w.slice(5).replace('-', '.')}</th>)}</tr></thead>
+          <tbody>{[...new Set(d.proof.rows.map((r) => r.ai))].map((ai) => <tr key={ai}><th>{ai}</th>{d.proof.weeks.map((w) => { const r = d.proof.rows.find((x) => x.ai === ai && x.week === w); return <td key={w}>{r ? <><Origin kind="e" slug={r.first.slug}>{r.first.name}</Origin><small className={r.kind}>{{ place: '병원', maker: '회사·제품', unknown: '모름' }[r.kind]}</small></> : '이름 없음'}</td>; })}</tr>)}</tbody></table></div>
+        <p className="meta">「치과 브랜드」는 제품 상표로도 읽히므로 AI가 틀렸다는 뜻은 아닙니다. 예약할 곳을 찾는 데는 맞지 않는다는 뜻입니다. 구분은 GenRank 업체 설명만 보고 합니다(<a href="/rules">구분하는 법</a>).</p>
+      </section>}
       <h2>4주 동안 자주 나온 곳</h2>
       {d.often.length ? <table><tbody>{d.often.map((e, i) => <tr key={e.slug}><th><span className="lot">{d.roster && <img className={kinds[e.slug]?.kind} src={`/stage/bend/b${i % 10}.webp?v=2`} width="44" height="56" alt="" />}{brand(e)}</span></th><td>{e.trials}번 중 {e.mentions}번{kinds[e.slug] && <small className={kinds[e.slug].kind}>{KIND[kinds[e.slug].kind]}</small>}</td><td>{ext('e', e.slug, e.name)}</td></tr>)}</tbody></table>
         : <p>4주 동안 이름이 나온 곳이 없습니다.</p>}

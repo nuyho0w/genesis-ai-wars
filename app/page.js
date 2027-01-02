@@ -1,7 +1,7 @@
 import { CATEGORY, graph, matrix, profiles, questions, soon, zones } from '../lib/genrank';
 import { reach, spread } from '../lib/facts.mjs';
 import { roster } from '../lib/kind.mjs';
-import { ask, choices, mine, mixed, survey } from '../lib/tower';
+import { ask, choices, firsts, mine, mixed, survey } from '../lib/tower';
 import { buildMap } from '../lib/map.mjs';
 import { clean, daily } from '../lib/mine.mjs';
 import { allow, visitor } from '../lib/limit.mjs';
@@ -56,9 +56,10 @@ export default async function Page({ searchParams }) {
     from: g.window?.from_week, to: g.window?.to_week,
   };
   // 질문 네 개를 합친 사실. 아직 저장된 응답이 없으면 뒤에서 읽어 두고 다음 방문 때 보인다
-  const poll = category === CATEGORY ? survey().catch(() => null) : null;
+  const poll = category === CATEGORY && !own ? Promise.all([survey().catch(() => null), firsts().catch(() => null)]) : null;
   after(() => poll);
-  const news = spread(poll && await Promise.race([poll, new Promise((done) => setTimeout(done, 1500))]), info.name);
+  const [rows, proof] = (poll && await Promise.race([poll, new Promise((done) => setTimeout(done, 1500))])) || [];
+  const news = spread(rows, info.name);
   const quiz = own ? own.known && { ...roster(own.often, own.about), slug: day ? `day-${today}` : 'mine', day: !!day, mine: day ? '' : names.join('|'), own: true, text: day ? '오늘의 문제' : '', week: info.to } : asked?.often.length ? { ...roster(asked.often, about), slug: asked.slug, text: asked.text, week: asked.week } : null;
   // 전화할 수 있는 곳에는 AI가 답하며 인용한 출처까지 붙인다
   const { nodes, byDomain } = buildMap(g);
@@ -66,5 +67,5 @@ export default async function Page({ searchParams }) {
     const id = nodes.find((n) => n.slug === v.slug)?.id;
     return { slug: v.slug, name: v.name, text: v.text, site: v.site, said: `${own ? '4주 동안 AI' : '이 질문의'} 답 ${v.trials}건 중 ${v.mentions}건`, cited: Object.keys(byDomain).filter((x) => byDomain[x].has(id)) };
   });
-  return <Game key={`${category}/${quiz?.slug}/${quiz?.mine || ''}/${quiz?.slug}`} lost={own && !own.known ? names : null} news={news} seen={reach(m)} quiz={quiz} choices={[...open, ...mixed(category)]} places={places} info={info} zones={list.map((z) => ({ key: z.key, name_ko: z.name_ko }))} />;
+  return <Game key={`${category}/${quiz?.slug}/${quiz?.mine || ''}/${quiz?.slug}`} lost={own && !own.known ? names : null} news={news} proof={proof ? { total: proof.total, place: proof.place, slug: proof.slug, text: proof.text } : null} seen={reach(m)} quiz={quiz} choices={[...open, ...mixed(category)]} places={places} info={info} zones={list.map((z) => ({ key: z.key, name_ko: z.name_ko }))} />;
 }

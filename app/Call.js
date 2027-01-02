@@ -1,9 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Origin, { origin } from './Origin';
 import { mapUrl, useShortlist } from './Shortlist';
 import { keep } from '../lib/ics.mjs';
 
-const SITE = 'https://www.genrank.com/ko-kr';
 const ASK = ['전체 비용이 어느 범위인지', '추가 비용이 생기는 경우', '진료를 맡는 의사가 누구인지', '가장 빠른 예약 날짜'];
 const SHOW = 3; // 처음에 펼쳐 둘 곳
 
@@ -18,7 +18,7 @@ export default function Call({ places, seen = {}, steps, week, title = '전화 �
   if (!places.length) return null;
   const order = [...places].sort((a, b) => (b.slug === first) - (a.slug === first)).slice(0, SHOW); // 메모에는 먼저 걸 곳부터 세 곳만 적는다
   const cited = (p) => p.cited?.length > 0 && `AI가 답하며 인용한 곳: ${p.cited.slice(0, 2).join(', ')}${p.cited.length > 2 ? ` 외 ${p.cited.length - 2}곳` : ''}`;
-  const memo = () => `${order.map((p, i) => [`${i + 1}. ${p.name}`, p.text, cited(p), `전화번호와 위치 ${mapUrl(p.name)}`, p.site && `공식 사이트 ${p.site}`, `근거 ${SITE}/e/${encodeURIComponent(p.slug)}`].filter(Boolean).join('\n')).join('\n\n')}\n\n전화로 물을 것\n${asks.map((i) => `- ${ASK[i]}`).join('\n')}\n\n출처: GenRank.com (측정 주 ${week})`;
+  const memo = () => `${order.map((p, i) => [`${i + 1}. ${p.name}`, p.text, cited(p), `전화번호와 위치 ${mapUrl(p.name)}`, p.site && `공식 사이트 ${p.site}`, `근거 ${origin('e', p.slug)}`].filter(Boolean).join('\n')).join('\n\n')}\n\n전화로 물을 것\n${asks.map((i) => `- ${ASK[i]}`).join('\n')}\n\n출처: GenRank.com (측정 주 ${week})`;
   const send = async () => {
     try { if (navigator.share) await navigator.share({ text: memo() }); else { await navigator.clipboard.writeText(memo()); setNote('복사했습니다. 원하는 곳에 붙여 넣으세요.'); } }
     catch (e) { if (e.name !== 'AbortError') setNote(memo()); }
@@ -39,7 +39,7 @@ export default function Call({ places, seen = {}, steps, week, title = '전화 �
             <h3>{p.name}</h3>
             <button aria-pressed={p.slug === first} aria-label={`${p.slug === first ? '먼저 건다' : '먼저 걸기'}: ${p.name}`} onClick={() => setFirst(p.slug)}>{p.slug === first ? '먼저 건다' : '먼저 걸기'}</button>
             {p.text && <p>{p.text}</p>}
-            <p className="proof"><a {...out(`${SITE}/e/${encodeURIComponent(p.slug)}`)}>{p.said}{seen[p.slug] && `, AI ${seen[p.slug].of}곳 중 ${seen[p.slug].in}곳`}</a>{seen[p.slug] && then(p) != null && then(p) !== seen[p.slug].in && ` (지난번 ${then(p)}곳)`}{cited(p) && <><br />{cited(p)}</>}</p>
+            <p className="proof">{p.said}{seen[p.slug] && `, AI ${seen[p.slug].of}곳 중 ${seen[p.slug].in}곳`} <Origin kind="e" slug={p.slug} name={p.name} />{seen[p.slug] && then(p) != null && then(p) !== seen[p.slug].in && ` (지난번 ${then(p)}곳)`}{cited(p) && <><br />{cited(p)}</>}</p>
             <p className="dial"><a {...out(mapUrl(p.name))}>지도에서 전화번호 보기</a>{p.site && <a {...out(p.site)} rel="noreferrer nofollow">공식 사이트</a>}</p>
           </li>
         ))}</ol>
