@@ -63,7 +63,7 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
   const [before, setBefore] = useState(null);
   const [hp, setHp] = useState(s.hp); // 보이는 체력. 던진 간판이 닿을 때 준다
   const after = useRef(null), fresh = useRef(false); // 예고편이 끝나면 할 일, 처음 온 사람인지
-  const gone = useRef(false), timers = useRef([]), world = useRef(null), ruin = useRef(null);
+  const gone = useRef(false), timers = useRef([]), world = useRef(null), ruin = useRef(null), mug = useRef(null); // mug: 휴대폰에서 체력 아래에 두는 AI 얼굴
   const v = s.names[s.at], how = s.log[s.at], play = state === 'play', quest = play && riddle(v.text, `${v.slug}${round}`, v.name), won = beaten(s);
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
   useEffect(() => { gone.current = false; return () => { gone.current = true; take.current++; timers.current.forEach(clearTimeout); hush(); setMood('street'); }; }, []);
@@ -89,7 +89,7 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
   // 맞힌 이름을 AI에게 되던진다. 회사는 간판이, 병원은 초록 신호가 날아간다
   const strike = (who, t) => {
     const id = take.current; // 예고편을 건너뛰거나 판을 새로 시작하면, 날아가던 간판은 체력을 바꾸지 않는다
-    const foe = world.current.querySelector('.lurk'), sign = world.current.querySelector(`.sign[data-slug="${CSS.escape(who.slug)}"]`);
+    const face = mug.current?.offsetWidth > 0 && mug.current, foe = face || world.current.querySelector('.lurk'), sign = world.current.querySelector(`.sign[data-slug="${CSS.escape(who.slug)}"]`);
     const land = () => {
       if (gone.current || id !== take.current) return;
       beep(beaten(t) ? 'down' : 'hit', t.hurt); navigator.vibrate?.(t.hurt > 1 ? [40, 30, 60] : 30);
@@ -98,8 +98,10 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
     };
     if (calm()) return land();
     const shot = who.kind === 'maker' ? sign.cloneNode(true) : document.createElement('i');
-    shot.classList.add('shot'); shot.setAttribute('aria-hidden', 'true');
-    const at = (el) => [el.offsetLeft + el.offsetWidth / 2, el.offsetTop + el.offsetHeight / 2], [x, y] = at(sign), [fx, fy] = at(foe);
+    shot.classList.add('shot'); shot.classList.remove('blind'); // 아직 가려진 간판을 베끼므로, 그대로 두면 날아가는 것이 보이지 않는다 shot.setAttribute('aria-hidden', 'true');
+    const at = (el) => [el.offsetLeft + el.offsetWidth / 2, el.offsetTop + el.offsetHeight / 2], [x, y] = at(sign);
+    let [fx, fy] = at(foe);
+    if (face) { const w = world.current.getBoundingClientRect(), f = face.getBoundingClientRect(), k = w.width / world.current.offsetWidth; fx = (f.left + f.width / 2 - w.left) / k; fy = (f.top + f.height * 0.5 - w.top) / k; } // 화면에 붙은 얼굴의 자리를 거리 안의 자리로 바꾼다
     if (who.kind !== 'maker') Object.assign(shot.style, { left: `${x - 14}px`, top: `${y - 14}px` });
     world.current.append(shot);
     const up = `translate(${(fx - x) * 0.5}px, ${Math.min(0, fy - y) - 60}px)`;
@@ -257,6 +259,8 @@ export default function Towers({ quiz, zone, area, found, done, onDone, onCall, 
         <button onClick={() => end(true)}>건너뛰고 바로 시작</button>
       </div>}
       {play && <div className="hp" role="img" aria-label={`AI 체력 ${hp}, 처음 ${health(line)}`}><b>AI 체력</b><span>{Array.from({ length: health(line) }, (_, i) => <i key={i} className={i < hp ? 'on' : ''} />)}</span></div>}
+
+      {play && <img className="mug" ref={mug} src="/char/foe.webp" width="720" height="840" alt="" />}
 
       <div className={`chat ${stage}`}>
         <div className="ask">
