@@ -1,18 +1,18 @@
-"""작전판의 동네를 Blender(bpy)로 모델링해 public/district와 lib/district.json에 넣는다.
-사용: python scripts/district.py [--draft] [--ruins | --light]   (numpy, Pillow 필요)
-base: 전기가 나간 동네 전체. lit0~13: 그 건물의 불만 켠 그림(검은 바탕, 화면에서 더한다). ruin0~13: 그 건물이 무너진 자리를 덮는 그림."""
+"""아침 전화 화면의 배경 동네를 Blender(bpy)로 모델링해 public/district와 lib/district.json에 넣는다.
+사용: python scripts/district.py [--draft]   (numpy, Pillow 필요)
+base: 전기가 나간 동네 전체. lit0~13: 그 건물의 불만 켠 그림(검은 바탕, 화면에서 더한다)."""
 import json, math, pathlib, random, sys, tempfile
 import bpy, numpy as np
 from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Matrix, Vector
-from PIL import Image, ImageFilter
-from kit import LOOKS, Kit, Mats, building, car, rgb, tree
+from PIL import Image
+from kit import Kit, Mats, building, car, rgb, tree
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'public' / 'district'; OUT.mkdir(exist_ok=True)
 DRAFT = '--draft' in sys.argv
 TMP = pathlib.Path(tempfile.mkdtemp())
-# 화면 좌표는 작전판 SVG(1000×700)와 같다. 그림은 그보다 넓게 그려 어떤 화면 비율에서도 가장자리가 빈 채 보이지 않는다.
+# 화면 좌표는 app/Town.js의 SVG와 같다. 그림은 그보다 넓게 그려 어떤 화면 비율에서도 가장자리가 빈 채 보이지 않는다.
 VIEW = (-500, -225, 2000, 1060); K = 0.55 if DRAFT else 1.5
 LOTS, R, TALL = 14, 10.0, 8.0
 HAZE = np.array([0.040, 0.062, 0.088])
@@ -59,29 +59,14 @@ for rank, j in enumerate(spots):
     x, y = r * math.cos(a) * 1.06, r * math.sin(a); rot = a - math.pi / 2 + (math.pi if y < 0 else 0); rot = math.atan2(math.sin(rot), math.cos(rot)) * .42
     w, d = rnd.uniform(1.9, 2.35), rnd.uniform(1.65, 1.95); h = 5.4 - 3.3 * (rank / (LOTS - 1)) ** .8
     lots.append(dict(x=x, y=y, rot=rot, w=w, d=d, h=h, style=rank))
-whole, wreck = [], []
 for i, L in enumerate(lots):
     g = glows[i]; lr = random.Random(100 + i); k = Kit(); k.at = Matrix.Translation((L['x'], L['y'], .08)) @ Matrix.Rotation(L['rot'], 4, 'Z')
     L['h'] = building(k, M, lr, L['w'], L['d'], L['h'], (L['style'] * 7 + 1) % 10, lambda: g['room'] if lr.random() < .8 else off, g['shop'], g['board'], g['sign'])
     m = L['h']; k.box(steel, .32, .36, -.5, -.46, m, m + 1.05); k.box(steel, .16, .52, -.49, -.47, m + .82, m + .85); k.box(steel, .2, .48, -.49, -.47, m + .66, m + .69)  # 전화선을 매는 기둥
     for c in (.18, .34, .5): k.box(duct, c - .02, c + .02, -.5, -.46, m + .85, m + .92)
     L['mast'] = k.at @ Vector((.34, -.48, m + .95)); L['roof'] = k.at @ Vector((0, 0, m + .5)); L['foot'] = k.at @ Vector((0, -L['d'] / 2 - .3, 0))
-    town_at = k.at.copy(); k.box(walk, -L['w'] / 2 - .35, L['w'] / 2 + .35, -L['d'] / 2 - .35, L['d'] / 2 + .35, -.08, 0)
-    whole.append(k.build())
-    k = Kit(); k.at = town_at; c, t, b, _ = LOOKS[(L['style'] * 7 + 1) % 10]; W, B = M(c, .9, grime=.5, tile=t), M(b, .85, grime=.5)  # 무너진 모습: 남은 벽, 잔해 더미, 철근, 출입 금지 띠
-    hw, hd = L['w'] / 2, L['d'] / 2; k.box(walk, -hw - .35, hw + .35, -hd - .35, hd + .35, -.08, 0)
-    for s in range(7): x = -hw + s * L['w'] / 7; k.box(W, x, x + L['w'] / 7 + .01, hd - .12, hd, 0, lr.uniform(.25, 1.25) * (1 - s / 11))
-    for s in range(5): y = -hd + s * L['d'] / 5; k.box(W, -hw, -hw + .12, y, y + L['d'] / 5 + .01, 0, lr.uniform(.1, .8))
-    keep = k.at
-    for s in range(420):
-        px, py = lr.gauss(0, hw * .5), lr.gauss(0, hd * .5); hill = .85 * math.exp(-(px / hw) ** 2 * 1.5 - (py / hd) ** 2 * 1.5)
-        q = .025 + .2 * lr.random() ** 3; k.at = keep @ Matrix.Translation((px, py, lr.random() * hill)) @ Matrix.Rotation(lr.uniform(0, 6), 4, Vector((lr.random(), lr.random(), lr.random())).normalized())
-        k.box(lr.choice([W, W, B, duct, M('6b665b', .95, grime=.5)]), -q, q, -q * .7, q * .7, -q * .25, q * .25)
-    k.at = keep
-    for s in range(16): px, py = lr.uniform(-hw, hw) * .7, lr.uniform(-hd, hd) * .7; k.rod(M('7a4f35', .6, .5), (px, py, .2), (px + lr.uniform(-.2, .2), py + lr.uniform(-.2, .2), lr.uniform(.6, 1.1)), .011)
-    for s in range(6): x = -hw - .3 + s * (L['w'] + .6) / 5; k.box(yellow, x - .03, x + .03, -hd - .33, -hd - .27, 0, .42)
-    k.box(yellow, -hw - .3, hw + .3, -hd - .31, -hd - .29, .3, .37)
-    wreck.append(k.build())
+    k.box(walk, -L['w'] / 2 - .35, L['w'] / 2 + .35, -L['d'] / 2 - .35, L['d'] / 2 + .35, -.08, 0)
+    k.build()
 
 # ── 바닥: 저수지, 산책로, 도로, 골목
 bpy.ops.mesh.primitive_plane_add(size=240, location=(0, 0, -.02)); bpy.context.object.data.materials.append(asphalt)
@@ -164,36 +149,12 @@ def save(a, path, alpha=None, q=84):
     im.save(path, quality=q, method=6)
 def edge(h, w, q):  # 네모난 그림의 가장자리를 서서히 지운다
     return np.minimum(1, np.minimum(np.arange(w), np.arange(w)[::-1]) / (w * q[0]))[None] * np.minimum(1, np.minimum(np.arange(h), np.arange(h)[::-1]) / (h * q[1]))[:, None]
-def patch(new, old):  # 눈에 띄게 달라진 곳만 덮는다. 렌더 잡음까지 덮으면 네모난 자국이 남는다
-    d = Image.fromarray((np.clip(np.abs(new - old).max(2), 0, 1) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(5)); m = Image.fromarray((np.clip((np.asarray(d, dtype=np.float32) / 255 - .045) / .05, 0, 1) * 255).astype('uint8')).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(4))
-    return np.asarray(m, dtype=np.float32) / 255 * edge(*new.shape[:2], (.1, .1))
-def show(objs, on):
-    for o in objs: o.hide_render = not on
-for w in wreck: show(w, False)
 BG.inputs[0].default_value = (.045, .082, .14, 1); BG.inputs[1].default_value = .6
 W, H = sc.render.resolution_x, sc.render.resolution_y
 # 안개: 카메라에서 먼 만큼 하늘빛에 잠긴다 (바닥 평면의 거리로 계산)
 ys = (np.arange(H) + .5) / H; tanv = math.tan(cam.angle / 2) * H / W; ang = PITCH - np.arctan((1 - 2 * ys) * tanv); dist = co.location.z / np.maximum(.02, np.sin(ang))
 fog = np.clip(1 - np.exp(-np.maximum(0, dist - DIST - 4) / 42), 0, .97)[:, None, None]
-CAM = dict(at=[round(v, 4) for v in co.location], pitch=PITCH, tan=math.tan(cam.angle / 2), tall=TALL)
-if '--light' in sys.argv:
-    # 실시간 조명의 재료: 그늘이 섞인 바탕색 한 장과, 법선 x, 법선 y, 높이를 위아래로 쌓은 흑백 한 장
-    size = (1500, round(1500 * H / W)); shrink = lambda a: np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('uint8')).resize(size, Image.LANCZOS))
-    for m in bpy.data.materials:
-        if m.node_tree and 'Principled BSDF' in m.node_tree.nodes: m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 0
-    moon.hide_render = fill.hide_render = True
-    for o in spots_on: o.hide_render = True
-    BG.inputs[0].default_value = (1, 1, 1, 1); BG.inputs[1].default_value = 1; sc.cycles.max_bounces = 0; Image.fromarray(shrink(np.clip(render('albedo', 32), 0, 1) ** (1 / 2.2))).save(OUT / 'albedo.webp', quality=80, method=6)
-    g = bpy.data.materials.new('g'); g.use_nodes = True; nt = g.node_tree; nt.nodes.clear(); geo = nt.nodes.new('ShaderNodeNewGeometry'); n, p = [nt.nodes.new('ShaderNodeSeparateXYZ') for _ in range(2)]; mix = nt.nodes.new('ShaderNodeCombineXYZ'); em = nt.nodes.new('ShaderNodeEmission'); o = nt.nodes.new('ShaderNodeOutputMaterial'); L = nt.links.new
-    L(geo.outputs['Normal'], n.inputs[0]); L(geo.outputs['Position'], p.inputs[0])
-    for i, (src, mul, add) in enumerate(((n.outputs[0], .5, .5), (n.outputs[1], .5, .5), (p.outputs[2], 1 / TALL, 0))): a = nt.nodes.new('ShaderNodeMath'); a.operation = 'MULTIPLY_ADD'; L(src, a.inputs[0]); a.inputs[1].default_value, a.inputs[2].default_value = mul, add; L(a.outputs[0], mix.inputs[i])
-    L(mix.outputs[0], em.inputs[0]); L(em.outputs[0], o.inputs[0]); sc.view_layers[0].material_override = g; BG.inputs[1].default_value = 0; sc.cycles.use_denoising = False; a = shrink(render('shape', 12)); Image.fromarray(np.concatenate([a[..., i] for i in range(3)])).save(OUT / 'shape.webp', quality=88, method=6)
-    file = ROOT / 'lib' / 'district.json'; d = json.loads(file.read_text()); d['cam'] = CAM
-    for a, l in zip(d['lots'], lots): a['top'] = [round(v, 3) for v in l['mast']]
-    file.write_text(json.dumps(d)); sys.exit()
-RUINS = '--ruins' in sys.argv  # 무너진 자리만 다시 그린다
-if RUINS: shown = np.asarray(Image.open(OUT / 'base.webp').convert('RGB'), dtype=np.float32) / 255
-else: base = bloom(render('base', 48) * (1 - fog) + HAZE * fog); shown = tone(base); save(shown, OUT / 'base.webp', q=86)
+base = bloom(render('base', 48) * (1 - fog) + HAZE * fog); save(tone(base), OUT / 'base.webp', q=86)
 if '--peek' in sys.argv: sys.exit()
 
 def px(v): p = world_to_camera_view(sc, co, Vector(v)); return VIEW[0] + p.x * VIEW[2], VIEW[1] + (1 - p.y) * VIEW[3]
@@ -206,26 +167,6 @@ def frame(x0, y0, x1, y1):  # SVG 좌표 상자를 픽셀에 맞춘 렌더 범�
     return [round(a[0] * W) / W, round(a[1] * W) / W, round(a[2] * H) / H, round(a[3] * H) / H]
 def back(b): return [VIEW[0] + b[0] * VIEW[2], VIEW[1] + (1 - b[3]) * VIEW[3], (b[1] - b[0]) * VIEW[2], (b[3] - b[2]) * VIEW[3]]
 def part(a, b): return a[round((1 - b[3]) * H):round((1 - b[3]) * H) + round((b[3] - b[2]) * H), round(b[0] * W):round(b[0] * W) + round((b[1] - b[0]) * W)]
-def ruin(ids, name):
-    xs, w = [info[i][k][0] for i in ids for k in ('foot', 'roof')], max(info[i]['w'] for i in ids); b = frame(min(xs) - w * 1.35, min(info[i]['roof'][1] for i in ids) - w * .6, max(xs) + w * 1.35, max(info[i]['foot'][1] for i in ids) + w * .6)
-    for i in ids: show(whole[i], False); show(wreck[i], True)
-    r = render('ruin', 36, b); f = part(np.broadcast_to(fog, (H, W, 1)), b); r = tone(r * (1 - f) + HAZE * f); save(r, OUT / f'{name}.webp', patch(r, part(shown, b)), 80)
-    for i in ids: show(wreck[i], False); show(whole[i], True)
-    return back(b)
-# 앞 건물에 가려 있던 뒤 건물까지 함께 무너지면 두 채를 한 그림으로 덮어야 조각이 남지 않는다
-# shortcut: 세 채가 잇달아 무너지면 뒤 건물 조각이 조금 남는다. 그런 구역이 생기면 세 채 묶음을 더한다
-span = lambda n: (min(n['foot'][0], n['roof'][0]) - n['w'] * .62, max(n['foot'][0], n['roof'][0]) + n['w'] * .62, n['roof'][1] - n['w'] * .2, n['foot'][1])
-pairs = []
-for i, n in enumerate(info): n['ruin'] = ruin([i], f'ruin{i}')
-for i in range(LOTS):
-    for j in range(i):
-        a, b = span(info[i]), span(info[j])
-        if a[0] < b[1] and b[0] < a[1] and a[2] < b[3] and b[2] < a[3]: pairs.append(dict(of=[j, i], box=ruin([j, i], f'pair{j}-{i}')))
-if RUINS:
-    file = ROOT / 'lib' / 'district.json'; d = json.loads(file.read_text())
-    for a, n in zip(d['lots'], info): a['ruin'] = [round(x, 1) for x in n['ruin']]
-    d['pairs'] = [dict(of=p['of'], box=[round(x, 1) for x in p['box']]) for p in pairs]
-    file.write_text(json.dumps(d)); sys.exit()
 # 불빛: 다른 빛을 모두 끄고 그 건물만 켠다. 길과 물에 번진 빛까지 그대로 담긴다
 moon.hide_render = fill.hide_render = True; BG.inputs[1].default_value = 0
 for o in spots_on: o.hide_render = True
@@ -236,6 +177,5 @@ for i, n in enumerate(info):
     power(i, 1); down = n['foot'][1] < 300; b = frame(n['foot'][0] - n['w'] * 1.9, n['roof'][1] - n['w'] * .5, n['foot'][0] + n['w'] * 1.9, n['foot'][1] + n['w'] * (2.6 if down else 1.0))
     r = bloom(render('lit', 48, b)); power(i, 0); f = part(np.broadcast_to(fog, (H, W, 1)), b); under = part(base, b); a = np.clip((tone(under + r * (1 - f)) - tone(under)) / np.maximum(.02, 1 - tone(under)), 0, 1)  # screen 합성에서 정확히 되살아나는 값
     save(a * edge(*a.shape[:2], (.16, .1))[..., None], OUT / f'lit{i}.webp', q=80); n['lit'] = back(b)
-short = lambda v: [round(x, 1) for x in v] if isinstance(v, (list, tuple)) else round(v, 1)
-(ROOT / 'lib' / 'district.json').write_text(json.dumps(dict(view=list(VIEW), cam=CAM, lots=[{**{k: short(v) for k, v in n.items()}, 'top': [round(v, 3) for v in l['mast']]} for n, l in zip(info, lots)], pairs=[dict(of=p['of'], box=short(p['box'])) for p in pairs])))
+(ROOT / 'lib' / 'district.json').write_text(json.dumps(dict(view=list(VIEW), lots=[dict(lit=[round(v, 1) for v in n['lit']]) for n in info])))
 print('끝', sum(f.stat().st_size for f in OUT.glob('*.webp')) // 1024, 'KB')

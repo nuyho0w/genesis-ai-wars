@@ -17,7 +17,7 @@ export default function Layout({ children }) {
       <body>
         <header><a href="/"><img src="/logo/genesis.webp" width="170" height="90" alt="GENESIS: AI WARS" /></a><a href="/rules">규칙</a></header>
         <main>{children}</main>
-        <footer>출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> (<a href="https://www.genrank.com/methodology">계산 방법</a>). AI 답변에 나온 기록이며 품질·진료 평가가 아닙니다. 지켰는지 끊겼는지는 게임의 결과이고 GenRank의 평가가 아닙니다.</footer>
+        <footer>출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> (<a href="https://www.genrank.com/methodology">계산 방법</a>). AI 답변에 나온 기록이며 품질·진료 평가가 아닙니다. 병원인지 아닌지는 업체 설명을 게임 규칙으로 나눈 것이고 GenRank의 평가가 아닙니다.</footer>
       </body>
     </html>
   );

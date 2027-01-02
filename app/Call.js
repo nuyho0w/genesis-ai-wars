@@ -7,7 +7,7 @@ const SITE = 'https://www.genrank.com/ko-kr';
 const ASK = ['전체 비용이 어느 범위인지', '추가 비용이 생기는 경우', '진료를 맡는 의사가 누구인지', '가장 빠른 예약 날짜'];
 
 // 결과 다음에 할 일: 두 곳을 나란히 보고, 물을 것을 골라 전화 일정으로 저장한다.
-export default function Call({ places, seen = {}, notes, steps, week, title = '전화하기 전에 두 곳 비교', children }) {
+export default function Call({ places, seen = {}, steps, week, title = '전화하기 전에 두 곳 비교', children }) {
   const [saved] = useShortlist();
   const [pair, setPair] = useState([0, Math.min(1, places.length - 1)]);
   const [first, setFirst] = useState(places[0]?.slug);
@@ -19,8 +19,8 @@ export default function Call({ places, seen = {}, notes, steps, week, title = '�
   // 세 곳까지는 한눈에 놓고, 더 많으면 둘을 고른다. 먼저 걸 곳이 맨 앞이다
   const many = places.length > 3, shown = many ? [...new Set(pair)].map((i) => places[i]).filter(Boolean) : places;
   const two = [shown.find((p) => p.slug === first), ...shown.filter((p) => p.slug !== first)].filter(Boolean);
-  const about = (p) => { const n = notes?.[p.slug]; return n && [n.text, n.cited?.length && `AI가 답하며 인용한 곳: ${n.cited.slice(0, 3).join(', ')}${n.cited.length > 3 ? ` 외 ${n.cited.length - 3}곳` : ''}`].filter(Boolean); };
-  const memo = () => `${two.map((p) => `${p.name}${(about(p) || []).map((t) => `\n${t}`).join('')}\n지도 ${mapUrl(p.name)}${p.site ? `\n공식 사이트 ${p.site}` : ''}\n근거 ${SITE}/e/${encodeURIComponent(p.slug)}`).join('\n\n')}\n\n전화로 물을 것\n${asks.map((i) => `- ${ASK[i]}`).join('\n')}\n\n출처: GenRank.com (측정 주 ${week})`;
+  const about = (p) => [p.text, p.cited?.length && `AI가 답하며 인용한 곳: ${p.cited.slice(0, 3).join(', ')}${p.cited.length > 3 ? ` 외 ${p.cited.length - 3}곳` : ''}`].filter(Boolean);
+  const memo = () => `${two.map((p) => `${p.name}${about(p).map((t) => `\n${t}`).join('')}\n지도 ${mapUrl(p.name)}${p.site ? `\n공식 사이트 ${p.site}` : ''}\n근거 ${SITE}/e/${encodeURIComponent(p.slug)}`).join('\n\n')}\n\n전화로 물을 것\n${asks.map((i) => `- ${ASK[i]}`).join('\n')}\n\n출처: GenRank.com (측정 주 ${week})`;
   const send = async () => {
     try { if (navigator.share) await navigator.share({ text: memo() }); else { await navigator.clipboard.writeText(memo()); setNote('복사했습니다. 원하는 곳에 붙여 넣으세요.'); } }
     catch (e) { if (e.name !== 'AbortError') setNote(memo()); }
@@ -53,8 +53,7 @@ export default function Call({ places, seen = {}, notes, steps, week, title = '�
           {row('공식 사이트', (p) => (p.site ? <a href={p.site} target="_blank" rel="noreferrer nofollow">열기</a> : '등록 없음'))}
         </tbody>
       </table>
-      {/* 밤에 조사한 곳만 채워진다 */}
-      {notes && <div className="found"><h3>밤에 조사한 기록</h3>{two.map((p) => <p key={p.slug}><b>{p.name}</b>{about(p)?.length ? about(p).map((t) => <span key={t}>{t}</span>) : <i>{about(p) ? 'GenRank에 기록이 없습니다.' : '조사하지 않았습니다. 밤에 조사하면 채워집니다.'}</i>}</p>)}</div>}
+      {two.some((p) => p.text) && <div className="found"><h3>어떤 곳인가</h3>{two.map((p) => <p key={p.slug}><b>{p.name}</b>{about(p).map((t) => <span key={t}>{t}</span>)}</p>)}</div>}
       </div>
       <div className="leaf">
       <fieldset>

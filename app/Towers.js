@@ -1,35 +1,47 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { Shape } from './Icon';
 import Ruin from './Ruin';
 import Steps from './Steps';
-import { beep } from './sound';
-import { josa } from '../lib/facts.mjs';
+import { beep, hush, say, setMood } from './sound';
+import { SAY } from '../lib/lines.mjs';
+import { RULE, begin, judge, kept, look, next, over, right, wasted } from '../lib/sift.mjs';
 import { halves, lettering, skyline } from '../lib/skyline.mjs';
 import STAGE from '../lib/stage.json';
 
 const SITE = 'https://www.genrank.com/ko-kr';
 export const SEEN = 'genesis-towers';
-const PRESS = 0.17; // 단추 한 번에 쌓이는 흔들림. 1이 되면 다 흔든 것이다
+const RING = 1100; // 전화를 걸고 받기까지(밀리초)
 // 가로 화면과 세로 화면은 카메라가 달라 그림과 자리가 다르다. 둘 다 적어 두고 game.css에서 화면 폭에 따라 고른다
 const art = (stage, name) => `url(/stage/${stage}/${name}.webp?v=2)`;
 const both = (key, pc, phone) => ({ [`--${key}-pc`]: pc, [`--${key}-ph`]: phone });
 const box = (key, pc, phone) => Object.assign({}, ...['x', 'y', 'w', 'h'].map((k, i) => both(key + k, `${+(pc[i] * 100).toFixed(2)}%`, `${+(phone[i] * 100).toFixed(2)}%`)));
 const PHONE = STAGE.tall;
-const brief = (name) => (name.length > 24 ? name.replace(/\s*\([^)]*\)$/, '') : name); // 간판에서만 끝의 괄호를 뺀다. 온전한 이름은 근거 목록에 있다
-
+const brief = (name) => (name.length > 24 ? name.replace(/\s*\([^)]*\)$/, '') : name); // 간판에서만 끝의 괄호를 뺀다. 온전한 이름은 아래 창에 있다
 // 두 줄로 선 거리에서는 뒷줄 팻말을 올려 앞줄과 겹치지 않게 한다
 const back = (lot, all) => (all.filter((l) => l.deep > lot.deep).length < 5 ? '46px' : '0px');
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const source = (v) => <a href={`${SITE}/e/${encodeURIComponent(v.slug)}`} target="_blank" rel="noreferrer">GenRank 원본</a>;
+const TOLD = {
+  kept: ['맞다! 예약되는 병원', 'good'], cut: ['잘 걸렀다!', 'good'], wasted: ['헛전화!', 'bad'], lost: ['아깝다! 병원이었다', 'bad'], open: ['알 수 없는 곳', ''],
+};
 
-// AI가 부른 이름 열 개를 건물로 세우고, 흔들면 예약할 수 없는 곳이 무너진다. 단추를 거듭 누르거나, 거리를 잡고 끌거나, 휴대폰을 흔든다.
-export default function Towers({ quiz, zone, area, done, onDone, onNext, onAsk, nextLabel, news, onSkip }) {
-  const { names, left, fell, unsure, said, saidLeft, week, slug, text } = quiz;
-  const [state, setState] = useState(done ? 'done' : 'stand');
-  const [count, setCount] = useState(done ? left : names.length);
-  const [power, setPower] = useState(done ? 1 : 0);
+// AI가 댄 이름을 하나씩 보고 전화할지 거를지 고른다. 병원이 아닌 이름의 건물은 답하고 나면 무너진다.
+export default function Towers({ quiz, zone, area, found, done, onDone, onCall, onAsk, news }) {
+  const { names, left, fell, unsure, week, slug, text } = quiz;
+  const { stage, sky, lots } = skyline(names, area), here3d = STAGE[stage];
+  const line = lots.flatMap((l) => (l.v ? [l.v] : [])); // 왼쪽 건물부터 차례로 묻는다
+  const [s, setS] = useState(() => begin(line));
+  const [state, setState] = useState(done ? 'done' : 'stand'); // stand 첫 화면 → play 고르는 중 → done 결과
+  const [dial, setDial] = useState(false); // 전화가 울리는 동안
+  const [down, setDown] = useState([]); // 무너진 이름
+  const [peek, setPeek] = useState(null); // 결과에서 팻말을 눌러 들여다보는 이름
+  const [auto, setAuto] = useState(done);
   const [before, setBefore] = useState(null);
-  const [peek, setPeek] = useState(null); // 팻말을 눌러 들여다보는 이름
-  const force = useRef({ power: 0, down: 0, side: 1, at: 0, drag: null, over: false }), timers = useRef([]), world = useRef(null), ruin = useRef(null);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const timers = useRef([]), world = useRef(null), ruin = useRef(null);
+  const v = s.names[s.at], how = s.log[s.at], play = state === 'play';
+  const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
+  useEffect(() => () => { timers.current.forEach(clearTimeout); hush(); setMood('street'); }, []);
   useEffect(() => { // 마우스를 따라 먼 것은 많이, 가까운 것은 적게 어긋난다
     if (!matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) return;
     const move = (e) => world.current?.style.setProperty('--look', (0.5 - e.clientX / innerWidth).toFixed(3));
@@ -37,133 +49,150 @@ export default function Towers({ quiz, zone, area, done, onDone, onNext, onAsk, 
     return () => removeEventListener('pointermove', move);
   }, []);
 
-  const finish = () => {
-    setCount(left); setState('done'); onDone();
-    timers.current.push(setTimeout(() => document.querySelector('.verdict')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60)); // 낮은 화면에서는 다음 단추가 아래에 가린다
+  // AI가 지금 하는 말
+  const talk = state === 'done' ? (fell ? SAY.mixed() : SAY.clean()) : !play ? SAY.hello(names.length) : dial ? SAY.dial() : how ? SAY[how]() : SAY.offer(v.mentions >= v.trials / 2 ? v.mentions : 0);
+  useEffect(() => { if (state !== 'stand') say(talk.voice || talk.text, 'foe'); }, [talk.text, s.at]);
+  useEffect(() => { setMood(play && wasted(s) === RULE.wasted - 1 ? 'tense' : state === 'done' ? 'dawn' : 'street'); }, [state, s]);
+
+  const fall = (who) => {
+    setDown((list) => [...list, who.slug]);
+    beep('crash'); navigator.vibrate?.(60);
+    const el = world.current.querySelector(`.lot[data-slug="${CSS.escape(who.slug)}"]`);
+    if (!calm()) ruin.current.fall({ x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop + el.offsetHeight, w: el.offsetWidth * 0.72, h: el.offsetHeight, art: getComputedStyle(el).getPropertyValue('--art').slice(4, -1).replace(/"/g, '') });
+  };
+  const quake = () => !calm() && world.current.animate([0, 2.4, -1.8, 0.8, 0].map((x) => ({ transform: `skewX(${x}deg)` })), { duration: 420, easing: 'ease-out' });
+  const answer = (call) => {
+    if (!play || dial || how) return;
+    const t = judge(s, call), told = t.log[s.at];
+    const settle = () => {
+      setDial(false); setS(t);
+      beep(told === 'kept' ? 'pickup' : told === 'cut' ? 'right' : told === 'wasted' ? 'busy' : 'wrong', t.streak);
+      if (v.kind === 'maker') { quake(); later(() => fall(v), told === 'wasted' ? 260 : 60); } else if (told === 'lost') { quake(); beep('rumble'); }
+    };
+    if (!call) return settle();
+    setDial(true); hush(); beep('ring'); later(settle, calm() ? 300 : RING);
+  };
+  const finish = (list, own) => {
+    setAuto(!own); setState('done'); setPeek(null); beep(list.length ? 'win' : 'fail');
+    onDone(list.map((x) => x.slug));
     try { // 지난 방문 때 본 값과 비교한다. 이 브라우저에만 남는다.
       const all = JSON.parse(localStorage.getItem(SEEN)) || {};
       if (all[slug] && all[slug].week !== week) setBefore(all[slug]);
       localStorage.setItem(SEEN, JSON.stringify({ ...all, [slug]: { week, left } }));
     } catch {}
   };
-  const { stage, sky, lots } = skyline(names, area), here3d = STAGE[stage], standing = lots.flatMap((l) => (l.v ? [l.v] : []));
-  // 적게 나온 이름부터 무너지고, 가장 많이 나온 이름이 마지막까지 버틴다
-  const weak = lots.filter((l) => l.v?.kind === 'maker').sort((a, b) => a.v.mentions - b.v.mentions).map((l) => l.pc.i);
-  const fall = (i) => {
-    const el = world.current.querySelector(`.lot[data-lot="${i}"]`);
-    world.current.querySelectorAll(`[data-lot="${i}"]`).forEach((e) => e.classList.add('hit'));
-    beep('crash'); navigator.vibrate?.(60); setCount((n) => n - 1);
-    ruin.current.fall({ x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop + el.offsetHeight, w: el.offsetWidth * 0.72, h: el.offsetHeight, art: getComputedStyle(el).getPropertyValue('--art').slice(4, -1).replace(/"/g, '') });
+  const go = () => { if (over(s)) finish(kept(s), true); else { beep('click'); setS(next(s)); } };
+  const start = () => { beep('start'); setS(begin(line)); setDown([]); setAuto(false); setState('play'); };
+  const sift = () => { // 게임 없이 걸러 보기: 병원이 아닌 이름이 차례로 무너진다
+    const out = line.filter((x) => x.kind === 'maker');
+    setState('sift'); beep('rumble');
+    out.forEach((x, i) => later(() => fall(x), 200 + i * 170));
+    later(() => finish(line.filter((x) => x.kind === 'place'), false), 900 + out.length * 170);
   };
-  const shake = (amount) => {
-    const f = force.current;
-    if (f.over || state === 'done' || unsure > names.length / 2) return;
-    if (!f.power) { setState('shake'); }
-    f.power = Math.min(1, f.power + amount); setPower(f.power);
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!calm) {
-      f.side = -f.side;
-      const lean = f.side * Math.min(4.5, 1.2 + amount * 16);
-      world.current.animate([0, lean, -lean * 0.7, lean * 0.35, 0].map((x) => ({ transform: `skewX(${x}deg)` })), { duration: 520, easing: 'ease-out', composite: 'add' });
-      if (performance.now() - f.at > 140) { beep('rumble'); f.at = performance.now(); }
-      while (f.down < Math.floor(f.power * weak.length + 1e-6)) fall(weak[f.down++]);
-    }
-    if (f.power < 1) return;
-    f.over = true;
-    timers.current.push(setTimeout(() => { finish(); beep(left ? 'win' : 'fail'); }, calm ? 0 : 1100));
-  };
-  const jolt = useRef(shake); jolt.current = shake;
-  const motion = useRef(null);
-  const listen = () => { // 휴대폰을 흔드는 세기. 가만히 들고 있을 때의 떨림은 세지 않는다
-    let last = 0;
-    removeEventListener('devicemotion', motion.current);
-    motion.current = (e) => {
-      const a = e.acceleration, g = Math.hypot(a?.x || 0, a?.y || 0, a?.z || 0);
-      if (g > 9 && e.timeStamp - last > 90) { last = e.timeStamp; jolt.current(Math.min(0.07, g / 300)); }
-    };
-    addEventListener('devicemotion', motion.current);
-  };
+  const open = () => { beep('look'); setS(look(s)); };
+
   useEffect(() => {
-    listen();
-    return () => removeEventListener('devicemotion', motion.current);
-  }, []);
-  const press = () => {
-    shake(PRESS);
-    if (!force.current.asked) { // 아이폰은 단추를 누를 때 허락을 묻는다
-      force.current.asked = true;
-      globalThis.DeviceMotionEvent?.requestPermission?.().then((ok) => ok === 'granted' && listen()).catch(() => {});
-    }
-  };
-  const drag = { // 거리를 잡고 좌우로 끌면 끈 만큼 흔들린다
-    onPointerDown: (e) => { if (state !== 'done') force.current.drag = { x: e.clientX, far: 0 }; },
-    onPointerMove: (e) => { const d = force.current.drag; if (!d) return; d.far += Math.abs(e.clientX - d.x); d.x = e.clientX; if (d.far > 70) { d.far = 0; shake(0.05); } },
-    onPointerUp: () => { force.current.drag = null; }, onPointerLeave: () => { force.current.drag = null; }, onPointerCancel: () => { force.current.drag = null; },
-  };
+    const onKey = (e) => {
+      if (!play || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.code === 'ArrowLeft') answer(true);
+      if (e.code === 'ArrowRight') answer(false);
+      if (e.code === 'ArrowUp') open();
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  });
+  const desk = useRef(null);
+  useEffect(() => { if (play || state === 'done') desk.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [state, s, dial]); // 낮은 화면에서는 단추가 아래에 가린다
+
+  const out = !auto && wasted(s) >= RULE.wasted; // 헛전화 세 통으로 끝난 판
+  const lost = play && wasted(s), total = found.length, full = total >= RULE.goal;
+  const mark = (x) => `${x.kind}${down.includes(x.slug) || (state === 'done' && x.kind === 'maker') ? ' hit' : ''}${play && v === x ? ' now' : ''}${play && s.log[s.names.indexOf(x)] ? ' told' : ''}`;
   return (
-    <section className={`towers ${state} sky-${sky}`} aria-label="AI가 부른 이름 열 곳">
-      <div className="stage" {...drag}>
+    <section className={`towers ${state}${lost ? ` lost${lost}` : ''} sky-${state === 'done' ? 'dawn' : sky}`} aria-label="AI가 부른 이름 열 곳">
+      <div className="stage">
         {/* 카메라 하나로 그린 거리를 먼 것부터 겹친다 (scripts/stage.py) */}
-        <div className="world" ref={world} style={{ ...both('plate', art(stage, 'plate'), art('tall', 'plate')), ...both('bare', art(stage, 'bare'), art('tall', 'bare')), ...both('front', art(stage, 'front'), art('tall', 'front')) }}>
+        <div className="world" ref={world} style={{ ...both('at', `${((lots.find((l) => l.v === v)?.pc.x ?? 0.5) * 100).toFixed(1)}%`, `${((lots.find((l) => l.v === v)?.phone.x ?? 0.5) * 100).toFixed(1)}%`), ...both('plate', art(stage, 'plate'), art('tall', 'plate')), ...both('bare', art(stage, 'bare'), art('tall', 'bare')), ...both('front', art(stage, 'front'), art('tall', 'front')) }}>
           <i className="layer plate" />
           <div className="lurk" style={{ ...both('art', art(stage, 'foe'), art('tall', 'foe')), ...box('b', here3d.foe, PHONE.foe) }}><i /></div>
-          {lots.map(({ v, pc, phone }) => (
-            <i key={`${slug}-w${pc.i}`} data-lot={pc.i} className={`waste${v ? ` ${v.kind}` : ''}`} style={{ ...both('mid', `${(pc.x * 100).toFixed(2)}%`, `${(phone.x * 100).toFixed(2)}%`) }} />
+          {lots.map(({ v: x, pc, phone }) => (
+            <i key={`${slug}-w${pc.i}`} className={`waste${x ? ` ${mark(x)}` : ''}`} style={{ ...both('mid', `${(pc.x * 100).toFixed(2)}%`, `${(phone.x * 100).toFixed(2)}%`) }} />
           ))}
-          {lots.map(({ v, pc, phone }, n) => (
-            <div key={`${slug}-${pc.i}`} data-lot={pc.i} className={`lot ${v ? v.kind : 'empty'}`} style={{ '--n': n, ...both('z', Math.round(40 - pc.deep * 4), Math.round(40 - phone.deep * 4)), ...both('art', art(stage, `b${pc.i}`), art('tall', `b${phone.i}`)), ...box('b', pc.box, phone.box) }}>
+          {lots.map(({ v: x, pc, phone }, n) => (
+            <div key={`${slug}-${pc.i}`} data-slug={x?.slug} className={`lot ${x ? mark(x) : 'empty'}`} style={{ '--n': n, ...both('z', Math.round(40 - pc.deep * 4), Math.round(40 - phone.deep * 4)), ...both('art', art(stage, `b${pc.i}`), art('tall', `b${phone.i}`)), ...box('b', pc.box, phone.box) }}>
               {[0, 1, 2, 3].map((k) => <i key={k} className="slab" style={{ '--k': k }} />)}
             </div>
           ))}
-          {lots.map(({ v, pc, phone }) => {
-            if (!v) return null;
-            const name = brief(v.name), a = lettering(name, pc.sign, here3d.size), b = lettering(name, phone.sign, PHONE.size);
-            return <span key={`${slug}-${v.slug}`} data-lot={pc.i} className={`sign ${v.kind}${a.stack ? ' stack' : ''}`} style={{ ...both('z', Math.round(40 - pc.deep * 4), Math.round(40 - phone.deep * 4)), ...both('ink', pc.tint ? '#fff6e6' : '#1a1610', phone.tint ? '#fff6e6' : '#1a1610'), ...both('size', `${a.size}cqw`, `${b.size}cqw`), ...both('wrap', a.lines > 1 ? 'row-reverse' : 'column', b.lines > 1 ? 'row-reverse' : 'column'), ...box('b', pc.sign, phone.sign) }}>{a.stack ? halves(name).map((half) => <b key={half}>{half}</b>) : name}</span>;
+          {lots.map(({ v: x, pc, phone }) => {
+            if (!x) return null;
+            const name = brief(x.name), a = lettering(name, pc.sign, here3d.size), b = lettering(name, phone.sign, PHONE.size);
+            return <span key={`${slug}-${x.slug}`} className={`sign ${mark(x)}${a.stack ? ' stack' : ''}`} style={{ ...both('z', Math.round(40 - pc.deep * 4), Math.round(40 - phone.deep * 4)), ...both('ink', pc.tint ? '#fff6e6' : '#1a1610', phone.tint ? '#fff6e6' : '#1a1610'), ...both('size', `${a.size}cqw`, `${b.size}cqw`), ...both('wrap', a.lines > 1 ? 'row-reverse' : 'column', b.lines > 1 ? 'row-reverse' : 'column'), ...box('b', pc.sign, phone.sign) }}>{a.stack ? halves(name).map((half) => <b key={half}>{half}</b>) : name}</span>;
           })}
           <i className="layer front-row" />
           <i className="ride" style={{ ...both('art', art(stage, 'ride'), art('tall', 'ride')), ...box('b', here3d.ride, PHONE.ride) }} />
           <Ruin ref={ruin} />
-          {lots.map(({ v, pc, phone }) => v && (
-            <button key={`${slug}-t${pc.i}`} data-lot={pc.i} className={`tag ${v.kind}${peek === v ? ' on' : ''}`} tabIndex={state === 'done' ? 0 : -1} aria-label={`${v.name}, ${v.what}. 이유 보기`} style={{ ...both('up', stage === 'hill' ? back(pc, lots.map((l) => l.pc)) : '0px', back(phone, lots.map((l) => l.phone))), ...box('b', pc.box, phone.box) }} onClick={() => state === 'done' && setPeek(peek === v ? null : v)}><b>{v.what}</b></button>
+          {/* 답하기 전에는 팻말을 만들지 않는다. 화면 낭독기가 답을 먼저 읽는다 */}
+          {lots.map(({ v: x, pc, phone }) => x && (state === 'done' || s.log[s.names.indexOf(x)]) && (
+            <button key={`${slug}-t${pc.i}`} className={`tag ${mark(x)}${peek === x ? ' on' : ''}`} tabIndex={state === 'done' ? 0 : -1} aria-label={`${x.name}, ${x.what}. 설명 보기`} style={{ ...both('up', stage === 'hill' ? back(pc, lots.map((l) => l.pc)) : '0px', back(phone, lots.map((l) => l.phone))), ...box('b', pc.box, phone.box) }} onClick={() => state === 'done' && setPeek(peek === x ? null : x)}><b>{x.what}</b></button>
           ))}
         </div>
       </div>
-      {/* 묻고 답하는 말풍선. 위에서부터 읽으면 무슨 상황인지 알 수 있다 */}
+
       <div className={`chat ${stage}`}>
         <div className="ask">
           <p><b>내가 AI에게 물었다</b>{text}</p>
-          {state !== 'shake' && <button onClick={onAsk}>바꿔 묻기</button>}
+          {state === 'stand' && <button onClick={onAsk}>바꿔 묻기</button>}
         </div>
-        <p className="reply" key={state}><b>AI</b>{state === 'stand' ? `이 ${names.length}곳이요!` : state === 'shake' ? '어어, 흔들지 마세요!' : fell ? '예약되는 곳인지는 안 물어보셨잖아요.' : '이번에는 다 예약되는 곳이라니까요.'}</p>
+        <p className="reply" key={`${talk.text}${s.at}`}><b>AI</b>{talk.text}</p>
       </div>
-      <div className="desk">
-      <Steps at={1} />
-      <div className="asked">
-        {state === 'done' ? null : state === 'shake' ? <p className="tally">남은 이름 <b key={count}>{count}</b>곳</p>
-          : <h2>이 중 내가 예약할 수 있는 {zone}{josa(zone, '은', '는')} <em>몇 곳</em>일까?</h2>}
-      </div>
-      {unsure > names.length / 2 ? (
-        <p className="trigger" role="alert">업체 설명 {names.length}곳 중 {unsure}곳을 아직 읽지 못했습니다. GenRank 호출 한도 때문일 수 있으니 1분 뒤에 <a href="">다시 불러오세요</a>.</p>
-      ) : state !== 'done' ? (
-        <div className="trigger">
-          <button className="go" disabled={power >= 1} onClick={press}><span className="gauge" style={{ scale: `${power} 1` }} aria-hidden="true" /><b>{power >= 1 ? '무너지는 중' : power ? '더 흔들기' : '흔들어서 확인하기'}</b></button>
-          <p>{power ? '단추를 거듭 누르거나, 거리를 잡고 끌거나, 휴대폰을 흔드세요.' : '병원이 아닌 이름은 무너집니다.'}</p>
+
+      <div className="desk" ref={desk}>
+        <div className="bar">
+          <Steps at={2} />
+          {play && <ul className="tally">
+            <li>전화할 곳 <b>{kept(s).length}</b></li>
+            <li aria-label={`헛전화 ${wasted(s)}통, ${RULE.wasted}통이면 끝`}>헛전화 <span className="calls">{Array.from({ length: RULE.wasted }, (_, i) => <i key={i} className={i < wasted(s) ? 'on' : ''}><Shape name="phone" /></i>)}</span></li>
+            <li aria-label={`${names.length}곳 중 ${s.at + 1}번째`}><span className="pips">{s.names.map((x, i) => <i key={x.slug} className={s.log[i] ? TOLD[s.log[i]][1] || 'open' : i === s.at ? 'now' : ''} />)}</span></li>
+          </ul>}
         </div>
-      ) : (
-        <div className="verdict" role="status">
-          {peek ? (
-            <div className="why" key={peek.slug}>
-              <h2>{peek.name}<small>{peek.what}</small></h2>
-              <p>{peek.text || 'GenRank에 설명이 없어 가릴 수 없습니다.'} 이 질문의 답 {peek.trials}건 중 {peek.mentions}건에 나왔습니다. <a href={`${SITE}/e/${encodeURIComponent(peek.slug)}`} target="_blank" rel="noreferrer">GenRank 원본</a></p>
+        {unsure > names.length / 2 ? (
+          <p className="wide" role="alert">업체 설명 {names.length}곳 중 {unsure}곳을 아직 읽지 못했습니다. GenRank 호출 한도 때문일 수 있으니 1분 뒤에 <a href="">다시 불러오세요</a>.</p>
+        ) : state === 'stand' ? (
+          <>
+            <div><h2>이 {names.length}곳에 전화하면 <em>예약이 될까?</em></h2><p>병원이 아닌 회사와 제품이 섞여 있습니다. 예약되는 병원에만 전화하세요. 헛전화 {RULE.wasted}통이면 끝납니다.</p></div>
+            <div className="ways"><button className="go" onClick={start}>거르기 시작</button><button onClick={sift}>게임 없이 바로 걸러 보기</button></div>
+          </>
+        ) : state === 'sift' ? <h2 className="wide">병원이 아닌 이름을 걸러 내는 중</h2> : play ? (
+          <>
+            <div key={v.slug} className={`file ${how ? TOLD[how][1] : ''}`} role="status">
+              {how ? <h2><strong>{TOLD[how][0]}</strong>{v.name}<small>{v.what}</small></h2> : <h2><strong>AI가 {v.trials}번 중 {v.mentions}번 말한 이름</strong>{v.name}</h2>}
+              {how ? <p>{v.text || 'GenRank에 설명이 없어 가릴 수 없습니다. 벌은 없습니다.'} {source(v)}</p>
+                : s.opened ? <p>{v.text || 'GenRank에 설명이 없습니다.'}</p> : <p>{dial ? '신호가 갑니다.' : '여기에 전화하면 진료를 예약할 수 있을까요?'}</p>}
             </div>
-          ) : (
-            <div>
-              <h2>{fell ? <>{names.length}곳 중 예약할 수 있는 곳은 <em>{left}곳</em></> : <>아무리 흔들어도 <em>{left}곳</em> 그대로</>}</h2>
-              <p>{fell ? `AI가 이름을 ${said}번 부르는 동안 예약할 수 있는 곳은 ${saidLeft}번 나왔습니다. 팻말을 누르면 이유가 나옵니다.${news?.rows ? ` ${news.text}` : ''}` : '회사나 제품이 섞이지 않았습니다. 팻말을 누르면 이유가 나옵니다.'}{before && ` 지난번(${before.week})에는 ${before.left}곳이었습니다.`} <a href={`${SITE}/q/${encodeURIComponent(slug)}`} target="_blank" rel="noreferrer">GenRank 원본</a></p>
+            {how ? <div className="ways"><button className="go" autoFocus key={s.at} onClick={go}>{over(s) ? '결과 보기' : '다음 이름'}</button></div> : (
+              <div className="pick">
+                <button className="go" disabled={dial} title="단축키 ←" onClick={() => answer(true)}><Shape name="phone" />{dial ? '거는 중' : '전화한다'}</button>
+                <button className="no" disabled={dial} title="단축키 →" onClick={() => answer(false)}><Shape name="cut" />거른다</button>
+                <button className="see" disabled={dial || s.opened || !s.looks} title="단축키 ↑" onClick={open}>{s.opened ? '설명을 읽었습니다' : `설명 보기 (${s.looks}번 남음)`}</button>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            {peek ? (
+              <div className="file" key={peek.slug}><h2><strong>AI가 {peek.trials}번 중 {peek.mentions}번 말한 이름</strong>{peek.name}<small>{peek.what}</small></h2><p>{peek.text || 'GenRank에 설명이 없어 가릴 수 없습니다.'} {source(peek)}</p></div>
+            ) : (
+              <div role="status">
+                <h2>{out && `헛전화 ${RULE.wasted}통. `}{names.length}곳 중 예약되는 곳은 <em>{left}곳</em></h2>
+                <p>{fell ? `AI 말대로 다 걸었다면 헛전화 ${fell}통입니다.` : '회사나 제품이 섞이지 않았습니다.'}{!auto && ` 나는 헛전화 ${wasted(s)}통, 맞힌 이름 ${right(s)}개.`}{news?.rows && ` ${news.text}`}{before && ` 지난번(${before.week})에는 ${before.left}곳이었습니다.`} <a href={`${SITE}/q/${encodeURIComponent(slug)}`} target="_blank" rel="noreferrer">GenRank 원본</a></p>
+              </div>
+            )}
+            <div className="ways">
+              <p className="goal">전화할 {zone} <span>{Array.from({ length: RULE.goal }, (_, i) => <i key={i} className={i < total ? 'on' : ''}><Shape name="phone" /></i>)}</span> {Math.min(total, RULE.goal)}/{RULE.goal}</p>
+              {full ? <button className="go" onClick={onCall}>전화하러 가기</button> : out ? <button className="go" onClick={start}>다시 거르기</button> : <button className="go" onClick={onAsk}>다르게 물어서 더 찾기</button>}
+              <div className="two">{full || out ? <button onClick={onAsk}>바꿔 묻기</button> : total ? <button onClick={onCall}>{total}곳만 전화하기</button> : null}{(full || !out) && <button onClick={start}>다시 거르기</button>}</div>
             </div>
-          )}
-          <div className="ways"><button className="go" onClick={onNext}>{nextLabel}</button>{onSkip && <button onClick={onSkip}>건너뛰고 바로 전화하기</button>}</div>
-        </div>
-      )}
+          </>
+        )}
       </div>
     </section>
   );

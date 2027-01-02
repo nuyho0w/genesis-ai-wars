@@ -2,6 +2,6 @@ import { card, size } from '../../lib/og';
 
 export { size };
 export const contentType = 'image/png';
-export const alt = '규칙';
+export const alt = '규칙: 묻고, 거르고, 전화하기';
 
-export default () => card('묻고, 흔들고, 지키고, 전화하기', '예약할 수 있는 세 곳을 밤 8시부터 아침 8시까지 이어 둡니다.');
+export default () => card('묻고, 거르고, 전화하기', '예약되는 병원에만 전화합니다. 헛전화 3통이면 끝납니다.');
