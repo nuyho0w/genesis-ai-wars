@@ -18,7 +18,7 @@ const Cost = ({ n }) => <span className="cost"><span className="sr">퓨즈 {n}</
 // 전지. 이어져 있으면 차고 끊겨 있으면 준다
 const Cells = ({ n, of = NIGHT.cell }) => <span className="cells"><span className="sr">전지 {of}칸 중 {n}칸</span>{Array.from({ length: of }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}</span>;
 
-// 세 번째 걸음. 고른 세 곳을 밤새 이어 두고, 조사한 병원의 실제 기록을 수첩에 적는다.
+// 세 번째 걸음. 고른 세 곳을 밤새 이어 두고, 조사한 병원의 실제 기록을 읽는다.
 export default function Night({ map, notes, info, brief, news, start, pool, keep: first, seen, hard, guided, sound, toggle, onExit, onDawn, onCall, onAgain }) {
   const [keep, setKeep] = useState(first);
   const [phase, setPhase] = useState(brief.length ? 'talk' : 'pick');
@@ -49,7 +49,7 @@ export default function Night({ map, notes, info, brief, news, start, pool, keep
     const fell = up.filter((id) => !next.cells[id]), joined = alive(next).filter((id) => now.has(id) && !on.has(id));
     const late = watch(next) > watch(s) && !next.done && WATCH[watch(next)];
     const banner = fell.length ? ['bad', `${at[fell[0]].name} 연락 끊김`] : hit ? (hit.blocked ? ['ok', '막았다'] : ['bad', '길이 끊겼다'])
-      : joined.length ? ['ok', `${at[joined[0]].name} 연결`] : type === 'scan' ? ['ok', '수첩에 적었다'] : late ? ['bad', clock(next.turn)] : null;
+      : joined.length ? ['ok', `${at[joined[0]].name} 연결`] : type === 'scan' ? ['ok', '기록을 열었다'] : late ? ['bad', clock(next.turn)] : null;
     beep(next.done ? (alive(next).length ? 'win' : 'fail') : hit ? (hit.blocked ? 'guard' : 'alarm') : type === 'wait' ? 'tick' : type);
     setFx((f) => ({ id: (f?.id || 0) + 1, hit, banner: next.done ? null : banner, node: type === 'scan' ? target : null, made: link ? target : null, from: sel, end: next.done ? alive(next) : undefined }));
     if (hit && !hit.blocked && !still()) board.current?.animate([0, -14, 12, -8, 6, 0].map((x) => ({ transform: `translate(${x}px, ${x / 3}px)` })), { duration: 420, delay: 120, easing: 'ease-out' });
@@ -91,7 +91,7 @@ export default function Night({ map, notes, info, brief, news, start, pool, keep
   // 고른 건물에 붙은 길. 센 것부터
   const near = pick ? [] : Object.entries({ ...map.links, ...map.bypass }).filter(([, l]) => (l.a === sel || l.b === sel) && visible(s, l)).sort(([a], [b]) => strength(map, b) - strength(map, a));
   const known = !pick && s.scanned.includes(sel), f = facts(sel);
-  const won = up.map((id) => at[id]);
+  const won = up.map((id) => at[id]), read = s.scanned.map((id) => at[id].slug); // 조사한 곳의 기록만 아침 메모로 넘어간다
 
   return (
     <div className={`ops${talk ? ' telling' : ''} w${pick ? 0 : watch(s)}${s.threat?.count === 1 && !s.done ? ' danger' : ''}${s.done && won.length ? ' dawn' : ''}${s.done ? ' finished' : ''}`}>
@@ -107,7 +107,7 @@ export default function Night({ map, notes, info, brief, news, start, pool, keep
         <Icon label="일시정지" name="pause" onClick={() => setPaused(true)} />
       </header>
 
-      <main className="board">
+      <div className="board">
         <div className="table3d" ref={board}>
           <Pan><Board nodes={nodes} edges={edges} fx={fx} focus={null} hint={tip?.point} onSelect={setSel} onAct={run} threat={s.threat} /></Pan>
         </div>
@@ -130,7 +130,7 @@ export default function Night({ map, notes, info, brief, news, start, pool, keep
         </div>
         {fx?.hit && !fx.hit.blocked && <div key={`f${fx.id}`} className="flash" />}
         {fx?.banner && <p key={`b${fx.id}`} className={`banner ${fx.banner[0]}`} role="status">{fx.banner[1]}</p>}
-      </main>
+      </div>
 
       <aside className="panel">
         <div className="note">
@@ -145,9 +145,10 @@ export default function Night({ map, notes, info, brief, news, start, pool, keep
               <p className="full"><a href={`${SITE}/e/${encodeURIComponent(here.slug)}`} target="_blank" rel="noreferrer">GenRank 원본</a>{known && f.site && <a href={f.site} target="_blank" rel="noreferrer nofollow">공식 사이트</a>}</p>
             </div>
           )}
-          {!known && !here.out && <p className="blank">{pick ? '밤에 조사하면' : '조사하면'} 설명과 인용한 출처가 수첩에 적히고, 가려진 길이 보입니다.{mine.includes(sel) && ` 지키는 곳이라 전지도 ${NIGHT.known}칸 늘어납니다.`}</p>}
-          {!known && !here.out && playing && <button className={`act big${hint('scan')}`} title="단축키 S" onClick={() => run('scan', sel)}>조사</button>}
+          {!known && !here.out && <p className="blank">{pick ? '밤에 조사하면' : '조사하면'} 병원 설명과 AI가 인용한 출처, 가려진 길이 보입니다. 이 기록은 아침 전화 메모에 들어갑니다.{mine.includes(sel) && ` 지키는 곳이라 전지도 ${NIGHT.known}칸 늘어납니다.`}</p>}
+          {!known && !here.out && playing && <button className={`act big${hint('scan')}`} title="단축키 S" onClick={() => run('scan', sel)}>조사 <small>한 시간</small></button>}
           {near.length > 0 && <ul>
+            <li className="rule">줄을 하나 이을 때마다 한 시간이 갑니다.</li>
             {near.map(([k, l]) => {
               const type = l.domain ? 'bypass' : 'repair', to = l.a === sel ? l.b : l.a;
               return (
@@ -192,9 +193,9 @@ export default function Night({ map, notes, info, brief, news, start, pool, keep
                   <a href={`${SITE}/e/${encodeURIComponent(at[id].slug)}`} target="_blank" rel="noreferrer">GenRank 원본</a></li>;
               })}
             </ul>
-            {news && won.length > 0 && <div className="say hq"><Face who="hq" mood="happy" /><div><b>밤사이 알아낸 것</b><p>{news.text} <a href={`${SITE}/c/${info.category}`} target="_blank" rel="noreferrer">GenRank 원본</a></p></div></div>}
+            {news && <div className="say hq"><Face who="hq" mood="happy" /><div><b>밤사이 알아낸 것</b><p>{news.text} <a href={`${SITE}/c/${info.category}`} target="_blank" rel="noreferrer">GenRank 원본</a></p></div></div>}
             <div className="next-up">
-              {won.length ? <button className="end ready" onClick={() => onCall(won.map((v) => v.slug))}>전화 준비하기</button> : <button className="end ready" onClick={() => onAgain(hard)}>다시 지키기</button>}
+              {won.length ? <button className="end ready" onClick={() => onCall(won.map((v) => v.slug), read)}>전화 준비하기</button> : <><button className="end ready" onClick={() => onAgain(hard)}>다시 지키기</button><button onClick={() => onCall(mine.map((id) => at[id].slug), read)}>그래도 전화 준비하기</button></>}
               {won.length > 0 && <button onClick={() => onAgain(won.length === 3)}>{won.length === 3 ? '더 빠른 적에게 도전' : '세 곳 다 지킬 때까지'}</button>}
             </div>
             <p className="source">연락 끊김은 게임 속 결과이며 실제 병원과 관계가 없습니다.</p>

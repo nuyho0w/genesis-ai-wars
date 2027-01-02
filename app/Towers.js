@@ -10,7 +10,7 @@ const SITE = 'https://www.genrank.com/ko-kr';
 export const SEEN = 'genesis-towers';
 const PRESS = 0.17; // 단추 한 번에 쌓이는 흔들림. 1이 되면 다 흔든 것이다
 // 가로 화면과 세로 화면은 카메라가 달라 그림과 자리가 다르다. 둘 다 적어 두고 game.css에서 화면 폭에 따라 고른다
-const art = (stage, name) => `url(/stage/${stage}/${name}.webp?v=1)`;
+const art = (stage, name) => `url(/stage/${stage}/${name}.webp?v=2)`;
 const both = (key, pc, phone) => ({ [`--${key}-pc`]: pc, [`--${key}-ph`]: phone });
 const box = (key, pc, phone) => Object.assign({}, ...['x', 'y', 'w', 'h'].map((k, i) => both(key + k, `${+(pc[i] * 100).toFixed(2)}%`, `${+(phone[i] * 100).toFixed(2)}%`)));
 const PHONE = STAGE.tall;
@@ -20,7 +20,7 @@ const brief = (name) => (name.length > 24 ? name.replace(/\s*\([^)]*\)$/, '') : 
 const back = (lot, all) => (all.filter((l) => l.deep > lot.deep).length < 5 ? '46px' : '0px');
 
 // AI가 부른 이름 열 개를 건물로 세우고, 흔들면 예약할 수 없는 곳이 무너진다. 단추를 거듭 누르거나, 거리를 잡고 끌거나, 휴대폰을 흔든다.
-export default function Towers({ quiz, zone, area, done, onDone, onNext, onAsk, nextLabel }) {
+export default function Towers({ quiz, zone, area, done, onDone, onNext, onAsk, nextLabel, news, onSkip }) {
   const { names, left, fell, unsure, said, saidLeft, week, slug, text } = quiz;
   const [state, setState] = useState(done ? 'done' : 'stand');
   const [count, setCount] = useState(done ? left : names.length);
@@ -38,7 +38,7 @@ export default function Towers({ quiz, zone, area, done, onDone, onNext, onAsk, 
 
   const finish = () => {
     setCount(left); setState('done'); onDone();
-    timers.current.push(setTimeout(() => document.querySelector('.acts')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60)); // 낮은 화면에서는 다음 단추가 아래에 가린다
+    timers.current.push(setTimeout(() => document.querySelector('.verdict')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60)); // 낮은 화면에서는 다음 단추가 아래에 가린다
     try { // 지난 방문 때 본 값과 비교한다. 이 브라우저에만 남는다.
       const all = JSON.parse(localStorage.getItem(SEEN)) || {};
       if (all[slug] && all[slug].week !== week) setBefore(all[slug]);
@@ -156,10 +156,10 @@ export default function Towers({ quiz, zone, area, done, onDone, onNext, onAsk, 
           ) : (
             <div>
               <h2>{fell ? <>{names.length}곳 중 예약할 수 있는 곳은 <em>{left}곳</em></> : <>아무리 흔들어도 <em>{left}곳</em> 그대로</>}</h2>
-              <p>{fell ? `AI가 이름을 ${said}번 부르는 동안 예약할 수 있는 곳은 ${saidLeft}번 나왔습니다. 팻말을 누르면 왜 무너졌는지 나옵니다.` : '회사나 제품이 섞이지 않았습니다. 팻말을 누르면 어떤 곳인지 나옵니다.'}{before && ` 지난번(${before.week})에는 ${before.left}곳이었습니다.`} <a href={`${SITE}/q/${encodeURIComponent(slug)}`} target="_blank" rel="noreferrer">GenRank 원본</a></p>
+              <p>{fell ? `AI가 이름을 ${said}번 부르는 동안 예약할 수 있는 곳은 ${saidLeft}번 나왔습니다. 팻말을 누르면 왜 무너졌는지 나옵니다.${news?.rows ? ` ${news.text}` : ''}` : '회사나 제품이 섞이지 않았습니다. 팻말을 누르면 어떤 곳인지 나옵니다.'}{before && ` 지난번(${before.week})에는 ${before.left}곳이었습니다.`} <a href={`${SITE}/q/${encodeURIComponent(slug)}`} target="_blank" rel="noreferrer">GenRank 원본</a></p>
             </div>
           )}
-          <button className="go" onClick={onNext}>{nextLabel}</button>
+          <div className="ways"><button className="go" onClick={onNext}>{nextLabel}</button>{onSkip && <button onClick={onSkip}>밤을 건너뛰고 전화 준비하기</button>}</div>
         </div>
       )}
       </div>

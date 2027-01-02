@@ -49,7 +49,7 @@ export default async function Page({ searchParams }) {
   const id = JSON.stringify([first, map.nodes.map((n) => [n.id, n.out]), map.links, Object.keys(map.bypass)]);
   if (!memo.has(id)) { if (memo.size > 20) memo.clear(); memo.set(id, night(map, first)); }
   const plan = memo.get(id);
-  // 조사하면 수첩에 적히는 기록
+  // 조사하면 나오는 기록
   const notes = Object.fromEntries(map.nodes.map((v) => [v.slug, { ...about[v.slug], cited: Object.keys(map.byDomain).filter((x) => map.byDomain[x].has(v.id)) }]));
 
   const info = {

@@ -13,7 +13,7 @@ OUT = ROOT / 'public' / 'district'; OUT.mkdir(exist_ok=True)
 DRAFT = '--draft' in sys.argv
 TMP = pathlib.Path(tempfile.mkdtemp())
 # 화면 좌표는 작전판 SVG(1000×700)와 같다. 그림은 그보다 넓게 그려 어떤 화면 비율에서도 가장자리가 빈 채 보이지 않는다.
-VIEW = (-300, -225, 1600, 1060); K = 0.55 if DRAFT else 1.5
+VIEW = (-500, -225, 2000, 1060); K = 0.55 if DRAFT else 1.5
 LOTS, R, TALL = 14, 10.0, 8.0
 HAZE = np.array([0.040, 0.062, 0.088])
 
@@ -133,7 +133,7 @@ for i in range(34):  # 바깥 길의 가로수와 가로등
     if i % 3: tree(town, M, rnd, x, y, .05, rnd.uniform(.9, 1.3))
     else: lamp(x, y, a + math.pi, 1.5, .4, 46)
 # ── 바깥 동네
-cells = [(x * 3.0 + rnd.uniform(-.5, .5), y * 2.9 + rnd.uniform(-.4, .4)) for x in range(-17, 18) for y in range(-7, 26)]
+cells = [(x * 3.0 + rnd.uniform(-.5, .5), y * 2.9 + rnd.uniform(-.4, .4)) for x in range(-21, 22) for y in range(-7, 26)]
 for n, (x, y) in enumerate(cells):
     r = math.hypot(x / 1.06, y)
     if r < 15.1 or y < -19.5: continue
@@ -178,7 +178,7 @@ fog = np.clip(1 - np.exp(-np.maximum(0, dist - DIST - 4) / 42), 0, .97)[:, None,
 CAM = dict(at=[round(v, 4) for v in co.location], pitch=PITCH, tan=math.tan(cam.angle / 2), tall=TALL)
 if '--light' in sys.argv:
     # 실시간 조명의 재료: 그늘이 섞인 바탕색 한 장과, 법선 x, 법선 y, 높이를 위아래로 쌓은 흑백 한 장
-    size = (1200, round(1200 * H / W)); shrink = lambda a: np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('uint8')).resize(size, Image.LANCZOS))
+    size = (1500, round(1500 * H / W)); shrink = lambda a: np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('uint8')).resize(size, Image.LANCZOS))
     for m in bpy.data.materials:
         if m.node_tree and 'Principled BSDF' in m.node_tree.nodes: m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 0
     moon.hide_render = fill.hide_render = True

@@ -31,7 +31,7 @@ export default async function Question({ params }) {
   if (!d) notFound();
   const src = `${SITE}/q/${encodeURIComponent(d.slug)}`;
   const brand = (e) => <a href={`/b/${encodeURIComponent(e.slug)}`}>{e.name}</a>;
-  const ext = (kind, slug, name) => <a className="src" href={`${SITE}/${kind}/${encodeURIComponent(slug)}`} aria-label={`${name} GenRank.com 원본`}>GenRank 원본</a>;
+  const ext = (kind, slug, name) => <a className="src" href={`${SITE}/${kind}/${encodeURIComponent(slug)}`} aria-label={`GenRank 원본: ${name}`}>GenRank 원본</a>;
   const kinds = Object.fromEntries((d.roster?.names || []).map((n) => [n.slug, n]));
   const places = d.often.filter((e) => !kinds[e.slug] || kinds[e.slug].kind === 'place').map((e) => ({ slug: e.slug, name: e.name, said: `이 질문의 답 ${e.trials}건 중 ${e.mentions}건`, site: kinds[e.slug]?.site || '' }));
   const week = `측정 주 ${d.week}${d.version ? ` · 방법론 ${d.version}` : ''}`;
@@ -42,7 +42,7 @@ export default async function Question({ params }) {
       {d.roster && <p className="lead">자주 나온 {d.roster.names.length}곳 중 예약할 수 있는 곳은 <b>{d.roster.left}곳</b>입니다.</p>}
       <p><a className="cta" href={d.roster ? `/?q=${encodeURIComponent(d.slug)}` : `/?c=${encodeURIComponent(d.key)}`}>{d.roster ? '흔들어서 확인하기' : '이 구역을 아침까지 지키기'}</a> <a href={`/c/${encodeURIComponent(d.key)}`}>구역 기록</a></p>
       <h2>4주 동안 자주 나온 곳</h2>
-      {d.often.length ? <table><tbody>{d.often.map((e, i) => <tr key={e.slug}><th><span className="lot">{d.roster && <img className={kinds[e.slug]?.kind} src={`/stage/bend/b${i % 10}.webp?v=1`} width="44" height="56" alt="" />}{brand(e)}</span></th><td>{e.trials}번 중 {e.mentions}번{kinds[e.slug] && <small className={kinds[e.slug].kind}>{KIND[kinds[e.slug].kind]}</small>}</td><td>{ext('e', e.slug, e.name)}</td></tr>)}</tbody></table>
+      {d.often.length ? <table><tbody>{d.often.map((e, i) => <tr key={e.slug}><th><span className="lot">{d.roster && <img className={kinds[e.slug]?.kind} src={`/stage/bend/b${i % 10}.webp?v=2`} width="44" height="56" alt="" />}{brand(e)}</span></th><td>{e.trials}번 중 {e.mentions}번{kinds[e.slug] && <small className={kinds[e.slug].kind}>{KIND[kinds[e.slug].kind]}</small>}</td><td>{ext('e', e.slug, e.name)}</td></tr>)}</tbody></table>
         : <p>4주 동안 이름이 나온 곳이 없습니다.</p>}
       {places.length > 0 && <Call places={places} week={d.week} />}
       <h2>이번 주에 AI가 말한 순서</h2>

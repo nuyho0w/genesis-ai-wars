@@ -34,11 +34,14 @@ def rooms():
     return sheet
 
 def boards():
-    """가게 간판 16개(4×4). 글자는 흰색, 바탕은 간판 색"""
-    f = ImageFont.truetype(str(ROOT / 'public/fonts/Pretendard-Bold.woff'), 92); sheet = Image.new('RGB', (4 * 320, 4 * 128))
+    """가게 간판 16개(2×8). 실제 간판의 길쭉한 비율로 그려 글자가 눌리지 않게 한다"""
+    f = ImageFont.truetype(str(ROOT / 'public/fonts/Pretendard-Bold.woff'), 98); sheet = Image.new('RGB', (2 * 840, 8 * 128))
     for i, t in enumerate(WORDS):
-        back = ['1d6a43', 'b6301b', 'ecdfc0', '23549a', 'e2a51d', '5a2b20', 'e9e3d2', '12635f'][(i * 3) % 8]; im = Image.new('RGB', (320, 128), hexes(back)); d = ImageDraw.Draw(im)
-        d.rectangle((5, 5, 314, 122), outline=tuple(int(v * .7) for v in hexes(back)), width=4); d.text((160, 62), t, font=f, anchor='mm', fill=(28, 24, 18) if sum(hexes(back)) > 420 else (255, 248, 230)); sheet.paste(im, ((i % 4) * 320, (i // 4) * 128))
+        back = ['1d6a43', 'b6301b', 'ecdfc0', '23549a', 'e2a51d', '5a2b20', 'e9e3d2', '12635f'][(i * 3) % 8]; im = Image.new('RGB', (840, 128), hexes(back)); d = ImageDraw.Draw(im); ink = (28, 24, 18) if sum(hexes(back)) > 420 else (255, 248, 230)
+        gap = 128 if len(t) < 3 else 112; x0 = 420 - gap * (len(t) - 1) / 2
+        for n, c in enumerate(t): d.text((x0 + n * gap, 64), c, font=f, anchor='mm', fill=ink)
+        for e in (-1, 1): x = 420 + e * (gap * len(t) / 2 + 60); d.ellipse((x - 13, 51, x + 13, 77), fill=ink)
+        sheet.paste(im, ((i % 2) * 840, (i // 2) * 128))
     return sheet
 
 def columns():
@@ -104,7 +107,7 @@ class Kit:
     def build(s, world=None):
         out = []
         for m, (v, f, u) in s.parts.items():
-            me = bpy.data.meshes.new('k'); me.from_pydata(v, [], f); me.materials.append(m); world and me.transform(world); me.uv_layers.new(name='UVMap').data.foreach_set('uv', np.array(u, dtype=np.float32).ravel())
+            me = bpy.data.meshes.new('k'); me.from_pydata(v, [], f); me.materials.append(m); world and me.transform(world); me.polygons.foreach_set('use_smooth', [True] * len(f)); me.set_sharp_from_angle(angle=.7); me.uv_layers.new(name='UVMap').data.foreach_set('uv', np.array(u, dtype=np.float32).ravel())
             o = bpy.data.objects.new('k', me); bpy.context.collection.objects.link(o); out.append(o)
         return out
 
@@ -128,7 +131,7 @@ def building(k, M, r, w, d, h, look, glass, shop=None, board=None, side_sign=Non
                 for c in range(shops):
                     a = -X + .1 + c * (2 * X - .1) / shops; b = a + (2 * X - .1) / shops - .1; k.pane(shop or dark, a, b, y + .05, .05, .345, r.randrange(32)); k.box(B, a, b, y + .03, y + .07, 0, .05)
                     for g in range(4): x = a + g * (b - a) / 3; k.box(frame, x - .01, x + .01, y + .03, y + .05, .05, .345)
-                    if board: k.box(frame, a - .03, b + .03, y - .05, y, .345, .475); k.pane(board, a - .02, b + .02, y - .052, .352, .468, r.randrange(16), 4, 4)
+                    if board: k.box(frame, a - .03, b + .03, y - .06, y, .34, .49); k.pane(board, a - .02, b + .02, y - .062, .348, .482, r.randrange(16), 2, 8)
                     if fine: p = k.at; k.at = p @ Matrix.Translation((0, y, .345)) @ Matrix.Rotation(.42, 4, 'X'); k.box(M(r.choice(('9c2f20', '28553f', '2c4b74', 'b08a2c', '7c7667')), .85, grime=.3), a - .02, b + .02, -.2, -.0, -.012, 0); k.at = p
                 continue
             lo, hi = {'office': (.15, .44), 'brick': (.14, .42), 'ribbon': (.16, .43), 'balcony': (.05, .43), 'fin': (.07, .46)}[kind]
@@ -199,15 +202,28 @@ def tree(k, M, r, x, y, z, s):
         for _ in range(85):
             v = Vector((r.gauss(0, 1), r.gauss(0, 1), r.gauss(0, 1))).normalized() * br * r.uniform(.55, 1.05); c = Vector((x, y, z)) + Vector((bx, by, bz)) * s + v * s; a = Vector((r.gauss(0, 1), r.gauss(0, 1), r.gauss(0, 1))).normalized(); u = a.cross(v).normalized() * .05 * s; w = (v.normalized() + a * .5).cross(u).normalized() * .035 * s; k.add(r.choice(leaves), [c - u, c - w, c + u, c + w], [(0, 1, 2, 3)], [(0, 0)] * 4)
 
-def car(k, M, r, x, y, z, rot, m, head=None, tail=None):
-    """승용차나 승합차. head, tail은 켜진 전조등과 미등 재질"""
-    dark, grey = M('14181b', .1, .2), M('b5b2a6', .6, grime=.3)
-    at = k.at = Matrix.Translation((x, y, z + .04)) @ Matrix.Rotation(rot, 4, 'Z'); van = r.random() < .25
-    k.box(m, -.38, .38, -.155, .155, .07, .19); k.box(m, -.34, .34, -.15, .15, .19, .215); a, b, t = (-.36, .3, .4) if van else (-.26, .17, .33)
-    k.add(dark, [(a - .05, -.145, .21), (b + .1, -.145, .21), (b + .1, .145, .21), (a - .05, .145, .21), (a + .03, -.12, t), (b, -.12, t), (b, .12, t), (a + .03, .12, t)], ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)), [(0, 0)] * 16); k.box(m, a + .02, b + .01, -.123, .123, t - .005, t + .012)
-    for s in (-.1, .06): k.box(m, s - .012, s + .012, -.15, .15, .21, t)
-    for s in (-.24, .24):
-        for e in (-1, 1): k.at = at @ Matrix.Translation((s, e * .15, .065)) @ Matrix.Rotation(math.pi / 2, 4, 'X'); k.tube(dark, 0, 0, -.025, .025, .065, 12)
+def car(k, M, r, x, y, z, rot, m, head=None, tail=None, taxi=False):
+    """승용차나 승합차. 차체는 앞뒤로 이어 붙인 둥근 단면이다. head, tail은 켜진 전조등과 미등 재질"""
+    dark, glass, chrome, grey = M('0c0e10', .7), M('10171b', .06, .3), M('c8cac6', .22, .9), M('b5b2a6', .4, grime=.2)
+    at = k.at = Matrix.Translation((x, y, z)) @ Matrix.Rotation(rot, 4, 'Z'); van = not taxi and r.random() < .25
+    def loft(mat, rings, n=14):  # rings: (x, 반폭, 아래, 위)
+        pts = []
+        for u, hw, lo, hi in rings:
+            for i in range(n): a = math.tau * (i + .5) / n; c, q = math.cos(a), math.sin(a); pts.append((u, hw * math.copysign(abs(c) ** .45, c), (lo + hi) / 2 + (hi - lo) / 2 * math.copysign(abs(q) ** .6, q)))
+        f = [(b * n + i, b * n + (i + 1) % n, (b + 1) * n + (i + 1) % n, (b + 1) * n + i) for b in range(len(rings) - 1) for i in range(n)] + [tuple(range(n))[::-1], tuple(range(len(pts) - n, len(pts)))]
+        k.add(mat, pts, [q[::-1] for q in f], [(0, 0)] * ((len(rings) - 1) * n * 4 + 2 * n))
+    hood = .165 if van else .14; loft(m, [(-.395, .115, .07, .135), (-.385, .138, .05, .155), (-.33, .153, .042, .165), (-.1, .158, .04, .168), (.14, .158, .04, .168), (.3, .153, .042, hood + .01), (.37, .138, .05, hood - .012), (.392, .112, .068, hood - .035)])
+    a0, b0, a1, b1, t = (-.375, .27, -.35, .17, .325) if van else (-.3, .17, -.19, .05, .255)  # 유리창: 아래 앞뒤, 위 앞뒤, 지붕 높이
+    lo, w0, w1 = .158, .142, .112; q = [(a0, -w0, lo), (b0, -w0, lo), (b0, w0, lo), (a0, w0, lo), (a1, -w1, t), (b1, -w1, t), (b1, w1, t), (a1, w1, t)]
+    k.add(glass, q, ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)), [(0, 0)] * 16); loft(m, [(a1 - .012, w1 * .86, t - .008, t + .006), (a1 + .03, w1 + .006, t - .01, t + .014), (b1 - .03, w1 + .006, t - .01, t + .014), (b1 + .012, w1 * .86, t - .008, t + .006)])
+    for n in range(4): k.rod(m, q[n], q[n + 4], .011)
+    for u in ((-.16, .03) if van else (-.06,)):  # 기둥과 문틈
+        for e in (-1, 1): k.rod(m, (u, e * w0, lo), (u, e * w1, t), .009); k.box(dark, u - .002, u + .002, e * .158 - .002, e * .158 + .002, .06, .155)
+    for e in (-1, 1): k.box(chrome, -.3, .22, e * .156 - .003, e * .156 + .003, .152, .157); k.box(m, b0 - .05, b0 - .02, e * .175 - .014, e * .175 + .014, .168, .19)
+    for s in (-.235, .245):
+        for e in (-1, 1): k.at = at @ Matrix.Translation((s, e * .15, .058)) @ Matrix.Rotation(-e * math.pi / 2, 4, 'X'); k.tube(dark, 0, 0, -.03, .0095, .07, 20); k.tube(M('1a1c1e', .8), 0, 0, -.03, .014, .057, 20); k.tube(chrome, 0, 0, .0, .017, .034, 12); k.tube(dark, 0, 0, .0, .019, .01, 8)
     k.at = at
-    for e in (-1, 1): k.box(head or grey, .375, .385, e * .1 - .03, e * .1 + .03, .13, .165); k.box(tail or M('5a1510', .3), -.385, -.375, e * .1 - .035, e * .1 + .035, .13, .17)
+    for e in (-1, 1): k.box(head or grey, .372, .39, e * .1 - .028, e * .1 + .028, hood - .05, hood - .024); k.box(tail or M('6a1610', .25), -.396, -.38, e * .105 - .026, e * .105 + .026, .105, .135)
+    k.box(dark, .385, .3965, -.06, .06, .07, .092); k.box(grey, -.4, -.392, -.045, .045, .075, .1)
+    if taxi: k.box(M('ffd98a', emit=5.), -.1, -.05, -.05, .05, t + .012, t + .045)
     k.at = Matrix()

@@ -57,19 +57,19 @@ export default function Game({ map, notes, quiz, choices, places, plan, info, zo
   if (screen.name === 'street') view = (
     <section className="scene title">
       <h1 className="logo"><Logo /></h1>
-      {quiz ? <Towers quiz={quiz} zone={info.name} area={info.category} done={screen.done} onDone={() => setScreen((v) => ({ ...v, done: true }))} onAsk={() => go('ask', { done: screen.done })}
+      {quiz ? <Towers quiz={quiz} zone={info.name} area={info.category} done={screen.done} onDone={() => setScreen((v) => ({ ...v, done: true }))} onAsk={() => go('ask', { done: screen.done })} news={news} onSkip={places.length ? () => go('morning', { kept: places.slice(0, 3).map((p) => p.slug) }) : null}
         nextLabel={plan ? (quiz.left ? '남은 곳 지키러 가기' : `예약되는 ${info.name} 지키러 가기`) : '다른 구역 고르기'} onNext={() => (plan ? go('night', { brief: brief(quiz.left) }) : go('ask', { done: true }))} />
         : <div className="towers notice"><p>이 질문의 답을 아직 읽지 못했습니다.</p><button className="go" onClick={() => router.refresh()}>다시 불러오기</button><button onClick={() => go('ask')}>다른 질문 고르기</button></div>}
     </section>
   );
   if (screen.name === 'night') view = (
     <Night map={map} notes={notes} info={info} brief={screen.brief || []} news={news} seen={seen} {...plan} hard={screen.hard} guided={!Object.keys(nights).length} sound={sound} toggle={mute}
-      onExit={() => go('street', { done: true })} onDawn={dawn} onCall={(kept) => go('morning', { kept })} onAgain={(hard) => go('night', { hard })} />
+      onExit={() => go('street', { done: true })} onDawn={dawn} onCall={(kept, read) => go('morning', { kept, read })} onAgain={(hard) => go('night', { hard })} />
   );
   if (screen.name === 'morning') view = (
     <section className="scene morning">
       <Town fill className="town" lit={Array.from({ length: 14 }, (_, i) => i)} aria-hidden="true" />
-      <Call title={screen.kept.length > 1 ? '아침 8시, 어디에 먼저 걸까' : '아침 8시, 전화할 곳'} places={screen.kept.map((slug) => places.find((p) => p.slug === slug)).filter(Boolean)} seen={seen} week={info.to}>
+      <Call title={screen.kept.length > 1 ? '아침 8시, 어디에 먼저 걸까' : '아침 8시, 전화할 곳'} places={screen.kept.map((slug) => places.find((p) => p.slug === slug)).filter(Boolean)} seen={seen} week={info.to} notes={Object.fromEntries((screen.read || []).map((slug) => [slug, notes[slug]]))}>
         <button className="next" onClick={() => go('ask', { done: true })}>다음 밤 고르기</button>
       </Call>
     </section>

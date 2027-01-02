@@ -28,7 +28,7 @@ PLANS = {
         (-4.85, 0, 7, 2.2, 2.0, 3.0, 7, 0, .0), (-4.0, 3.4, 5, 2.3, 2.0, 6.5, 2, 1, .0), (-2.45, .2, 4, 2.2, 2.0, 3.5, 1, 2, .0), (-1.45, 3.6, 2, 2.2, 2.0, 7.0, 0, 0, .0), (0, .3, 0, 2.2, 2.0, 3.0, 4, 1, .0),
         (1.3, 3.6, -2, 2.2, 2.0, 7.5, 5, 2, .0), (2.45, .2, -4, 2.2, 2.0, 3.5, 6, 0, .0), (3.85, 3.4, -5, 2.2, 2.0, 7.0, 9, 1, .0), (4.85, 0, -7, 2.2, 2.0, 3.0, 8, 2, .0), (6.35, 3.2, -6, 2.2, 2.0, 6.5, 3, 0, -.15)]),
 }
-P = PLANS[NAME]; K = .4 if DRAFT else 1.0; W, H = round(P['size'][0] * K), round(P['size'][1] * K); WIDE = NAME != 'tall'
+P = PLANS[NAME]; WIDE = NAME != 'tall'; K = .5 if DRAFT else 4 / 3 if WIDE else 1.0; W, H = round(P['size'][0] * K), round(P['size'][1] * K)  # 가로 화면은 큰 모니터에 맞춰 2560픽셀
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 7; sc.render.film_transparent = True; sc.render.use_persistent_data = True
@@ -44,7 +44,14 @@ lamp('SUN', (0, 0, 9), (74, 0, 118), (1, .42, .2), 1.3, angle=.3)     # 악당 �
 
 M = Mats(); steel = M('7d8285', .45, .7); dark = M('14181b', .25, .3); walk = M('8b8678', .62, grime=.45, tile=(.5, .5, 0)); curb = M('a8a292', .6, grime=.3); paint = M('d9d4c2', .5, grime=.45); yellow = M('d8a520', .5, grime=.4)
 on, off = M.picture(M.rooms, 1.9, .05, .1), M.picture(M.rooms, 0, .05, .06); shop, board = M.picture(M.rooms, 3.2, .1), M.picture(M.boards, 1.3, .5, .4); far_on = M.picture(M.rooms, 1.1, .05, .1)
-panels = [M(c, .35, emit=e) for c, e in (('efd59c', .3), ('17603c', .38), ('a82813', .46))]  # 상아색, 초록, 빨강 아크릴
+def acrylic(color, e):  # 안에 형광등 두 줄이 든 아크릴 간판. 등이 지나는 곳은 밝고 가장자리는 어둡다
+    m = bpy.data.materials.new('acrylic'); m.use_nodes = True; nt = m.node_tree; N, L = nt.nodes.new, nt.links.new; p = nt.nodes['Principled BSDF']; c = [*[(v / 255) ** 2.2 for v in bytes.fromhex(color)], 1]; p.inputs['Base Color'].default_value = [*[v * .45 for v in c[:3]], 1]; p.inputs['Emission Color'].default_value = c; p.inputs['Roughness'].default_value = .22
+    uv, xyz = N('ShaderNodeUVMap'), N('ShaderNodeSeparateXYZ'); L(uv.outputs[0], xyz.inputs[0])
+    def math_(op, a, b): n = N('ShaderNodeMath'); n.operation = op; [L(v, n.inputs[i]) if hasattr(v, 'links') else setattr(n.inputs[i], 'default_value', v) for i, v in enumerate((a, b)) if v is not None]; return n.outputs[0]
+    def near(v, at, w): d = math_('DIVIDE', math_('ABSOLUTE', math_('SUBTRACT', v, at), None), w); return math_('MAXIMUM', math_('SUBTRACT', 1, math_('MULTIPLY', d, d)), 0)
+    x, z = xyz.outputs[0], xyz.outputs[1]; tubes = math_('MAXIMUM', near(x, .27, .36), near(x, .73, .36)); ends = math_('MINIMUM', math_('MULTIPLY', math_('SUBTRACT', .5, math_('ABSOLUTE', math_('SUBTRACT', z, .5), None)), 14), 1); dust = N('ShaderNodeTexNoise'); dust.inputs['Scale'].default_value = 5; dust.inputs['Detail'].default_value = 6; L(N('ShaderNodeTexCoord').outputs['Object'], dust.inputs['Vector'])
+    L(math_('MULTIPLY', math_('MULTIPLY', math_('ADD', math_('MULTIPLY', math_('MULTIPLY', tubes, ends), 1.35), .42), math_('ADD', math_('MULTIPLY', dust.outputs['Fac'], .5), .75)), e), p.inputs['Emission Strength']); return m
+panels = [acrylic(c, e) for c, e in (('efd59c', .3), ('17603c', .38), ('a82813', .46))]  # 상아색, 초록, 빨강
 def wet(color):  # 군데군데 물이 고인 아스팔트
     m = bpy.data.materials.new('wet'); m.use_nodes = True; nt = m.node_tree; N, L = nt.nodes.new, nt.links.new; p = nt.nodes['Principled BSDF']; c = N('ShaderNodeTexCoord'); n = N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = .45; n.inputs['Detail'].default_value = 7; r = N('ShaderNodeMapRange')
     L(c.outputs['Object'], n.inputs['Vector']); L(n.outputs['Fac'], r.inputs['Value']); r.inputs['From Min'].default_value, r.inputs['From Max'].default_value, r.inputs['To Min'].default_value, r.inputs['To Max'].default_value = .42, .62, .06, .42; L(r.outputs[0], p.inputs['Roughness'])
@@ -58,7 +65,7 @@ for i, (x, y, rot, w, d, h, look, tint, sx) in enumerate(P['lots']):
     r = random.Random(60 + i); k = Kit(); at = k.at = Matrix.Translation((x, y + d / 2, .06)) @ Matrix.Rotation(math.radians(rot), 4, 'Z')
     top = building(k, M, r, w, d, h, look, lambda: on if r.random() < .38 else off, shop, board); k.at = Matrix()
     c = at @ Vector((sx * w, -d / 2, 0)); sw, room = .6 if WIDE else .96, top - 1.22; sh = min(2.5 if WIDE else 2.35, room) if NAME != 'hill' or y < 2.5 else 1.88; s1 = top - .12; s0 = s1 - sh; sy = c.y - .42
-    k.box(dark, c.x - sw / 2 - .04, c.x + sw / 2 + .04, sy, sy + .16, s0 - .04, s1 + .04); k.box(panels[tint], c.x - sw / 2, c.x + sw / 2, sy - .012, sy, s0, s1)
+    k.box(dark, c.x - sw / 2 - .04, c.x + sw / 2 + .04, sy, sy + .16, s0 - .04, s1 + .04); k.add(panels[tint], [(c.x - sw / 2, sy - .012, s0), (c.x + sw / 2, sy - .012, s0), (c.x + sw / 2, sy - .012, s1), (c.x - sw / 2, sy - .012, s1)], [(0, 1, 2, 3)], [(0, 0), (1, 0), (1, 1), (0, 1)]); [k.box(steel, c.x + e * (sw / 2 + .02) - .012, c.x + e * (sw / 2 + .02) + .012, sy - .03, sy, s0 - .02, s1 + .02) for e in (-1, 1)]; [k.box(steel, c.x - sw / 2 - .03, c.x + sw / 2 + .03, sy - .03, sy, z - .012, z + .012) for z in (s0 - .02, s1 + .02)]
     for z in (s0 + .25, s1 - .25): k.box(steel, c.x - .03, c.x + .03, sy + .1, c.y + .3, z - .025, z + .025)
     whole.append(k.build()); a, b = px(c.x - sw / 2, sy - .012, s1), px(c.x + sw / 2, sy - .012, s0); lots.append(dict(x=x, y=y, w=w, d=d, h=top, at=at, c=px(x, y, 0), sign=[*a, b[0] - a[0], b[1] - a[1]], tint=tint))
     k = Kit(); k.at = at; col, tile, trim, _ = LOOKS[look]; Wm, B = M(col, .9, grime=.5, tile=tile), M(trim, .85, grime=.5); hw, hd = w / 2, d / 2; q = random.Random(200 + i)
@@ -112,7 +119,7 @@ if NAME == 'gate':
 spots = {'bend': (-6.9, -2.9, 2.6, 7.4), 'hill': (-8.2, -1.6, 1.7), 'tall': (-4.4, 2.9), 'gate': ()}[NAME]
 for n, x in enumerate(spots): car(front, M, r, x, -2.55, -.12, 0 if n % 2 else math.pi, paints[n % 5], head if n == 1 else None, tail if n == 1 else None)
 things = front.build()
-ride = Kit(); car(ride, M, random.Random(21), 0, -4.2, -.12, 0, M('d8a11e', .22, .25), head, tail); rides = ride.build()
+ride = Kit(); car(ride, M, random.Random(21), 0, -4.2, -.12, 0, M('d8a11e', .22, .25), head, tail, True); rides = ride.build()
 beam = lamp('SPOT', (.42, -4.2, .05), (80, 0, -90), (1, .9, .7), 60, spot_size=.9, spot_blend=.7, shadow_soft_size=.03)
 
 # ── 악당: 통신 화면의 그 모습 그대로 동네 뒤에 선다
@@ -154,7 +161,7 @@ show(base, True, False)
 show(every, True, False); show(things, True, False)
 for i, l in enumerate(lots):
     s = l['sign']; left, right = px(l['x'] - l['w'] * .86 - .3, l['y'] - .5, 0)[0], px(l['x'] + l['w'] * .86 + .3, l['y'] - .5, 0)[0]; b = clip(min(left, s[0] - .012), px(0, l['y'] - .5, l['h'] + 1.45)[1], max(right, s[0] + s[2] + .012), px(0, l['y'] - .4, -.02)[1])
-    if want(f'b{i}'): show(whole[i], True, True); save(f'b{i}', render(f'b{i}', 56, b), float(fog(D + l['y'])), 86); show(whole[i], True, False)
+    if want(f'b{i}'): show(every, False); show(whole[i], True, True); save(f'b{i}', render(f'b{i}', 56, b), float(fog(D + l['y'])), 86); show(every, True, False)  # 이웃을 치우고 그린다. 무너진 뒤에 옆면이 새까맣게 남지 않게
     info['lots'].append(dict(box=[b[0] / W, b[1] / H, (b[2] - b[0]) / W, (b[3] - b[1]) / H], sign=s, tint=l['tint'], x=l['c'][0], foot=l['c'][1], deep=l['y'], tall=l['h'] * D / (D + l['y'])))
 if want('front'): show(things, True, True); save('front', render('front', 48), 0., 84, False); show(things, True, False)
 a, b = px(-.95, -4.2, .6), px(2.6, -4.2, -.45); rb = clip(a[0], a[1], b[0], b[1]); info['ride'] = [rb[0] / W, rb[1] / H, (rb[2] - rb[0]) / W, (rb[3] - rb[1]) / H]

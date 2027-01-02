@@ -22,7 +22,7 @@ export default async function Zone({ params }) {
   const src = `${SITE}/c/${d.key}`;
   const seen = reach(d.matrix);
   const week = `측정 ${d.window?.from_week} ~ ${d.window?.to_week}`;
-  const ext = (kind, slug, name) => <a className="src" href={`${SITE}/${kind}/${encodeURIComponent(slug)}`} aria-label={`${name} GenRank.com 원본`}>GenRank 원본</a>;
+  const ext = (kind, slug, name) => <a className="src" href={`${SITE}/${kind}/${encodeURIComponent(slug)}`} aria-label={`GenRank 원본: ${name}`}>GenRank 원본</a>;
   const brand = (r) => <a key={r.slug} href={`/b/${encodeURIComponent(r.slug)}`}>{r.name}</a>;
   return (
     <>

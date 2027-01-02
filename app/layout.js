@@ -1,7 +1,7 @@
 import './globals.css';
 import { BASE_URL } from '../lib/site';
 
-export const viewport = { themeColor: '#0c1115', colorScheme: 'light' };
+export const viewport = { themeColor: '#0c1115', colorScheme: 'dark' };
 
 export const metadata = {
   metadataBase: new URL(BASE_URL),
@@ -12,7 +12,7 @@ export const metadata = {
 export default function Layout({ children }) {
   return (
     <html lang="ko">
-      <head><link rel="preload" href="/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossOrigin="" /></head>
+      <head><link rel="preload" href="/fonts/pretendard-core.woff2" as="font" type="font/woff2" crossOrigin="" /></head>
       <body>
         <header><a href="/"><img src="/logo/genesis.webp" width="170" height="90" alt="GENESIS: AI WARS" /></a><a href="/rules">규칙</a></header>
         <main>{children}</main>
